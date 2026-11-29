@@ -714,9 +714,10 @@ begin
       begin
         Lstr[i] := '  RSTaurusTLS = ''' + AProduct + ''';';
       end;
+  // Disabled this substitution as code now correclty render versions.
       if Pos(' RSAAboutMenuItemName = ', Lstr[i]) > 0 then
       begin
-        Lstr[i] := '  RSAAboutMenuItemName = ''&About ' + AProduct + ' %s...'';'
+        Lstr[i] := '  RSAAboutMenuItemName = ''&About ' + AProduct + ' '';';
       end;
     end;
     Lstr.SaveToFile('..\..\..\..\Source\Design\TaurusTLS_Dsn_ResourceStrings.pas');
