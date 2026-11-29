@@ -90,6 +90,9 @@ procedure TfrmAbout.SetLogo;
 var
   LBitmap: Vcl.Graphics.TBitmap;
   LText: string;
+ {$IFNDEF VCL_10_2_OR_ABOVE}
+begin
+ {$ELSE}
   LModule: HMODULE;
   LStream: TResourceStream;
 begin
@@ -98,15 +101,13 @@ begin
   begin
     LStream := TResourceStream.Create(LModule, 'SPLASH128', RT_RCDATA);
     try
-      {$IFDEF VCL_10_2_OR_ABOVE}
       imgLogo.Picture.LoadFromStream(LStream);
-      {$ENDIF}
     finally
       LStream.Free;
     end;
     Exit;
   end;
-
+  {$ENDIF}
   LBitmap := Vcl.Graphics.TBitmap.Create;
   try
     LBitmap.Width := 128;
