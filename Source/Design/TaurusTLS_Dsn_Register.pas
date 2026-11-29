@@ -395,7 +395,7 @@ finalization
 {$ENDIF}
 {$IFDEF FPC}
 initialization
-{$I ..\Source\TaurusTLS_Dsn_Register.lrs}
+{$I TaurusTLS_Dsn_Register.lrs}
 {$ENDIF}
 
 end.
