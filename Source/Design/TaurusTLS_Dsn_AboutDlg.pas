@@ -10,7 +10,7 @@
 unit TaurusTLS_Dsn_AboutDlg;
 
 interface
-
+{$I TaurusTLSCompilerDefines.inc}
 uses
   {$IFDEF FPC}
   Classes,
@@ -98,7 +98,9 @@ begin
   begin
     LStream := TResourceStream.Create(LModule, 'SPLASH128', RT_RCDATA);
     try
+      {$IFDEF VCL_10_2_OR_ABOVE}
       imgLogo.Picture.LoadFromStream(LStream);
+      {$ENDIF}
     finally
       LStream.Free;
     end;
