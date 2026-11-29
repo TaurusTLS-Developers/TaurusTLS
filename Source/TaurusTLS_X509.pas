@@ -1071,7 +1071,7 @@ end;
 
 function TTaurusTLSX509Fingerprints.GetSHA384: TTaurusTLSLEVP_MD; //FI:W521 0 syroress return value might be undefined.
 begin
-  Result := CalcHash('SHA384',FX509,ETaurusTLSSHA512NotFound);
+  Result := CalcHash('SHA384',FX509,ETaurusTLSSHA384NotFound);
 end;
 
 function TTaurusTLSX509Fingerprints.GetSHA384AsString: String;
