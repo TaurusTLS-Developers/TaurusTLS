@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
-  <Package Version="6">
+  <Package Version="5">
     <PathDelim Value="\"/>
     <Name Value="TaurusTLSLDsgn"/>
     <Type Value="DesignTime"/>
@@ -10,9 +10,8 @@
       <PathDelim Value="\"/>
       <SearchPaths>
         <IncludeFiles Value="..\..\Source"/>
-        <Libraries Value="..\..\Source\lib\$(TargetCPU)-$(TargetOS)"/>
         <OtherUnitFiles Value="..\..\Source\Design"/>
-        <UnitOutputDirectory Value="..\..\Source\Design\lib\$(TargetCPU)-$(TargetOS)"/>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Parsing>
         <SyntaxOptions>

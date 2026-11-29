@@ -86,6 +86,7 @@
 		<DCC_UNSAFE_CODE>true</DCC_UNSAFE_CODE>
 		<DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
 		<DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UnitSearchPath>..\..\Source;..\..\Source\Design;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Android)'!=''">
 		<DCC_UnitSearchPath>$(OSSL_LIB_ANDROID32);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
@@ -149,11 +150,11 @@
 		<DCCReference Include="IndyProtocols270.dcp"/>
 		<DCCReference Include="IndySystem270.dcp"/>
 		<DCCReference Include="TaurusTLS_RTForIndy270.dcp"/>
+		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_ResourceStrings.pas"/>
+		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_Const.pas"/>
 		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_AboutDlg.pas"/>
 		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_ComponentEditor.pas"/>
-		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_Const.pas"/>
 		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_Register.pas"/>
-		<DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_ResourceStrings.pas"/>
 		<BuildConfiguration Include="Release">
 			<Key>Cfg_2</Key>
 			<CfgParent>Base</CfgParent>

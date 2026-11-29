@@ -90,7 +90,7 @@
         <DCC_Description>TaurusTLS Design-Time-Only package</DCC_Description>
         <DCC_OutputNeverBuildDcps>true</DCC_OutputNeverBuildDcps>
         <VerInfo_Release>10</VerInfo_Release>
-        <DCC_UnitSearchPath>..\..\Source\;.\$(Platform)\$(Config);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\..\Source\;..\..\Source\Design;.\$(Platform)\$(Config);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <VerInfo_Build>52</VerInfo_Build>
         <DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
         <DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>

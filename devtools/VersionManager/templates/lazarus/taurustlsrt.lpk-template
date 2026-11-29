@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
-  <Package Version="6">
+  <Package Version="5">
     <Name Value="TaurusTLSRT"/>
     <Author Value="TaurusTLS Developers"/>
     <CompilerOptions>
@@ -8,7 +8,7 @@
       <SearchPaths>
         <IncludeFiles Value="../../Source"/>
         <OtherUnitFiles Value="../../Source"/>
-        <UnitOutputDirectory Value="../../Source/lib/$(TargetCPU)-$(TargetOS)"/>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Parsing>
         <SyntaxOptions>
@@ -25,6 +25,7 @@
           <ShowCompProc Value="True"/>
           <ShowCond Value="True"/>
         </Verbosity>
+        <CustomOptions Value="-Ur"/>
       </Other>
     </CompilerOptions>
     <Description Value="TaurusTLS provides OpenSSL 3.x and 4.x support for Indy - Internet Direct"/>

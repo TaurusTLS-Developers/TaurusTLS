@@ -1,4 +1,5 @@
 package TaurusTLS_DT;
+
 {$R *.res}
 {$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
 {$ALIGN 8}
@@ -8,22 +9,23 @@ package TaurusTLS_DT;
 {$EXTENDEDSYNTAX ON}
 {$IMPORTEDDATA ON}
 {$IOCHECKS ON}
-{$LOCALSYMBOLS OFF}
+{$LOCALSYMBOLS ON}
 {$LONGSTRINGS ON}
 {$OPENSTRINGS ON}
-{$OPTIMIZATION ON}
+{$OPTIMIZATION OFF}
 {$OVERFLOWCHECKS OFF}
 {$RANGECHECKS OFF}
-{$REFERENCEINFO OFF}
+{$REFERENCEINFO ON}
 {$SAFEDIVIDE OFF}
-{$STACKFRAMES OFF}
+{$STACKFRAMES ON}
 {$TYPEDADDRESS OFF}
 {$VARSTRINGCHECKS ON}
 {$WRITEABLECONST OFF}
 {$MINENUMSIZE 1}
 {$IMAGEBASE $400000}
-{$DEFINE RELEASE}
+{$DEFINE DEBUG}
 {$ENDIF IMPLICITBUILDING}
+{$LIBSUFFIX '280'}
 {$DESIGNONLY}
 {$IMPLICITBUILD ON}
 
@@ -33,10 +35,10 @@ requires
   TaurusTLS_RT;
 
 contains
+  TaurusTLS_Dsn_ResourceStrings in '..\..\Source\Design\TaurusTLS_Dsn_ResourceStrings.pas',
+  TaurusTLS_Dsn_Const in '..\..\Source\Design\TaurusTLS_Dsn_Const.pas',
   TaurusTLS_Dsn_AboutDlg in '..\..\Source\Design\TaurusTLS_Dsn_AboutDlg.pas',
   TaurusTLS_Dsn_ComponentEditor in '..\..\Source\Design\TaurusTLS_Dsn_ComponentEditor.pas',
-  TaurusTLS_Dsn_Const in '..\..\Source\Design\TaurusTLS_Dsn_Const.pas',
-  TaurusTLS_Dsn_Register in '..\..\Source\Design\TaurusTLS_Dsn_Register.pas',
-  TaurusTLS_Dsn_ResourceStrings in '..\..\Source\Design\TaurusTLS_Dsn_ResourceStrings.pas';
+  TaurusTLS_Dsn_Register in '..\..\Source\Design\TaurusTLS_Dsn_Register.pas';
 
 end.
