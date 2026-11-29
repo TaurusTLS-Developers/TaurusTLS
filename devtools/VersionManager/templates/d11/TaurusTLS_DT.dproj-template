@@ -90,7 +90,6 @@
 		<DCC_K>false</DCC_K>
 		<SanitizedProjectName>TaurusTLS_DT</SanitizedProjectName>
 		<GenDll>true</GenDll>
-		<DCC_DcpOutput>.\$(Platform)\$(Config)</DCC_DcpOutput>
 		<DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
 		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
 		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
