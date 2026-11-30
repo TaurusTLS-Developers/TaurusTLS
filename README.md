@@ -98,11 +98,11 @@ The run-time package should depend upon your Indy package files and include the 
 
 The design-time package should depend upon the run-time package and include the following files:
 
-- Source\TaurusTLS_Dsn_AboutDlg.pas
-- Source\TaurusTLS_Dsn_ComponentEditor.pas
-- Source\TaurusTLS_Dsn_Const.pas
-- Source\TaurusTLS_Dsn_Register.pas
-- Source\TaurusTLS_Dsn_ResourceStrings.pas
+- Source\Design\TaurusTLS_Dsn_AboutDlg.pas
+- Source\Design\TaurusTLS_Dsn_ComponentEditor.pas
+- Source\Design\TaurusTLS_Dsn_Const.pas
+- Source\Design\TaurusTLS_Dsn_Register.pas
+- Source\Design\TaurusTLS_Dsn_ResourceStrings.pas
 
 ## Lazarus Installation
 

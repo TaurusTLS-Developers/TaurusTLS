@@ -193,6 +193,13 @@ type
       OwnerPersistent: TPersistent; const PropName: string): TCustomForm; override;
   end;
 
+  // Lazarus adds the design-time package owning the Register unit by default.
+  // Strip TaurusTLSLDsgn so user projects only depend on TaurusTLSRT.
+  TTaurusTLSComponentRequirements = class(TComponentRequirements)
+  public
+    procedure RequiredPkgs(Pkgs: TStrings); override;
+  end;
+
 var
   PlatformSettingsEditor: TTaurusTLSPlatformSettingsEditorForm = nil;
 
@@ -299,6 +306,16 @@ begin
       raise ETaurusTLSLazarusPropertyError.Create(E.Message);
   end;
 end;
+
+procedure TTaurusTLSComponentRequirements.RequiredPkgs(Pkgs: TStrings);
+var
+  LIndex: Integer;
+begin
+  inherited RequiredPkgs(Pkgs);
+  for LIndex := Pkgs.Count - 1 downto 0 do
+    if SameText(Pkgs[LIndex], 'TaurusTLSLDsgn') then
+      Pkgs.Delete(LIndex);
+end;
 {$ENDIF}
 
 {$IFDEF DCC}
@@ -364,6 +381,12 @@ begin
   RegisterSelectionEditor(TTaurusTLSIOHandlerSocket, TTaurusTLSSelectionEditor);
   {$ENDIF}
   {$IFDEF FPC}
+  RegisterComponentRequirements([
+    TTaurusTLSServerIOHandler,
+    TTaurusTLSIOHandlerSocket,
+    TTaurusTLSUnicodeLog,
+    TTaurusTLSLoader
+  ], TTaurusTLSComponentRequirements);
   RegisterPropertyEditor(TypeInfo(TTaurusTLSPlatformSettings), TTaurusTLSLoader,
     'PlatformSettings', TTaurusTLSPlatformSettingsProperty);
   RegisterPropertyEditor(TypeInfo(TFileName), TTaurusTLSPlatformSetting,
@@ -395,7 +418,7 @@ finalization
 {$ENDIF}
 {$IFDEF FPC}
 initialization
-{$I ..\Source\TaurusTLS_Dsn_Register.lrs}
+{$I TaurusTLS_Dsn_Register.lrs}
 {$ENDIF}
 
 end.

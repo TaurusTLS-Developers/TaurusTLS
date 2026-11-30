@@ -61,10 +61,9 @@
 		<Base>true</Base>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base)'!=''">
-		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
 		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
+		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
 		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
-		<DCC_BplOutput>.\$(Platform)\$(Config)</DCC_BplOutput>
 		<DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
 		<DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
 		<DCC_CBuilderOutput>All</DCC_CBuilderOutput>
@@ -88,6 +87,16 @@
         <DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
         <DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
 	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win32)'!=''">
+		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+		<BT_BuildType>Debug</BT_BuildType>
+		<VerInfo_Build>52</VerInfo_Build>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win64)'!=''">
+		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
+		<BT_BuildType>Debug</BT_BuildType>
+		<VerInfo_Build>52</VerInfo_Build>
+	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Android)'!=''">
 		<DCC_UnitSearchPath>$(OSSL_LIB_ANDROID32);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 		<DCC_CBuilderOutput>None</DCC_CBuilderOutput>
@@ -102,16 +111,6 @@
 	<PropertyGroup Condition="'$(Base_iOSSimulator)'!=''">
 		<DCC_CBuilderOutput>None</DCC_CBuilderOutput>
 	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win32)'!=''">
-		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
-		<BT_BuildType>Debug</BT_BuildType>
-		<VerInfo_Build>52</VerInfo_Build>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win64)'!=''">
-		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
-		<BT_BuildType>Debug</BT_BuildType>
-		<VerInfo_Build>52</VerInfo_Build>
-	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1)'!=''">
 		<DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
 		<DCC_DebugDCUs>true</DCC_DebugDCUs>
@@ -125,10 +124,7 @@
 		<VerInfo_Build>52</VerInfo_Build>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
-		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
 		<VerInfo_Build>52</VerInfo_Build>
-		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
-		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_2)'!=''">
 		<DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>

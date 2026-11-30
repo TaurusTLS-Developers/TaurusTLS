@@ -9,6 +9,7 @@
 		<Platform Condition="'$(Platform)'==''">Win32</Platform>
 		<TargetedPlatforms>1</TargetedPlatforms>
 		<AppType>Package</AppType>
+		<ProjectName Condition="'$(ProjectName)'==''">TaurusTLS_DT</ProjectName>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
 		<Base>true</Base>
@@ -55,12 +56,14 @@
 		<Base>true</Base>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base)'!=''">
-		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
-		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
-		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
-		<VerInfo_Keys>CompanyName=TaurusTLS Developers;FileDescription=$(MSBuildProjectName);FileVersion=1.0.10.52;InternalName=TaurusTLS_DT.bpl;LegalCopyright=Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.;LegalTrademarks=;OriginalFilename=TaurusTLS_DT.bpl;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.0.10.52;Comments=</VerInfo_Keys>
 		<DllSuffix>240</DllSuffix>
 		<VerInfo_Locale>1033</VerInfo_Locale>
+		<DCC_BplOutput>.\$(Platform)\$(Config)</DCC_BplOutput>
+		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
+		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
+		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
+		<DCC_CBuilderOutput>All</DCC_CBuilderOutput>
+		<VerInfo_Keys>CompanyName=TaurusTLS Developers;FileDescription=$(MSBuildProjectName);FileVersion=1.0.10.52;InternalName=TaurusTLS_DT.bpl;LegalCopyright=Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.;LegalTrademarks=;OriginalFilename=TaurusTLS_DT.bpl;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.0.10.52;Comments=</VerInfo_Keys>
 		<DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
 		<DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
 		<DCC_E>false</DCC_E>
@@ -75,8 +78,19 @@
 		<SanitizedProjectName>TaurusTLS_DT</SanitizedProjectName>
 		<DesignOnlyPackage>true</DesignOnlyPackage>
 		<DCC_UNSAFE_CODE>true</DCC_UNSAFE_CODE>
-        <DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
-        <DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
+		<DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UnitSearchPath>..\..\Source;..\..\Source\Design;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win32)'!=''">
+		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+		<BT_BuildType>Debug</BT_BuildType>
+		<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+		<DCC_UsePackage>rtl;TaurusTLS_RT;$(DCC_UsePackage)</DCC_UsePackage>
+		<VerInfo_Build>52</VerInfo_Build>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win64)'!=''">
+		<DCC_UsePackage>rtl;TaurusTLS_RT;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Android)'!=''">
 		<DCC_UnitSearchPath>$(OSSL_LIB_ANDROID32);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
@@ -95,17 +109,6 @@
 		<DCC_CBuilderOutput>None</DCC_CBuilderOutput>
 		<DCC_UsePackage>rtl;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win32)'!=''">
-		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
-		<BT_BuildType>Debug</BT_BuildType>
-		<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-		<VerInfo_Keys>CompanyName=TaurusTLS Developers;FileDescription=$(MSBuildProjectName);FileVersion=1.0.10.52;InternalName=TaurusTLS_DT.bpl;LegalCopyright=Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.;LegalTrademarks=;OriginalFilename=TaurusTLS_DT.bpl;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.0.10.52;Comments=</VerInfo_Keys>
-		<VerInfo_Locale>1033</VerInfo_Locale>
-		<DCC_UsePackage>rtl;TaurusTLS_RT;$(DCC_UsePackage)</DCC_UsePackage>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win64)'!=''">
-		<DCC_UsePackage>rtl;TaurusTLS_RT;$(DCC_UsePackage)</DCC_UsePackage>
-	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1)'!=''">
 		<DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
 		<DCC_DebugDCUs>true</DCC_DebugDCUs>
@@ -117,10 +120,11 @@
 	<PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
 		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
 		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
+		<DCC_BplOutput>.\$(Platform)\$(Config)</DCC_BplOutput>
 		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
-		<VerInfo_Build>52</VerInfo_Build>
 		<DCC_RemoteDebug>false</DCC_RemoteDebug>
 		<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+		<VerInfo_Build>52</VerInfo_Build>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_2)'!=''">
 		<DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>

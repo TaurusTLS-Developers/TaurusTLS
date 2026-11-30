@@ -12,13 +12,13 @@ find Packages/ -name "*.pas" -exec cp -p {} ../git/indy_extras/TaurusTLS/{} \;
 find Packages/ -name "*.lpk" -exec cp -p {} ../git/indy_extras/TaurusTLS/{} \;
 find Packages/ -name "*.res" -exec cp -p {} ../git/indy_extras/TaurusTLS/{} \;
 
-cp -p Source/TaurusTLS_Dsn_ResourceStrings.pas ../git/TaurusTLS/Source/
+cp -p Source/Design/TaurusTLS_Dsn_ResourceStrings.pas ../git/TaurusTLS/Source/Design
 cp -p Source/TaurusTLS_Vers.inc ../git/TaurusTLS/Source/
 cp -p tmsbuild.yaml ../git/TaurusTLS/
 cp -p version.txt ../git/TaurusTLS/
 cp -p TaurusTLS_Developers.TaurusTLS.dspec ../git/TaurusTLS/
 
-cp -p Source/TaurusTLS_Dsn_ResourceStrings.pas ../git/TaurusTLS/Source/
+cp -p Source/Design/TaurusTLS_Dsn_ResourceStrings.pas ../git/TaurusTLS/Source/Design/
 cp -p Source/TaurusTLS_Vers.inc ../git/indy_extras/TaurusTLS//Source/
 cp -p tmsbuild.yaml ../git/indy_extras/TaurusTLS/
 cp -p version.txt ../git/indy_extras/TaurusTLS/

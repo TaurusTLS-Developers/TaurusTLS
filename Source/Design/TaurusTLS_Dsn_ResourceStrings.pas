@@ -13,7 +13,7 @@ interface
 
 resourcestring
   RSTaurusTLS = 'TaurusTLS';
-  RSAAboutMenuItemName = '&About TaurusTLS %s...';
+  RSAAboutMenuItemName = '&About TaurusTLS ';
   RSTaurusTLSVersion = '%s%s%s';
   RSTaurusTLSVersionPrefix = 'Version ';
   RSTaurusTLSDescription =

@@ -55,13 +55,10 @@
 		<Base>true</Base>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base)'!=''">
-		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
-		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
 		<VerInfo_Build>52</VerInfo_Build>
-		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
+		<DCC_UnitSearchPath>.\$(Platform)\$(Config);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 		<DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
 		<DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
-		<DCC_CBuilderOutput>All</DCC_CBuilderOutput>
 		<DCC_E>false</DCC_E>
 		<DCC_N>false</DCC_N>
 		<DCC_S>false</DCC_S>
@@ -77,8 +74,21 @@
 		<VerInfo_Keys>CompanyName=TaurusTLS Developers;FileDescription=$(MSBuildProjectName);FileVersion=1.0.10.52;InternalName=TaurusTLS_DTForIndy250.bpl;LegalCopyright=Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.;LegalTrademarks=;OriginalFilename=TaurusTLS_DTForIndy250.bpl;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.0.10.52;Comments=</VerInfo_Keys>
 		<DesignOnlyPackage>true</DesignOnlyPackage>
 		<DCC_UNSAFE_CODE>true</DCC_UNSAFE_CODE>
-        <DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
-        <DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
+		<DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UnitSearchPath>..\..\Source;..\..\Source\Design;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win32)'!=''">
+		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
+		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
+		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
+		<DCC_CBuilderOutput>All</DCC_CBuilderOutput>
+		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+		<BT_BuildType>Debug</BT_BuildType>
+		<DCC_UsePackage>rtl;IndyCore250;IndySystem250;IndyProtocols250;TaurusTLS_RTForIndy250;$(DCC_UsePackage)</DCC_UsePackage>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base_Win64)'!=''">
+		<DCC_UsePackage>rtl;IndyCore250;IndySystem250;IndyProtocols250;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Android)'!=''">
 		<DCC_UnitSearchPath>$(OSSL_LIB_ANDROID32);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
@@ -97,15 +107,6 @@
 		<DCC_CBuilderOutput>None</DCC_CBuilderOutput>
 		<DCC_UsePackage>rtl;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win32)'!=''">
-		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
-		<BT_BuildType>Debug</BT_BuildType>
-		<VerInfo_Build>52</VerInfo_Build>
-		<DCC_UsePackage>rtl;IndyCore260;IndySystem260;IndyProtocols260;TaurusTLS_RTForIndy260;$(DCC_UsePackage)</DCC_UsePackage>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Base_Win64)'!=''">
-		<DCC_UsePackage>rtl;IndyCore260;IndySystem260;IndyProtocols260;$(DCC_UsePackage)</DCC_UsePackage>
-	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1)'!=''">
 		<DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
 		<DCC_DebugDCUs>true</DCC_DebugDCUs>
@@ -115,10 +116,6 @@
 		<DCC_RemoteDebug>true</DCC_RemoteDebug>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
-		<DCC_ObjOutput>.\$(Platform)\$(Config)</DCC_ObjOutput>
-		<VerInfo_Build>52</VerInfo_Build>
-		<DCC_BpiOutput>.\$(Platform)\$(Config)</DCC_BpiOutput>
-		<DCC_HppOutput>.\$(Platform)\$(Config)</DCC_HppOutput>
 		<DCC_RemoteDebug>false</DCC_RemoteDebug>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_2)'!=''">
@@ -137,7 +134,7 @@
 		<DCCReference Include="IndyProtocols250.dcp"/>
 		<DCCReference Include="IndySystem250.dcp"/>
 		<DCCReference Include="TaurusTLS_RTForIndy250.dcp"/>
-	{$DPROJ_FILES_DT}
+{$DPROJ_FILES_DT}
 		<BuildConfiguration Include="Release">
 			<Key>Cfg_2</Key>
 			<CfgParent>Base</CfgParent>

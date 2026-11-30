@@ -84,8 +84,9 @@
 		<VerInfo_Keys>CompanyName=TaurusTLS Developers;FileDescription=$(MSBuildProjectName);FileVersion=1.0.10.52;InternalName=TaurusTLS_DTForIndy270.bpl;LegalCopyright=Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.;LegalTrademarks=;OriginalFilename=TaurusTLS_DTForIndy270.bpl;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.0.10.52;Comments=</VerInfo_Keys>
 		<DesignOnlyPackage>true</DesignOnlyPackage>
 		<DCC_UNSAFE_CODE>true</DCC_UNSAFE_CODE>
-        <DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
-        <DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UNSAFE_TYPE>true</DCC_UNSAFE_TYPE>
+		<DCC_UNSAFE_CAST>true</DCC_UNSAFE_CAST>
+		<DCC_UnitSearchPath>..\..\Source;..\..\Source\Design;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Android)'!=''">
 		<DCC_UnitSearchPath>$(OSSL_LIB_ANDROID32);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
@@ -117,10 +118,10 @@
 		<DCC_CBuilderOutput>All</DCC_CBuilderOutput>
 		<DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
 		<BT_BuildType>Debug</BT_BuildType>
-		<DCC_UsePackage>rtl;IndyCore260;IndySystem260;IndyProtocols260;TaurusTLS_RTForIndy260;$(DCC_UsePackage)</DCC_UsePackage>
+		<DCC_UsePackage>rtl;IndyCore270;IndySystem270;IndyProtocols270;TaurusTLS_RTForIndy270;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Base_Win64)'!=''">
-		<DCC_UsePackage>rtl;IndyCore260;IndySystem260;IndyProtocols260;$(DCC_UsePackage)</DCC_UsePackage>
+		<DCC_UsePackage>rtl;IndyCore270;IndySystem270;IndyProtocols270;$(DCC_UsePackage)</DCC_UsePackage>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Cfg_1)'!=''">
 		<DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
