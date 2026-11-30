@@ -118,9 +118,10 @@ templates:
       - src: ./Migration_to_1_1.md
       - src: ./Source/*.inc
       - src: ./Source/*.pas
-      - src: ./Source/*.dfm
-      - src: ./Source/*.lfm
-      - src: ./Source/*.dcr
+      - src: ./Source/Design/*.pas
+      - src: ./Source/Design/*.dfm
+      - src: ./Source/Design/*.lfm
+      - src: ./Source/Design/*.dcr
       - src: ./Packages/$packageSource$/*.dpk
       - src: ./Packages/$packageSource$/*.dproj
       - src: ./Help/chm/TaurusForIndy290All.chm
