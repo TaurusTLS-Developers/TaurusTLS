@@ -1947,7 +1947,11 @@ procedure ERR_put_error(lib: TIdC_INT; func: TIdC_INT; reason: TIdC_INT; file_: 
 begin
   ERR_new;
   ERR_set_debug(file_,line, '');
+{$IFDEF FPC}
+  ERR_set_error(lib, reason, '');
+{$ELSE}
   ERR_set_error(lib,reason,'',[]);
+{$ENDIF}
 end;
 
 procedure X509err(const f,r : TIdC_INT);

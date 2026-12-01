@@ -195,7 +195,7 @@ var
 {$ELSE}
   {$EXTERNALSYM OSSL_DECODER_fetch}
   function OSSL_DECODER_fetch(libctx: POSSL_LIB_CTX; name: PIdAnsiChar;
-    properties: PIdAnsiChar): POSSL_DECODER cdecl; external CLibCrypto
+    properties: PIdAnsiChar): POSSL_DECODER cdecl; external CLibCrypto;
   {$EXTERNALSYM OSSL_DECODER_up_ref}
   function OSSL_DECODER_up_ref(encoder: POSSL_DECODER): TIdC_INT
      cdecl; external CLibCrypto;

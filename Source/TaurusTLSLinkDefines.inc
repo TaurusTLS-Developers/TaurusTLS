@@ -10,11 +10,19 @@
      macOS, iOS and Android. OPENSSL_USE_STATIC_LIBRARY selects the existing
      Free Pascal archive-linking configuration.
 
+  Free Pascal macOS targets select archive linking automatically.
+
   STATICLOAD_OPENSSL and OPENSSL_USE_SHARED_LIBRARY are mutually exclusive
   on every target. OPENSSL_STATIC_LINK_MODEL selects direct API imports for
   either startup shared-library loading or archive linking; it does not by
   itself identify an archive deployment.
 }
+{$IF DEFINED(FPC) AND DEFINED(DARWIN) AND NOT DEFINED(IOS) AND NOT DEFINED(IPHONESIM)}
+  {$IFDEF OPENSSL_USE_SHARED_LIBRARY}
+    {$MESSAGE ERROR 'Free Pascal macOS targets require static OpenSSL libraries'}
+  {$ENDIF}
+  {$DEFINE OPENSSL_USE_STATIC_LIBRARY}
+{$IFEND}
 {$IFDEF STATICLOAD_OPENSSL}
 {$IFDEF OPENSSL_USE_SHARED_LIBRARY}
 {$message Error:STATICLOAD_OPENSSL and OPENSSL_USE_SHARED_LIBRARY are mutually exclusive}

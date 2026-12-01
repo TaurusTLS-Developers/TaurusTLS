@@ -1444,7 +1444,7 @@ var
 
   {$EXTERNALSYM X509_policy_check}
   function X509_policy_check(ptree : PX509_POLICY_TREE; certs : PSTACK_OF_X509;
-    policy_oids : PSTACK_OF_ASN1_OBJECT; flags :  TIdC_UINT) : TIdC_INT cdecl; external CLibCrypto
+    policy_oids : PSTACK_OF_ASN1_OBJECT; flags :  TIdC_UINT) : TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM X509_policy_tree_free}
   procedure X509_policy_tree_free(tree: PX509_POLICY_TREE) cdecl; external CLibCrypto;
