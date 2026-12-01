@@ -223,7 +223,7 @@ var
   function EVP_KDF_derive(ctx : PEVP_KDF_CTX; key : PIdAnsiChar; keylen : TIdC_SIZET;
     const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_KDF_CTX_set_SKEY}
-  function EVP_KDF_CTX_set_SKEY(ctx : PEVP_KDF_CTX; key : PEVP_SKEY; paramname : PIdAnsiChar) : TIdC_INT; cdecl; external CLibCrypto
+  function EVP_KDF_CTX_set_SKEY(ctx : PEVP_KDF_CTX; key : PEVP_SKEY; paramname : PIdAnsiChar) : TIdC_INT; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_KDF_derive_SKEY}
   function EVP_KDF_derive_SKEY(ctx : PEVP_KDF_CTX; mgmt : PEVP_SKEYMGMT;
     key_type, propquery : PIdAnsiChar;
