@@ -2684,6 +2684,7 @@ uses
   Generics.Collections,
 {$ENDIF}
 {$IFDEF USE_FPC_POSIX}
+  UnixType,
   Sockets,
 {$ENDIF}
 {$IFDEF USE_VCL_POSIX}
@@ -4142,7 +4143,7 @@ var
 {$ENDIF}
 {$IFDEF USE_FPC_POSIX}
 var
-  LTv: TTimeVal;
+  LTv: UnixType.TTimeVal;
 {$ENDIF}
 
 begin
@@ -4176,8 +4177,8 @@ begin
 {$IFDEF USE_FPC_POSIX}
   // TIdSocketHandle and GStack support the only integer parameter.
   // Use direct POSIX setsockopt routine calls instead.
-  LTv.tv_sec := cint64(ATimeout div 1000);
-  LTv.tv_usec := cint64((ATimeout mod 1000) * 1000);
+  LTv.tv_sec := ATimeout div 1000;
+  LTv.tv_usec := (ATimeout mod 1000) * 1000;
   if fpsetsockopt(Binding.Handle, SOL_SOCKET, SO_RCVTIMEO, @LTv, SizeOf(LTv)) >= 0 then
     fpsetsockopt(Binding.Handle, SOL_SOCKET, SO_SNDTIMEO, @LTv, SizeOf(LTv));
 {$ENDIF}
