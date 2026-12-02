@@ -229,7 +229,7 @@ end;
 function LoadCertificate(const AFileName: String): PX509;
 var
   LM: TMemoryStream;   //PALOFF - Created and freed objects,  Local identifiers that possibly are set more than once without referencing in-between
-  LB: PBIO;
+  LB: PBIO; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   LB:=nil;
   Result := nil;
@@ -270,7 +270,7 @@ var
   LKey: PEVP_PKEY;
   LCert: PX509;
   LP12: PPKCS12;
-  LCertChain: PSTACK_OF_X509;
+  LCertChain: PSTACK_OF_X509; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LPassword: array of TIdAnsiChar;
   Ldefault_passwd_cb: pem_password_cb;
 begin
@@ -364,7 +364,7 @@ var
   LCert: PX509;
   LP12: PPKCS12;
   LKey: PEVP_PKEY;
-  LCertChain: PSTACK_OF_X509;
+  LCertChain: PSTACK_OF_X509; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LPassword: array of TIdAnsiChar;
   Ldefault_passwd_callback: pem_password_cb;
 begin

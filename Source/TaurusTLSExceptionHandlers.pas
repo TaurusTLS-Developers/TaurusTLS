@@ -114,8 +114,9 @@ type
     /// <returns>
     ///   True if the previous function succeded.
     /// </returns>
-    class function CheckResult(AResult: TIdC_INT;
+    class function CheckResult(AResult: TIdC_INT; // PALOFF REDU14-Methods only called once from other method of the same class
       const AMsg : String = ''; ARaiseException: boolean = True): boolean; static;
+      {$IFDEF USE_INLINE} inline; {$ENDIF}
 
     /// <summary>
     ///   Conditionally raise exception if the result of an OpenSSL API call is

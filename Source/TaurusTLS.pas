@@ -1730,7 +1730,8 @@ type
     function SendEnc(const ABuffer: TIdBytes; const AOffset, ALength: Integer)
       : Integer; override;
     procedure Init;
-    function TryAutoLoad: boolean;
+    function TryAutoLoad: boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE} inline; {$ENDIF}
     procedure OpenEncodedConnection;
     // some overrides from base classes
     procedure InitComponent; override;
@@ -2081,7 +2082,8 @@ type
     //
     procedure InitComponent; override;
     procedure SetCertificates(const AValue: TTaurusTLSX509Files);
-    function TryAutoLoad: Boolean;
+    function TryAutoLoad: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE} inline; {$ENDIF}
     { ITaurusTLSCallbackHelper }
     procedure DoOnDebugMessage(const AWrite: Boolean; AVersion: TTaurusMsgCBVer;
       AContentType: TIdC_INT; const buf: TIdBytes; SSL: PSSL);
@@ -4217,25 +4219,6 @@ begin
     Assert(fSSLSocket.SSLContext = nil);
     fSSLSocket.SSLContext := fSSLContext;
     SetSocketTimeout(FReadTimeOut);
-  { TODO : To remove commented out legacy code }
-  (*
-  {$IFDEF WIN32_OR_WIN64}
-    // begin bug fix
-    if IndyCheckWindowsVersion(6) then
-    begin
-      // Note: Fix needed to allow SSL_Read and SSL_Write to timeout under
-      // Vista+ when connection is dropped
-      LTimeout := FReadTimeOut;
-      if LTimeout <= 0 then
-      begin
-        LTimeout := 30000; // 30 seconds
-      end;
-      Binding.SetSockOpt(Id_SOL_SOCKET, Id_SO_RCVTIMEO, LTimeout);
-      Binding.SetSockOpt(Id_SOL_SOCKET, Id_SO_SNDTIMEO, LTimeout);
-    end;
-    // end bug fix
-  {$ENDIF}
-  *)
     // RLebeau 7/2/2015: do not rely on IsPeer to decide whether to call Connect()
     // or Accept(). SSLContext.Mode controls whether a client or server method is
     // used to handle the connection, so that same value should be used here as well.

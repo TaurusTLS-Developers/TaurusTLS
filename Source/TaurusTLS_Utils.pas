@@ -599,10 +599,10 @@ var
   lTime: PIdAnsiChar;
   lLen: TIdC_INT;
   lIdx: TIdC_INT;
-  lIsGeneralized: Boolean;
+  lIsGeneralized: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
   lRawYear: Word;
   lSignIdx: TIdC_INT;
-  lPositiveTZ: Boolean;
+  lPositiveTZ: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
   lTZH, lTZM: Word;
 
 begin

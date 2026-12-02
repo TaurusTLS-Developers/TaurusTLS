@@ -91,7 +91,7 @@ var
   LParams: array[0..2] of OSSL_PARAM;
   LProperties: PIdAnsiChar;
   LEmptyKey: AnsiChar;
-  LKey: PIdAnsiChar;
+  LKey: PIdAnsiChar; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   RequireHashReady;
   LProperties := HashProperties;
@@ -168,12 +168,12 @@ end;
 function TaurusIsHashAvail(const AHashName: PIdAnsiChar): Boolean;
 var
   LMethod: PEVP_MD;
-  LMarked: Boolean;
+  LMarked: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
 begin
   Result := False;
   if not GetOpenSSLLoader.IsLoaded then
     Exit;
-  LMarked := ERR_set_mark() = 1;
+  LMarked := ERR_set_mark() = 1;   // PALOFF REDU4-Local identifiers that are set and referenced once
   try
     LMethod := EVP_MD_fetch(nil, AHashName, HashProperties);
     try
@@ -192,7 +192,7 @@ end;
 function TaurusIsHMACAvail(const AHashName: PIdAnsiChar): Boolean;
 var
   LMAC: PEVP_MAC;
-  LMarked: Boolean;
+  LMarked: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
 begin
   Result := False;
   if not GetOpenSSLLoader.IsLoaded then

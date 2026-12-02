@@ -504,24 +504,26 @@ type
     FLoadOnStart: Boolean;
     FPlatformSettings: TTaurusTLSPlatformSettings;
     procedure SetPlatformSettings(const Value: TTaurusTLSPlatformSettings);
-    procedure ApplyPlatformSettings;
-    procedure CheckRuntimeLoading;
-    function GetOpenSSLPath: string;
-    function GetSSLLibVersions: string;
-    function GetConfigFile: string;
-    function GetRequireConfigFile: Boolean;
-    procedure SetRequireConfigFile(const Value: Boolean);
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure ApplyPlatformSettings; // PALOFF REDU14-Methods only called once from other method of the same class
+    procedure CheckRuntimeLoading; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetOpenSSLPath: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetSSLLibVersions: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetConfigFile: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetRequireConfigFile: Boolean; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetRequireConfigFile(const Value: Boolean); {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetVersion: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
-    function GetVersionNumber: TIdC_ULONG;
+    function GetVersionNumber: TIdC_ULONG; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetConfigDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetModulesDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetEnginesDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetState: TTaurusTLSLoaderState; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetFailedToLoad: TStringList; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetIsLoaded: Boolean; {$IFDEF USE_INLINE}inline; {$ENDIF}
-    procedure SetOpenSSLPath(const Value: string);
-    procedure SetSSLLibVersions(const Value: string);
-    procedure SetConfigFile(const Value: string);
+    procedure SetOpenSSLPath(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetSSLLibVersions(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetConfigFile(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
   protected
     /// <summary>Loads after runtime streaming when LoadOnStart=True; False becomes an exception.</summary>
     procedure Loaded; override;
@@ -529,10 +531,11 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Returns the compiled process target, independent of the designer host.</summary>
-    class function CurrentTarget: TTaurusTLSPlatform; static;
+    class function CurrentTarget: TTaurusTLSPlatform; static; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Loads the singleton; repeated successful calls are idempotent.</summary>
     /// <remarks>Rejects designer calls; preserves loader failures.</remarks>
-    function Load: Boolean;
+    function Load: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Global cleanup/reset; retire all consumers first. No design-time guard.</summary>
     procedure Unload; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Shared runtime configuration; changes follow the singleton's mutation rules.</summary>
@@ -808,9 +811,10 @@ type
     FEffectiveConfigFile: string;
     FMetadata: array[TOpenSSLMetadata] of string;
     FVersionNumber: TIdC_ULONG;
-    procedure CaptureMetadata;
-    procedure ClearMetadata;
-    function GetMetadata(const AKind: TOpenSSLMetadata): string;
+    procedure CaptureMetadata; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure ClearMetadata; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetMetadata(const AKind: TOpenSSLMetadata): string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Reads the internal lifecycle state atomically.</summary>
     function GetInternalState: TTaurusTLSLoaderStateAll; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Publishes the internal lifecycle state atomically.</summary>
@@ -820,15 +824,20 @@ type
 
 // --- OpenSSL API Wrappers (Static vs Dynamic Bridge) ---
     /// <summary>Initializes OpenSSL directly in static builds or through an assigned dynamic routine.</summary>
-    class function SslInitCrypto(opts: TIdC_UINT64; settings: pointer): TIdC_INT; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslInitCrypto(opts: TIdC_UINT64; settings: pointer): TIdC_INT; // PALOFF REDU14-Methods only called once from other method of the same class
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Initializes libssl without reapplying default configuration.</summary>
-    procedure InitializeSSL;
+    procedure InitializeSSL; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Loads configuration into the supplied context; returns -1 if the dynamic routine is absent.</summary>
-    class function SslModulesLoadFileEx(libctx: pointer; filename, appname: PIdAnsiChar; flags: TIdC_ULONG): TIdC_INT; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslModulesLoadFileEx(libctx: pointer; filename, appname: PIdAnsiChar; // PALOFF REDU14-Methods only called once from other method of the same class
+      flags: TIdC_ULONG): TIdC_INT;
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Obtains an OpenSSL-allocated discovery filename; release it with SslFree.</summary>
-    class function SslGet1DefaultConfigFile: PIdAnsiChar; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslGet1DefaultConfigFile: PIdAnsiChar;
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Releases OpenSSL-owned memory through the matching linking model; accepts nil.</summary>
-    class procedure SslFree(addr: Pointer); static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure SslFree(addr: Pointer); // PALOFF REDU14-Methods only called once from other method of the same class
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
 // --- Method Pointer Helpers (DCC Unsafe Cast Warning Suppression) ---
     /// <summary>Checks both the code and instance pointers of a lifecycle action.</summary>
@@ -892,7 +901,7 @@ type
     /// <summary>Runs the cleanup template and resets failure state and binding diagnostics.</summary>
     procedure Unload; overload;
     /// <summary>Runs synchronized cleanup, preserving or resetting failure state as requested.</summary>
-    procedure Unload(const AResetFailState: Boolean); overload;
+    procedure Unload(const AResetFailState: Boolean); overload; // PALOFF REDU14-Methods only called once from other method of the same class
 
     property State: TTaurusTLSLoaderState read GetState;
     property OpenSSLPath: string read GetOpenSSLPath write SetOpenSSLPath;
@@ -957,7 +966,7 @@ end;
 class procedure TOpenSSLBaseLoader.UnRegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
 var
   LInstance: TOpenSSLBaseLoader;
-  LIndex, I: NativeInt;
+  LIndex, I: NativeInt; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LAction: TTaurusTLSOnLoadAction;
 begin
   LInstance := EnsureInstance;
@@ -1007,8 +1016,6 @@ begin
   FLoaderLock := TIdCriticalSection.Create;
   FLastLoadActionIdx := -1;
   SetInternalState(lsNotLoaded);
-  FConfigFile := '';
-  FEffectiveConfigFile := '';
 end;
 
 destructor TOpenSSLBaseLoader.Destroy;
@@ -1277,8 +1284,8 @@ end;
 
 procedure TOpenSSLBaseLoader.UnloadInternal(const AResetFailState: Boolean);
 var
-  LWasReady: Boolean;
-  LCompleted: Boolean;
+  LWasReady: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
+  LCompleted: Boolean; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   LWasReady := IsLoaded;
   LCompleted := False;
@@ -1600,15 +1607,16 @@ type
     function LibraryFileName(const AHandle: TIdLibHandle;
       const AOwnSymbol: TIdLibFuncName): string;
     /// <summary>Loads crypto and SSL libraries and validates the crypto library identity and version.</summary>
-    function LoadAndVerifyLibraries: Boolean;
+    function LoadAndVerifyLibraries: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
     /// <summary>Runs registered crypto and SSL header binders and collects diagnostics.</summary>
-    procedure BindHeaderSymbols(const AVersionNo: TIdC_ULONG);
+    procedure BindHeaderSymbols(const AVersionNo: TIdC_ULONG); // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Attempts all symbol resetters in reverse order, then re-raises the first failure.</summary>
     procedure UnbindHeaderSymbols; // PALOFF OPTI7-Subprograms with local subprograms
     /// <summary>Releases the SSL and crypto library handles and resets them to IdNilHandle.</summary>
     procedure FreeDynamicLibraries;
     /// <summary>Checks the native version string for the expected OpenSSL prefix.</summary>
-    class function IsOpenSSLPrefix(const AStr: PAnsiChar): Boolean; static;
+    class function IsOpenSSLPrefix(const AStr: PAnsiChar): Boolean; static;  // PALOFF REDU14-Methods only called once from other method of the same class
       {$IFDEF USE_INLINE}inline;{$ENDIF}
   {$IFDEF USE_STRICT_PRIVATE_PROTECTED} strict{$ENDIF} protected
     function DoLoad: Boolean; override;
@@ -1911,7 +1919,7 @@ function TOpenSSLDynamicLoader.FindLibrary(const LibName, LibVersions: string;
   out ASelectedSuffix: string): TIdLibHandle;
 var
   LibVersionsList: TStringList;
-  LSearchPath: string;
+  LSearchPath: string; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   i: integer;
   {$IFDEF OSX}
   LFileName, LExt: string;
@@ -2040,15 +2048,15 @@ end;
 
 procedure TOpenSSLDynamicLoader.BindHeaderSymbols(const AVersionNo: TIdC_ULONG);
 var
-  I: Integer;
+  i: Integer;
 begin
   // DoLoad holds FLoaderLock while binding and running lifecycle actions.
   if Assigned(FCryptoLoaders) then
-    for I := 0 to FCryptoLoaders.Count - 1 do
-      TOpenSSLLoadProc(FCryptoLoaders[I])(FLibCrypto, AVersionNo, FFailed);
+    for i := 0 to FCryptoLoaders.Count - 1 do
+      TOpenSSLLoadProc(FCryptoLoaders[i])(FLibCrypto, AVersionNo, FFailed);
   if Assigned(FSSLLoaders) then
-    for I := 0 to FSSLLoaders.Count - 1 do
-      TOpenSSLLoadProc(FSSLLoaders[I])(FLibSSL, AVersionNo, FFailed);
+    for i := 0 to FSSLLoaders.Count - 1 do
+      TOpenSSLLoadProc(FSSLLoaders[i])(FLibSSL, AVersionNo, FFailed);
 end;
 
 procedure TOpenSSLDynamicLoader.UnbindHeaderSymbols;
@@ -2112,8 +2120,8 @@ function TOpenSSLDynamicLoader.DoLoad: Boolean;
 type
   TOpenSSL_version_num = function: TIdC_ULONG; cdecl;
 var
-  LOpenSSL_version_num: TOpenSSL_version_num;
-  LSSLVersionNo: TIdC_ULONG;
+  LOpenSSL_version_num: TOpenSSL_version_num; // PALOFF REDU4-Local identifiers that are set and referenced once
+  LSSLVersionNo: TIdC_ULONG; // PALOFF REDU4-Local identifiers that are set and referenced once
 begin
   Result := False;
 
@@ -2739,8 +2747,8 @@ end;
 procedure TTaurusTLSLoader.ApplyPlatformSettings;
 var
   LSetting: TTaurusTLSPlatformSetting;
-  LPath, LConfig, LVersions: string;
-  LRequireConfigFile: Boolean;
+  LPath, LConfig, LVersions: string; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LRequireConfigFile: Boolean; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   // A later component must not reconfigure a ready runtime or reset a failure.
   if FLoader.State <> lsNotLoaded then
