@@ -300,7 +300,7 @@ begin
   end;
   Result := LResult;
   {$ENDIF}
-end;
+end;  // PALOFF  Empty begin/end block
 
 function AnsiStringToString(const AStr: PIdAnsiChar): String;
 {$IFDEF USE_INLINE}inline; {$ENDIF}

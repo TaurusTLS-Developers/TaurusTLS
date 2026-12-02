@@ -916,6 +916,214 @@ begin
   Result := EnsureInstance.FLoaderLock;
 end;
 
+class function TOpenSSLBaseLoader.SslInitCrypto(opts: TIdC_UINT64;
+  settings: pointer): TIdC_INT;
+begin
+{$IFDEF OPENSSL_STATIC_LINK_MODEL}
+  Result := OPENSSL_init_crypto(opts, settings);
+{$ELSE}
+  if Assigned(OPENSSL_init_crypto) then
+    Result := OPENSSL_init_crypto(opts, settings)
+  else
+    Result := 0;
+{$ENDIF}
+end;
+
+procedure TOpenSSLBaseLoader.InitializeSSL;
+begin
+{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
+  if not Assigned(OPENSSL_init_ssl) then
+    raise ETaurusTLSOpenSSLInitFailed.Create(RSOSSLInitFailed);
+{$ENDIF}
+  if OPENSSL_init_ssl(OPENSSL_INIT_NO_LOAD_CONFIG, nil) <> 1 then
+    raise ETaurusTLSOpenSSLInitFailed.Create(RSOSSLInitFailed);
+end;
+
+function TOpenSSLBaseLoader.GetInternalState: TTaurusTLSLoaderStateAll;
+begin
+  {$IFDEF FPC}
+  Result := TTaurusTLSLoaderStateAll(
+    InterlockedCompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
+  {$ELSE}
+  Result := TTaurusTLSLoaderStateAll(
+    TInterlocked.CompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
+  {$ENDIF}
+end;
+
+procedure TOpenSSLBaseLoader.SetInternalState(const AState: TTaurusTLSLoaderStateAll);
+begin
+  {$IFDEF FPC}
+  InterlockedExchange(FState, Ord(AState));
+  {$ELSE}
+  TInterlocked.Exchange(FState, Ord(AState));
+  {$ENDIF}
+end;
+
+function TOpenSSLBaseLoader.GetState: TTaurusTLSLoaderState;
+var
+  LState: TTaurusTLSLoaderStateAll;
+begin
+  LState := GetInternalState;
+  if not (LState in
+    [Low(TTaurusTLSLoaderState)..High(TTaurusTLSLoaderState)]) then
+    Result := lsNotLoaded
+  else
+    Result := LState;
+end;
+
+function TOpenSSLBaseLoader.IsLoaded: Boolean;
+begin
+  Result := GetState = lsLoadedReady;
+end;
+
+procedure TOpenSSLBaseLoader.ClearMetadata;
+var
+  LKind: TOpenSSLMetadata;
+begin
+  FVersionNumber := 0;
+  for LKind := Low(TOpenSSLMetadata) to High(TOpenSSLMetadata) do
+    FMetadata[LKind] := '';
+end;
+
+function TOpenSSLBaseLoader.GetMetadata(const AKind: TOpenSSLMetadata): string;
+begin
+  FLoaderLock.Enter;
+  try
+    if IsLoaded then
+      Result := FMetadata[AKind]
+    else
+      Result := '';
+  finally
+    FLoaderLock.Leave;
+  end;
+end;
+
+procedure TOpenSSLBaseLoader.CaptureMetadata;
+begin
+  FVersionNumber := OpenSSL_version_num();
+  FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
+{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
+  if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
+    Exit;
+{$ENDIF}
+  FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
+  // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
+  if OpenSSL_version_num() < cVer4 then
+    FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
+end;
+
+function TOpenSSLBaseLoader.GetConfigDirectory: string;
+begin
+  Result := GetMetadata(omConfigDirectory);
+end;
+
+function TOpenSSLBaseLoader.GetModulesDirectory: string;
+begin
+  Result := GetMetadata(omModulesDirectory);
+end;
+
+function TOpenSSLBaseLoader.GetEnginesDirectory: string;
+begin
+  Result := GetMetadata(omEnginesDirectory);
+end;
+
+class function TOpenSSLBaseLoader.SslModulesLoadFileEx(libctx: pointer;
+  filename, appname: PIdAnsiChar; flags: TIdC_ULONG): TIdC_INT;
+begin
+{$IFDEF OPENSSL_STATIC_LINK_MODEL}
+  Result := CONF_modules_load_file_ex(libctx, filename, appname, flags);
+{$ELSE}
+  if Assigned(CONF_modules_load_file_ex) then
+    Result := CONF_modules_load_file_ex(libctx, filename, appname, flags)
+  else
+    Result := -1;
+{$ENDIF}
+end;
+
+class function TOpenSSLBaseLoader.SslGet1DefaultConfigFile: PIdAnsiChar;
+begin
+{$IFDEF OPENSSL_STATIC_LINK_MODEL}
+  Result := CONF_get1_default_config_file();
+{$ELSE}
+  if Assigned(CONF_get1_default_config_file) then
+    Result := CONF_get1_default_config_file()
+  else
+    Result := nil;
+{$ENDIF}
+end;
+
+class procedure TOpenSSLBaseLoader.SslFree(addr: Pointer);
+begin
+  if not Assigned(addr) then
+    Exit;
+{$IFDEF OPENSSL_STATIC_LINK_MODEL}
+  OPENSSL_free(addr);
+{$ELSE}
+  if Assigned(OPENSSL_free) then
+    OPENSSL_free(addr);
+{$ENDIF}
+end;
+
+{$IFDEF DCC}
+{$WARN UNSAFE_CAST OFF}
+{$ENDIF}
+
+class function TOpenSSLBaseLoader.IsActionAssigned(const AAction: TTaurusTLSOnLoadAction): Boolean;
+begin
+  Result := Assigned(TMethod(AAction).Code) and Assigned(TMethod(AAction).Data);
+end;
+
+
+{$IFDEF DCC}
+{$WARN UNSAFE_CAST DEFAULT}
+{$ENDIF}
+
+{$IFOPT R-}
+  {$DEFINE TAURUSTLS_RESTORE_RANGECHECKS_OFF}
+  {$R+}
+{$ENDIF}
+
+{$IFDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
+  {$UNDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
+  {$R-}
+{$ENDIF}
+
+constructor TOpenSSLBaseLoader.Create;
+begin
+  inherited Create;
+  FLoaderLock := TIdCriticalSection.Create;
+  FLastLoadActionIdx := -1;
+  SetInternalState(lsNotLoaded);
+end;
+
+destructor TOpenSSLBaseLoader.Destroy;
+begin
+  FreeAndNil(FLoaderLock);
+{$IFDEF UNITTEST}
+  if Assigned(OnLoaderCandidateDestroyed) then
+    OnLoaderCandidateDestroyed;
+{$ENDIF}
+  inherited Destroy;
+end;
+
+function TOpenSSLBaseLoader.GetVersion: string;
+begin
+  Result := GetMetadata(omVersion);
+end;
+
+function TOpenSSLBaseLoader.GetVersionNumber: TIdC_ULONG;
+begin
+  FLoaderLock.Enter;
+  try
+    if IsLoaded then
+      Result := FVersionNumber
+    else
+      Result := 0;
+  finally
+    FLoaderLock.Leave;
+  end;
+end;
+
 class procedure TOpenSSLBaseLoader.RegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
 var
   LInstance: TOpenSSLBaseLoader;
@@ -1009,214 +1217,6 @@ begin
   end;
 end;
 {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-
-constructor TOpenSSLBaseLoader.Create;
-begin
-  inherited Create;
-  FLoaderLock := TIdCriticalSection.Create;
-  FLastLoadActionIdx := -1;
-  SetInternalState(lsNotLoaded);
-end;
-
-destructor TOpenSSLBaseLoader.Destroy;
-begin
-  FreeAndNil(FLoaderLock);
-{$IFDEF UNITTEST}
-  if Assigned(OnLoaderCandidateDestroyed) then
-    OnLoaderCandidateDestroyed;
-{$ENDIF}
-  inherited Destroy;
-end;
-
-class function TOpenSSLBaseLoader.SslInitCrypto(opts: TIdC_UINT64;
-  settings: pointer): TIdC_INT;
-begin
-{$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  Result := OPENSSL_init_crypto(opts, settings);
-{$ELSE}
-  if Assigned(OPENSSL_init_crypto) then
-    Result := OPENSSL_init_crypto(opts, settings)
-  else
-    Result := 0;
-{$ENDIF}
-end;
-
-procedure TOpenSSLBaseLoader.InitializeSSL;
-begin
-{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-  if not Assigned(OPENSSL_init_ssl) then
-    raise ETaurusTLSOpenSSLInitFailed.Create(RSOSSLInitFailed);
-{$ENDIF}
-  if OPENSSL_init_ssl(OPENSSL_INIT_NO_LOAD_CONFIG, nil) <> 1 then
-    raise ETaurusTLSOpenSSLInitFailed.Create(RSOSSLInitFailed);
-end;
-
-procedure TOpenSSLBaseLoader.ClearMetadata;
-var
-  LKind: TOpenSSLMetadata;
-begin
-  FVersionNumber := 0;
-  for LKind := Low(TOpenSSLMetadata) to High(TOpenSSLMetadata) do
-    FMetadata[LKind] := '';
-end;
-
-procedure TOpenSSLBaseLoader.CaptureMetadata;
-begin
-  FVersionNumber := OpenSSL_version_num();
-  FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
-{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-  if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
-    Exit;
-{$ENDIF}
-  FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
-  // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
-  if OpenSSL_version_num() < cVer4 then
-    FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
-end;
-
-function TOpenSSLBaseLoader.GetMetadata(const AKind: TOpenSSLMetadata): string;
-begin
-  FLoaderLock.Enter;
-  try
-    if IsLoaded then
-      Result := FMetadata[AKind]
-    else
-      Result := '';
-  finally
-    FLoaderLock.Leave;
-  end;
-end;
-
-function TOpenSSLBaseLoader.GetVersion: string;
-begin
-  Result := GetMetadata(omVersion);
-end;
-
-function TOpenSSLBaseLoader.GetVersionNumber: TIdC_ULONG;
-begin
-  FLoaderLock.Enter;
-  try
-    if IsLoaded then
-      Result := FVersionNumber
-    else
-      Result := 0;
-  finally
-    FLoaderLock.Leave;
-  end;
-end;
-
-function TOpenSSLBaseLoader.GetConfigDirectory: string;
-begin
-  Result := GetMetadata(omConfigDirectory);
-end;
-
-function TOpenSSLBaseLoader.GetModulesDirectory: string;
-begin
-  Result := GetMetadata(omModulesDirectory);
-end;
-
-function TOpenSSLBaseLoader.GetEnginesDirectory: string;
-begin
-  Result := GetMetadata(omEnginesDirectory);
-end;
-
-class function TOpenSSLBaseLoader.SslModulesLoadFileEx(libctx: pointer;
-  filename, appname: PIdAnsiChar; flags: TIdC_ULONG): TIdC_INT;
-begin
-{$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  Result := CONF_modules_load_file_ex(libctx, filename, appname, flags);
-{$ELSE}
-  if Assigned(CONF_modules_load_file_ex) then
-    Result := CONF_modules_load_file_ex(libctx, filename, appname, flags)
-  else
-    Result := -1;
-{$ENDIF}
-end;
-
-class function TOpenSSLBaseLoader.SslGet1DefaultConfigFile: PIdAnsiChar;
-begin
-{$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  Result := CONF_get1_default_config_file();
-{$ELSE}
-  if Assigned(CONF_get1_default_config_file) then
-    Result := CONF_get1_default_config_file()
-  else
-    Result := nil;
-{$ENDIF}
-end;
-
-class procedure TOpenSSLBaseLoader.SslFree(addr: Pointer);
-begin
-  if not Assigned(addr) then
-    Exit;
-{$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  OPENSSL_free(addr);
-{$ELSE}
-  if Assigned(OPENSSL_free) then
-    OPENSSL_free(addr);
-{$ENDIF}
-end;
-
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST OFF}
-{$ENDIF}
-
-class function TOpenSSLBaseLoader.IsActionAssigned(const AAction: TTaurusTLSOnLoadAction): Boolean;
-begin
-  Result := Assigned(TMethod(AAction).Code) and Assigned(TMethod(AAction).Data);
-end;
-
-
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST DEFAULT}
-{$ENDIF}
-
-{$IFOPT R-}
-  {$DEFINE TAURUSTLS_RESTORE_RANGECHECKS_OFF}
-  {$R+}
-{$ENDIF}
-
-function TOpenSSLBaseLoader.GetInternalState: TTaurusTLSLoaderStateAll;
-begin
-  {$IFDEF FPC}
-  Result := TTaurusTLSLoaderStateAll(
-    InterlockedCompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
-  {$ELSE}
-  Result := TTaurusTLSLoaderStateAll(
-    TInterlocked.CompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
-  {$ENDIF}
-end;
-
-procedure TOpenSSLBaseLoader.SetInternalState(const AState: TTaurusTLSLoaderStateAll);
-begin
-  {$IFDEF FPC}
-  InterlockedExchange(FState, Ord(AState));
-  {$ELSE}
-  TInterlocked.Exchange(FState, Ord(AState));
-  {$ENDIF}
-end;
-
-{$IFDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
-  {$UNDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
-  {$R-}
-{$ENDIF}
-
-function TOpenSSLBaseLoader.GetState: TTaurusTLSLoaderState;
-var
-  LState: TTaurusTLSLoaderStateAll;
-begin
-  LState := GetInternalState;
-  if not (LState in
-    [Low(TTaurusTLSLoaderState)..High(TTaurusTLSLoaderState)]) then
-    Result := lsNotLoaded
-  else
-    Result := LState;
-end;
-
-function TOpenSSLBaseLoader.IsLoaded: Boolean;
-begin
-  Result := GetState = lsLoadedReady;
-end;
 
 function TOpenSSLBaseLoader.Load: Boolean;
 begin
@@ -1526,7 +1526,7 @@ end;
 procedure TOpenSSLStaticLoader.SetOpenSSLPath(const Value: string);
 begin
   // Inert for static link model
-end;
+end;  // PALOFF  Empty begin/end block
 
 function TOpenSSLStaticLoader.GetSSLLibVersions: string;
 begin
@@ -1536,7 +1536,7 @@ end;
 procedure TOpenSSLStaticLoader.SetSSLLibVersions(const AValue: string);
 begin
   // Inert for static link model
-end;
+end; // PALOFF  Empty begin/end block
 
 function TOpenSSLStaticLoader.GetFailedToLoad: TStringList;
 begin
