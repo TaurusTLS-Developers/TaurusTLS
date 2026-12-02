@@ -1108,7 +1108,7 @@ var
   LSearch: TSearchRec;
   LLoaded: Integer;
   LBytes: TBytes;
-  LAnsiPath: AnsiString;
+  LAnsiPath: AnsiString; // PALOFF OPTI10-Managed local variable can be declared inline
 begin
   Result := 0;
   { OpenSSL's by_dir lookup takes a narrow path, so it can have the path only

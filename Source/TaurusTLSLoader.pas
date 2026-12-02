@@ -484,7 +484,8 @@ type
     function FindTarget(ATarget: TTaurusTLSPlatform): TTaurusTLSPlatformSetting;
     /// <summary>Rejects duplicate targets, including entries for other platforms.</summary>
     procedure Validate;
-    property Items[Index: Integer]: TTaurusTLSPlatformSetting read GetItem write SetItem; default;
+    property Items[Index: Integer]: TTaurusTLSPlatformSetting // PALOFF OPTI4-Array properties that are referenced/set within methods
+      read GetItem write SetItem; default;
   end;
 
   /// <summary>Platform-aware component over the shared OpenSSL singleton.</summary>
@@ -845,13 +846,13 @@ type
 
     // --- Configuration and Lifecycle Helpers ---
     /// <summary>Applies explicit configuration or requests native default initialization and discovers its filename.</summary>
-    procedure ApplyConfiguration; virtual;
+    procedure ApplyConfiguration; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Invokes registered load actions in order and records each successfully completed action.</summary>
-    procedure DispatchLoadActions; virtual;
+    procedure DispatchLoadActions; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Runs completed actions in reverse order, suppresses cleanup exceptions, and resets progress.</summary>
-    procedure RollbackLoadActions; virtual;
+    procedure RollbackLoadActions; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Rejects versions below min_supported_ssl_version with an unsupported-version exception.</summary>
-    function CheckOpenSSLVersion(const AVersionNo: TIdC_ULONG): Boolean; virtual;
+    function CheckOpenSSLVersion(const AVersionNo: TIdC_ULONG): Boolean; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
 
     // --- IOpenSSLLoader Abstract/Virtual Property Accessors ---
     /// <summary>Returns the model-specific dynamic library path.</summary>
@@ -863,11 +864,11 @@ type
     /// <summary>Updates the model-specific filename suffix list while inactive.</summary>
     procedure SetSSLLibVersions(const AValue: string); virtual; abstract;
     /// <summary>Returns the effective filename while loaded, otherwise the configured filename.</summary>
-    function GetConfigFile: string; virtual;
+    function GetConfigFile: string; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     function GetRequireConfigFile: Boolean;
     procedure SetRequireConfigFile(const Value: Boolean);
     /// <summary>Validates path characters and rejects configuration changes while active.</summary>
-    procedure SetConfigFile(const Value: string); virtual;
+    procedure SetConfigFile(const Value: string); virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Returns the model-owned binding diagnostic list.</summary>
     function GetFailedToLoad: TStringList; virtual; abstract;
     /// <summary>Reads the stable public state without taking the lifecycle lock.</summary>
@@ -1603,7 +1604,7 @@ type
     /// <summary>Runs registered crypto and SSL header binders and collects diagnostics.</summary>
     procedure BindHeaderSymbols(const AVersionNo: TIdC_ULONG);
     /// <summary>Attempts all symbol resetters in reverse order, then re-raises the first failure.</summary>
-    procedure UnbindHeaderSymbols;
+    procedure UnbindHeaderSymbols; // PALOFF OPTI7-Subprograms with local subprograms
     /// <summary>Releases the SSL and crypto library handles and resets them to IdNilHandle.</summary>
     procedure FreeDynamicLibraries;
     /// <summary>Checks the native version string for the expected OpenSSL prefix.</summary>
@@ -1688,8 +1689,8 @@ begin
   Result := SysUtils.SafeLoadLibrary(FullLibName, {$IFDEF WINDOWS}SEM_FAILCRITICALERRORS{$ELSE}0{$ENDIF});
 end;
 
-{$IF NOT DECLARED(rpos)}
-function RPos(Substr: string; S: string): Integer;
+{$IF NOT DECLARED(RPos)}
+function RPos(const Substr, S: string): Integer;
 var
   i: Integer;
 begin
