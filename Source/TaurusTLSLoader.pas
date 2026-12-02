@@ -2505,7 +2505,7 @@ var
 begin
   LOwner := GetOwner;
   Result := (LOwner is TComponent) and
-    (csLoading in TComponent(LOwner).ComponentState);
+    (csLoading in TComponent(LOwner).ComponentState);  // PALOFF STWA6-Possible bad typecast
 end;
 
 procedure TTaurusTLSPlatformSettings.CheckTargetAvailable(
@@ -2550,8 +2550,8 @@ begin
     Exit;
   LOwner := GetOwner;
   if (LOwner is TComponent) and
-    ((csDesigning in TComponent(LOwner).ComponentState) or
-     (csLoading in TComponent(LOwner).ComponentState)) then
+    ((csDesigning in TComponent(LOwner).ComponentState) or  // PALOFF STWA6-Possible bad typecast
+     (csLoading in TComponent(LOwner).ComponentState)) then // PALOFF STWA6-Possible bad typecast
     Exit;
   raise ETaurusTLSLoaderError.Create(RSOSSLPlatformSettingsDesignOnly);
 end;

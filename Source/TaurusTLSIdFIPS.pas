@@ -318,7 +318,7 @@ end;
 procedure TaurusTLSUpdateHashInst(ACtx: TIdHashIntCtx; const AIn: TIdBytes);
 begin
   RequireHashReady;
-  ETaurusTLSDigestUpdate.RaiseIfError(EVP_DigestUpdate(ACtx, PByte(AIn),
+  ETaurusTLSDigestUpdate.RaiseIfError(EVP_DigestUpdate(ACtx, PByte(AIn), // PALOFF STWA5-Possible bad pointer usage
     Length(AIn)), RSOSSLEVPDigestUpdateError);
 end;
 

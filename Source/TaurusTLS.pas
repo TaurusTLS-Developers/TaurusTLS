@@ -5339,7 +5339,7 @@ begin
       Result:=0
     else
       // Indy use negative return value as error code
-      Result:=TIdC_SIZET(Lret);
+      Result:=TIdC_SIZET(Lret); // PALOFF STWA6-Possible bad typecast
   end;
 end;
 

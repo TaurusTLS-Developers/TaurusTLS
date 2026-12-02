@@ -222,7 +222,7 @@ begin
     Exit;
   end;
   { In range, so the narrowing cannot lose anything. }
-  Result := BIO_new_mem_buf(ABuffer, TIdC_INT(ASize));
+  Result := BIO_new_mem_buf(ABuffer, TIdC_INT(ASize)); // PALOFF STWA6-Possible bad typecast
 end;
 
 // ** General certificate loading **//
@@ -518,7 +518,7 @@ begin
         else
           LFileName := PWideChar(Pointer(argc));
           Result := Ord(TaurusTLS_unicode_X509_load_cert_file(ctx, LFileName,
-            TIdC_INT(argl)) <> 0);
+            TIdC_INT(argl)) <> 0); // PALOFF STWA6-Possible bad typecast
         end;
       end;
   else
@@ -1197,7 +1197,7 @@ begin
     // we are using Unicode strings here.  So casting the UnicodeString to a
     // raw Pointer and then passing that to X509_LOOKUP_load_file() as PAnsiChar.
     // TaurusTLS_unicode_X509_LOOKUP_file will cast it back to PWideChar for processing...
-    if X509_LOOKUP_load_file(lookup, PIdAnsiChar(Pointer(AFileName)),
+    if X509_LOOKUP_load_file(lookup, PIdAnsiChar(Pointer(AFileName)), // PALOFF STWA6-Possible bad typecast
       X509_FILETYPE_PEM) <> 1 then
     begin
       Exit;
