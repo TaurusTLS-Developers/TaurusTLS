@@ -2178,7 +2178,7 @@ end;
 
 class function TOpenSSLBaseLoader.EnsureInstance: TOpenSSLBaseLoader;
 var
-  LCandidate: TOpenSSLBaseLoader;
+  LCandidate: TOpenSSLBaseLoader; // PALOFF MEMO4-Unbalanced Create/Free
   LPublished: TOpenSSLBaseLoader;
 begin
 {$IFDEF UNITTEST}
@@ -2192,7 +2192,7 @@ begin
 {$IFDEF OPENSSL_STATIC_LINK_MODEL}
   LCandidate := TOpenSSLStaticLoader.Create;
 {$ELSE}
-  LCandidate := TOpenSSLDynamicLoader.Create;
+  LCandidate := TOpenSSLDynamicLoader.Create; // PALOFF MEMO4-Unbalanced Create/Free
 {$ENDIF}
   // The atomic object slot owns one interface reference until unit finalization.
   // Acquire it before publication so another caller cannot release the owner.

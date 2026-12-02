@@ -3468,7 +3468,7 @@ procedure TTaurusTLSServerIOHandler.Init; //FI:C103 surpress too many variables 
 // see also TTaurusTLSIOHandlerSocket.Init
 var
   i: Integer;
-  LDefaultContext: TTaurusTLSContext;
+  LDefaultContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
   // Each certificate item owns its context after the entire set is ready.
   LCandidates: array of TTaurusTLSContext;
   LCertificates: array of TTaurusTLSX509File;
@@ -3713,7 +3713,7 @@ end;
 procedure TTaurusTLSServerIOHandler.Shutdown;
 var
   I: Integer;
-  LContext: TTaurusTLSContext;
+  LContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
 begin
   // Indy has retired accepted connections before calling Shutdown.
   if Assigned(fCertificates) then
@@ -4064,7 +4064,7 @@ end;
 
 procedure TTaurusTLSIOHandlerSocket.Init;
 var
-  LContext: TTaurusTLSContext;
+  LContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
 begin
   if fInitializing then
     raise ETaurusTLSLoaderError.Create(RSOSSLContextNotReady);
