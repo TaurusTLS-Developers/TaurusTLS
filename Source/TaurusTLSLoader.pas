@@ -1220,7 +1220,7 @@ begin
   try
     if FActionChangingInProgress then
       raise ETaurusTLSLoaderError.CreateFmt(RSOSSLLoaderLifecycleInProgress, ['Load']);
-    case GetInternalState of
+    case GetInternalState of // PALOFF WARN57-Enumerated constant missing in case structure
       lsLoading, lsUnloading:
         raise ETaurusTLSLoaderError.CreateFmt(RSOSSLLoaderLifecycleInProgress, ['Load']);
       lsLoadedFailed:
@@ -1244,7 +1244,7 @@ begin
       // Preserve the original configuration/binding/callback exception.
       try
         UnloadInternal(False);
-      except
+      except // PALOFF WARN34-Empty except-block
         // UnloadInternal publishes failed state even if cleanup raises.
       end;
       raise;
@@ -1378,7 +1378,7 @@ end;
 
 procedure TOpenSSLBaseLoader.DispatchLoadActions;
 var
-  I: Integer;
+  I: NativeInt;
   LAction: TTaurusTLSOnLoadAction;
 begin
   // The caller holds FLoaderLock; callbacks cannot change this list.
@@ -1407,7 +1407,7 @@ begin
       if IsActionAssigned(LAction) then
       try
         LAction(osaUnload);
-      except
+      except // PALOFF WARN34-Empty except-block
       end;
     end;
   FLastLoadActionIdx := -1;
@@ -2055,7 +2055,7 @@ procedure TOpenSSLDynamicLoader.UnbindHeaderSymbols;
 
   // Finish remaining resetters before re-raising the first cleanup exception.
   // Nested failures are handled the same way without retaining exception objects.
-  procedure UnbindFrom(const ALastIndex: Integer);
+  procedure UnbindFrom(const ALastIndex: Integer); // PALOFF WARN19-Recursive subprograms
   var
     i: Integer;
   begin
@@ -2065,7 +2065,7 @@ procedure TOpenSSLDynamicLoader.UnbindHeaderSymbols;
     except
       try
         UnbindFrom(i - 1);
-      except
+      except // PALOFF WARN34-Empty except-block
         // Preserve the first failure after all remaining resetters were tried.
       end;
       raise;
@@ -2226,7 +2226,7 @@ end;
 class procedure TOpenSSLBaseLoader.Initialize;
 begin
   // Preserve a singleton already published by early header registration.
-  EnsureInstance;
+  EnsureInstance; // PALOFF WARN44-Functions called as procedures
 end;
 
 class procedure TOpenSSLBaseLoader.Finalize;
@@ -2240,7 +2240,7 @@ begin
   if Assigned(LInstance) then
   try
     LInstance.Unload;
-  except
+  except // PALOFF WARN34-Empty except-block
     // Unload attempts every cleanup stage; finalization must still release ownership.
   end;
 
@@ -2301,7 +2301,7 @@ end;
 
 procedure Register_SSLLoader(LoadProc: TOpenSSLLoadProc; const module_name: string);
 begin
-  TOpenSSLBaseLoader.EnsureInstance;
+  TOpenSSLBaseLoader.EnsureInstance; // PALOFF WARN44-Functions called as procedures
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   TOpenSSLDynamicLoader.RegisterHeaderLoader(LoadProc, module_name);
 {$ELSE}
@@ -2312,7 +2312,7 @@ end;
 
 procedure Register_SSLUnloader(UnloadProc: TOpenSSLUnloadProc);
 begin
-  TOpenSSLBaseLoader.EnsureInstance;
+  TOpenSSLBaseLoader.EnsureInstance; // PALOFF WARN44-Functions called as procedures
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   TOpenSSLDynamicLoader.RegisterHeaderUnloader(UnloadProc);
 {$ENDIF}
@@ -2459,7 +2459,7 @@ begin
   CheckMutable;
   // Streaming assigns properties in order; validate the completed item in Loaded.
   if Value and (FConfigFile = '') and
-    not TTaurusTLSPlatformSettings(Collection).IsLoading then
+    (not TTaurusTLSPlatformSettings(Collection).IsLoading) then
     raise ETaurusTLSConfigFilePathError.Create(RSOSSLConfigFileRequired);
   if FRequireConfigFile <> Value then
   begin
@@ -2472,7 +2472,7 @@ procedure TTaurusTLSPlatformSetting.SetConfigFile(const Value: TFileName);
 begin
   CheckMutable;
   if FRequireConfigFile and (Value = '') and
-    not TTaurusTLSPlatformSettings(Collection).IsLoading then
+    (not TTaurusTLSPlatformSettings(Collection).IsLoading) then
     raise ETaurusTLSConfigFilePathError.Create(RSOSSLConfigFileRequired);
   if FConfigFile <> Value then
   begin
@@ -2703,7 +2703,7 @@ begin
 {$ELSE}
   // Older Delphi/Kylix RTLs do not expose TOSVersion.
   {$IFDEF WINDOWS}
-  if SizeOf(Pointer) = 8 then
+  if SizeOf(Pointer) = 8 then // PALOFF WARN60-Condition evaluates to constant value
     Result := tlpWindows64
   else
     Result := tlpWindows32;

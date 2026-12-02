@@ -1724,7 +1724,7 @@ type
     // function GetPeerCert: TTaurusTLSX509;
     // procedure CreateSSLContext(axMode: TTaurusTLSSSLMode);
     //
-    procedure SetSocketTimeout(ATimeOut: Integer);
+    procedure SetSocketTimeout(ATimeOut: Integer); // PALOFF WARN11-Value parameters that are set
     procedure SetPassThrough(const Value: Boolean); override;
     function RecvEnc(var VBuffer: TIdBytes): Integer; override;
     function SendEnc(const ABuffer: TIdBytes; const AOffset, ALength: Integer)
@@ -4152,7 +4152,7 @@ begin
 
   if ATimeout <= 0 then
   begin
-    ATimeout := 30000; // 30 seconds
+    ATimeout := 30000;  // 30 seconds
   end;
   // reuse existing code for Windows
 {$IFDEF WIN32_OR_WIN64}
@@ -4326,7 +4326,7 @@ begin
       // preserving the original exception that caused the upgrade to fail.
       try
         inherited Close;
-      except
+      except  // PALOFF WARN34-Empty except-block
       end;
     end;
     raise;
@@ -5730,7 +5730,7 @@ finalization
 // TODO: TTaurusTLSIOHandlerSocket.UnregisterIOHandler;
 try
   GetOpenSSLLoader.Unload;
-except
+except // PALOFF WARN34-Empty except-block
   // The loader attempts all cleanup stages before propagating an error.
   // Do not interrupt the remaining unit finalizers during application shutdown.
 end;

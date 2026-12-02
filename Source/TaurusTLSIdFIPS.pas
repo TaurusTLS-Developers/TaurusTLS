@@ -161,7 +161,7 @@ begin
   // weaken a selected policy. Even an unavailable selected FIPS policy is kept.
   if (EVP_default_properties_is_fips_enabled(nil) = 1) <> AMode then
     Exit;
-  Result := not AMode or TaurusTLSGetFIPSMode;
+  Result := (not AMode) or TaurusTLSGetFIPSMode;
 {$ENDIF}
 end;
 

@@ -640,28 +640,28 @@ end;
 
 constructor ETaurusTLSMD2NotFound.CreateResMsg;
 begin
-  Create(RSSSLMD2NotFound);
+  inherited Create(RSSSLMD2NotFound);
 end;
 
 { ETaurusTLSMD4NotFound }
 
 constructor ETaurusTLSMD4NotFound.CreateResMsg;
 begin
-  Create(RSSSLMD4NotFound);
+  inherited Create(RSSSLMD4NotFound);
 end;
 
 { ETaurusTLSMD5NotFound }
 
 constructor ETaurusTLSMD5NotFound.CreateResMsg;
 begin
-  Create(RSSSLMD5NotFound);
+  inherited Create(RSSSLMD5NotFound);
 end;
 
 { ETaurusTLSSHA1NotFound }
 
 constructor ETaurusTLSSHA1NotFound.CreateResMsg;
 begin
-  Create(RSSSLSHA1NotFound);
+  inherited Create(RSSSLSHA1NotFound);
 end;
 
 { ETaurusTLSSHA224NotFound }
