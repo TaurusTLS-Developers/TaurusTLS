@@ -295,11 +295,12 @@ begin
   except
     { Malformed Punycode, from a certificate the peer sent: the name stays as
       stated rather than the property raising on input nobody here controls. }
-    on EOSError do ; // To stop raising the exception up.
+    // To stop raising the exception up.
+    on EOSError do ; // PALOFF WARN31-Short-circuited on-statements
   end;
   Result := LResult;
   {$ENDIF}
-end;
+end;  // PALOFF  Empty begin/end block
 
 function AnsiStringToString(const AStr: PIdAnsiChar): String;
 {$IFDEF USE_INLINE}inline; {$ENDIF}
@@ -598,10 +599,10 @@ var
   lTime: PIdAnsiChar;
   lLen: TIdC_INT;
   lIdx: TIdC_INT;
-  lIsGeneralized: Boolean;
+  lIsGeneralized: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
   lRawYear: Word;
   lSignIdx: TIdC_INT;
-  lPositiveTZ: Boolean;
+  lPositiveTZ: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
   lTZH, lTZM: Word;
 
 begin
@@ -678,7 +679,7 @@ begin
 
   // Scan for offset sign '+' or '-'
   lSignIdx := lIdx;
-  while (lSignIdx < lLen) and not (lTime[lSignIdx] in ['+', '-']) do
+  while (lSignIdx < lLen) and (not (lTime[lSignIdx] in ['+', '-'])) do
     Inc(lSignIdx);
 
   if lSignIdx >= lLen then
@@ -732,6 +733,7 @@ begin
     if lSec > 59 then
       lSec := 59;
 
+    lUtcDT:=0; // Initialize to remove PAL warning
     // Safely encode UTC DateTime without throwing exceptions on edge cases
     if TryEncodeDateTime(lTm.tm_year + 1900, lTm.tm_mon + 1, lTm.tm_mday,
                          lTm.tm_hour, lTm.tm_min, lSec, 0, lUtcDT) then

@@ -1,4 +1,4 @@
-{ ****************************************************************************** }
+﻿{ ****************************************************************************** }
 { *  TaurusTLS                                                                 * }
 { *           https://github.com/JPeterMugaas/TaurusTLS                        * }
 { *                                                                            * }
@@ -81,9 +81,9 @@ end;
 
 function TaurusTLSIsNTLMFuncsAvail: Boolean;
 var
-  LMD: PEVP_MD;
-  LCipher: PEVP_CIPHER;
-  LMarked: Boolean;
+  LMD: PEVP_MD; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LCipher: PEVP_CIPHER; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LMarked: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
 begin
   Result := False;
   // Do not touch native APIs while unloaded, failed or inside a transition.
@@ -227,7 +227,7 @@ begin
   Move(LPaddedPassword[7], LKey[0], 7);
   Encrypt_DES(LKey, @LHash[8], @Magic[0]);
   SetLength(Result, 24);
-  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]);
+  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
 end;
 
 function CreateNTPassword(const APassword: string;
@@ -272,7 +272,7 @@ begin
     EVP_MD_free(LMD);
   end;
   SetLength(Result, 24);
-  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]);
+  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
 end;
 
 {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
@@ -292,7 +292,7 @@ begin
   {$IF DECLARED(NTLMGetNtChallengeResponse)}
   NTLMGetNtChallengeResponse := CreateNTPassword;
   {$IFEND}
-end;
+end;  // PALOFF Empty begin/end block
 
 initialization
   InitNTLMHooks;

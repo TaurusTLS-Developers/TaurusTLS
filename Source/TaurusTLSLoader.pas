@@ -484,7 +484,8 @@ type
     function FindTarget(ATarget: TTaurusTLSPlatform): TTaurusTLSPlatformSetting;
     /// <summary>Rejects duplicate targets, including entries for other platforms.</summary>
     procedure Validate;
-    property Items[Index: Integer]: TTaurusTLSPlatformSetting read GetItem write SetItem; default;
+    property Items[Index: Integer]: TTaurusTLSPlatformSetting // PALOFF OPTI4-Array properties that are referenced/set within methods
+      read GetItem write SetItem; default;
   end;
 
   /// <summary>Platform-aware component over the shared OpenSSL singleton.</summary>
@@ -503,24 +504,26 @@ type
     FLoadOnStart: Boolean;
     FPlatformSettings: TTaurusTLSPlatformSettings;
     procedure SetPlatformSettings(const Value: TTaurusTLSPlatformSettings);
-    procedure ApplyPlatformSettings;
-    procedure CheckRuntimeLoading;
-    function GetOpenSSLPath: string;
-    function GetSSLLibVersions: string;
-    function GetConfigFile: string;
-    function GetRequireConfigFile: Boolean;
-    procedure SetRequireConfigFile(const Value: Boolean);
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure ApplyPlatformSettings; // PALOFF REDU14-Methods only called once from other method of the same class
+    procedure CheckRuntimeLoading; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetOpenSSLPath: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetSSLLibVersions: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetConfigFile: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetRequireConfigFile: Boolean; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetRequireConfigFile(const Value: Boolean); {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetVersion: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
-    function GetVersionNumber: TIdC_ULONG;
+    function GetVersionNumber: TIdC_ULONG; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetConfigDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetModulesDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetEnginesDirectory: string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetState: TTaurusTLSLoaderState; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetFailedToLoad: TStringList; {$IFDEF USE_INLINE}inline; {$ENDIF}
     function GetIsLoaded: Boolean; {$IFDEF USE_INLINE}inline; {$ENDIF}
-    procedure SetOpenSSLPath(const Value: string);
-    procedure SetSSLLibVersions(const Value: string);
-    procedure SetConfigFile(const Value: string);
+    procedure SetOpenSSLPath(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetSSLLibVersions(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure SetConfigFile(const Value: string); {$IFDEF USE_INLINE}inline; {$ENDIF}
   protected
     /// <summary>Loads after runtime streaming when LoadOnStart=True; False becomes an exception.</summary>
     procedure Loaded; override;
@@ -528,10 +531,11 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Returns the compiled process target, independent of the designer host.</summary>
-    class function CurrentTarget: TTaurusTLSPlatform; static;
+    class function CurrentTarget: TTaurusTLSPlatform; static; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Loads the singleton; repeated successful calls are idempotent.</summary>
     /// <remarks>Rejects designer calls; preserves loader failures.</remarks>
-    function Load: Boolean;
+    function Load: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Global cleanup/reset; retire all consumers first. No design-time guard.</summary>
     procedure Unload; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Shared runtime configuration; changes follow the singleton's mutation rules.</summary>
@@ -807,9 +811,10 @@ type
     FEffectiveConfigFile: string;
     FMetadata: array[TOpenSSLMetadata] of string;
     FVersionNumber: TIdC_ULONG;
-    procedure CaptureMetadata;
-    procedure ClearMetadata;
-    function GetMetadata(const AKind: TOpenSSLMetadata): string;
+    procedure CaptureMetadata; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
+    procedure ClearMetadata; {$IFDEF USE_INLINE}inline; {$ENDIF}
+    function GetMetadata(const AKind: TOpenSSLMetadata): string; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Reads the internal lifecycle state atomically.</summary>
     function GetInternalState: TTaurusTLSLoaderStateAll; {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Publishes the internal lifecycle state atomically.</summary>
@@ -819,15 +824,20 @@ type
 
 // --- OpenSSL API Wrappers (Static vs Dynamic Bridge) ---
     /// <summary>Initializes OpenSSL directly in static builds or through an assigned dynamic routine.</summary>
-    class function SslInitCrypto(opts: TIdC_UINT64; settings: pointer): TIdC_INT; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslInitCrypto(opts: TIdC_UINT64; settings: pointer): TIdC_INT; // PALOFF REDU14-Methods only called once from other method of the same class
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Initializes libssl without reapplying default configuration.</summary>
-    procedure InitializeSSL;
+    procedure InitializeSSL; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Loads configuration into the supplied context; returns -1 if the dynamic routine is absent.</summary>
-    class function SslModulesLoadFileEx(libctx: pointer; filename, appname: PIdAnsiChar; flags: TIdC_ULONG): TIdC_INT; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslModulesLoadFileEx(libctx: pointer; filename, appname: PIdAnsiChar; // PALOFF REDU14-Methods only called once from other method of the same class
+      flags: TIdC_ULONG): TIdC_INT;
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Obtains an OpenSSL-allocated discovery filename; release it with SslFree.</summary>
-    class function SslGet1DefaultConfigFile: PIdAnsiChar; static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function SslGet1DefaultConfigFile: PIdAnsiChar;
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
     /// <summary>Releases OpenSSL-owned memory through the matching linking model; accepts nil.</summary>
-    class procedure SslFree(addr: Pointer); static; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure SslFree(addr: Pointer); // PALOFF REDU14-Methods only called once from other method of the same class
+      static; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
 // --- Method Pointer Helpers (DCC Unsafe Cast Warning Suppression) ---
     /// <summary>Checks both the code and instance pointers of a lifecycle action.</summary>
@@ -845,13 +855,13 @@ type
 
     // --- Configuration and Lifecycle Helpers ---
     /// <summary>Applies explicit configuration or requests native default initialization and discovers its filename.</summary>
-    procedure ApplyConfiguration; virtual;
+    procedure ApplyConfiguration; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Invokes registered load actions in order and records each successfully completed action.</summary>
-    procedure DispatchLoadActions; virtual;
+    procedure DispatchLoadActions; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Runs completed actions in reverse order, suppresses cleanup exceptions, and resets progress.</summary>
-    procedure RollbackLoadActions; virtual;
+    procedure RollbackLoadActions; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Rejects versions below min_supported_ssl_version with an unsupported-version exception.</summary>
-    function CheckOpenSSLVersion(const AVersionNo: TIdC_ULONG): Boolean; virtual;
+    function CheckOpenSSLVersion(const AVersionNo: TIdC_ULONG): Boolean; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
 
     // --- IOpenSSLLoader Abstract/Virtual Property Accessors ---
     /// <summary>Returns the model-specific dynamic library path.</summary>
@@ -863,11 +873,11 @@ type
     /// <summary>Updates the model-specific filename suffix list while inactive.</summary>
     procedure SetSSLLibVersions(const AValue: string); virtual; abstract;
     /// <summary>Returns the effective filename while loaded, otherwise the configured filename.</summary>
-    function GetConfigFile: string; virtual;
+    function GetConfigFile: string; virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     function GetRequireConfigFile: Boolean;
     procedure SetRequireConfigFile(const Value: Boolean);
     /// <summary>Validates path characters and rejects configuration changes while active.</summary>
-    procedure SetConfigFile(const Value: string); virtual;
+    procedure SetConfigFile(const Value: string); virtual; // PALOFF OPTI5-Virtual methods (procedures/functions) that are not overridden
     /// <summary>Returns the model-owned binding diagnostic list.</summary>
     function GetFailedToLoad: TStringList; virtual; abstract;
     /// <summary>Reads the stable public state without taking the lifecycle lock.</summary>
@@ -891,7 +901,7 @@ type
     /// <summary>Runs the cleanup template and resets failure state and binding diagnostics.</summary>
     procedure Unload; overload;
     /// <summary>Runs synchronized cleanup, preserving or resetting failure state as requested.</summary>
-    procedure Unload(const AResetFailState: Boolean); overload;
+    procedure Unload(const AResetFailState: Boolean); overload; // PALOFF REDU14-Methods only called once from other method of the same class
 
     property State: TTaurusTLSLoaderState read GetState;
     property OpenSSLPath: string read GetOpenSSLPath write SetOpenSSLPath;
@@ -904,120 +914,6 @@ type
 class function TOpenSSLBaseLoader.GetLoaderLock: TIdCriticalSection;
 begin
   Result := EnsureInstance.FLoaderLock;
-end;
-
-class procedure TOpenSSLBaseLoader.RegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
-var
-  LInstance: TOpenSSLBaseLoader;
-  LIndex: NativeInt;
-begin
-  LInstance := EnsureInstance;
-  LInstance.FLoaderLock.Enter;
-  try
-    if LInstance.FActionChangingInProgress or
-      (LInstance.GetInternalState in [lsLoading, lsUnloading]) then
-      raise ETaurusTLSLoaderError.Create(RSOSSLLoaderActionRegistrationInactive);
-    if not IsActionAssigned(AActionProc) then
-      Exit;
-    if FLoadActions = nil then
-{$IFDEF HAS_UNIT_Generics_Collections}
-      FLoadActions := TList<TTaurusTLSOnLoadAction>.Create;
-{$ELSE}
-      FLoadActions := TMethodList.Create;
-{$ENDIF}
-    LIndex := FLoadActions.Add(AActionProc);
-    if LInstance.IsLoaded then
-    begin
-      LInstance.FActionChangingInProgress := True;
-      try
-        try
-          AActionProc(osaLoad);
-        except
-          FLoadActions.Delete(LIndex);
-          raise;
-        end;
-        LInstance.FLastLoadActionIdx := LIndex;
-      finally
-        LInstance.FActionChangingInProgress := False;
-      end;
-    end;
-  finally
-{$IFDEF UNITTEST}
-    // Keep registration storage proportional to its contents, including unit
-    // initialization before the first test snapshot is taken.
-    if Assigned(FLoadActions) then
-      FLoadActions.TrimExcess;
-{$ENDIF}
-    LInstance.FLoaderLock.Leave;
-  end;
-end;
-
-{$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-class procedure TOpenSSLBaseLoader.UnRegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
-var
-  LInstance: TOpenSSLBaseLoader;
-  LIndex, I: NativeInt;
-  LAction: TTaurusTLSOnLoadAction;
-begin
-  LInstance := EnsureInstance;
-  LInstance.FLoaderLock.Enter;
-  try
-    if LInstance.FActionChangingInProgress or
-      (LInstance.GetInternalState in [lsLoading, lsUnloading]) then
-      raise ETaurusTLSLoaderError.Create(RSOSSLLoaderActionRegistrationInactive);
-    if not IsActionAssigned(AActionProc) then
-      Exit;
-    LIndex := -1;
-    if Assigned(FLoadActions) then
-      for I := FLoadActions.Count - 1 downto 0 do
-      begin
-        LAction := FLoadActions[I];
-        if (TMethod(LAction).Code = TMethod(AActionProc).Code) and
-          (TMethod(LAction).Data = TMethod(AActionProc).Data) then
-        begin
-          LIndex := I;
-          Break;
-        end;
-      end;
-    if LIndex < 0 then
-      Exit;
-    LInstance.FActionChangingInProgress := True;
-    try
-      try
-        if LInstance.IsLoaded then
-          AActionProc(osaUnload);
-      finally
-        FLoadActions.Delete(LIndex);
-        if LIndex <= LInstance.FLastLoadActionIdx then
-          Dec(LInstance.FLastLoadActionIdx);
-      end;
-    finally
-      LInstance.FActionChangingInProgress := False;
-    end;
-  finally
-    LInstance.FLoaderLock.Leave;
-  end;
-end;
-{$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-
-constructor TOpenSSLBaseLoader.Create;
-begin
-  inherited Create;
-  FLoaderLock := TIdCriticalSection.Create;
-  FLastLoadActionIdx := -1;
-  SetInternalState(lsNotLoaded);
-  FConfigFile := '';
-  FEffectiveConfigFile := '';
-end;
-
-destructor TOpenSSLBaseLoader.Destroy;
-begin
-  FreeAndNil(FLoaderLock);
-{$IFDEF UNITTEST}
-  if Assigned(OnLoaderCandidateDestroyed) then
-    OnLoaderCandidateDestroyed;
-{$ENDIF}
-  inherited Destroy;
 end;
 
 class function TOpenSSLBaseLoader.SslInitCrypto(opts: TIdC_UINT64;
@@ -1043,6 +939,43 @@ begin
     raise ETaurusTLSOpenSSLInitFailed.Create(RSOSSLInitFailed);
 end;
 
+function TOpenSSLBaseLoader.GetInternalState: TTaurusTLSLoaderStateAll;
+begin
+  {$IFDEF FPC}
+  Result := TTaurusTLSLoaderStateAll(
+    InterlockedCompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
+  {$ELSE}
+  Result := TTaurusTLSLoaderStateAll(
+    TInterlocked.CompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
+  {$ENDIF}
+end;
+
+procedure TOpenSSLBaseLoader.SetInternalState(const AState: TTaurusTLSLoaderStateAll);
+begin
+  {$IFDEF FPC}
+  InterlockedExchange(FState, Ord(AState));
+  {$ELSE}
+  TInterlocked.Exchange(FState, Ord(AState));
+  {$ENDIF}
+end;
+
+function TOpenSSLBaseLoader.GetState: TTaurusTLSLoaderState;
+var
+  LState: TTaurusTLSLoaderStateAll;
+begin
+  LState := GetInternalState;
+  if not (LState in
+    [Low(TTaurusTLSLoaderState)..High(TTaurusTLSLoaderState)]) then
+    Result := lsNotLoaded
+  else
+    Result := LState;
+end;
+
+function TOpenSSLBaseLoader.IsLoaded: Boolean;
+begin
+  Result := GetState = lsLoadedReady;
+end;
+
 procedure TOpenSSLBaseLoader.ClearMetadata;
 var
   LKind: TOpenSSLMetadata;
@@ -1050,20 +983,6 @@ begin
   FVersionNumber := 0;
   for LKind := Low(TOpenSSLMetadata) to High(TOpenSSLMetadata) do
     FMetadata[LKind] := '';
-end;
-
-procedure TOpenSSLBaseLoader.CaptureMetadata;
-begin
-  FVersionNumber := OpenSSL_version_num();
-  FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
-{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-  if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
-    Exit;
-{$ENDIF}
-  FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
-  // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
-  if OpenSSL_version_num() < cVer4 then
-    FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
 end;
 
 function TOpenSSLBaseLoader.GetMetadata(const AKind: TOpenSSLMetadata): string;
@@ -1079,22 +998,18 @@ begin
   end;
 end;
 
-function TOpenSSLBaseLoader.GetVersion: string;
+procedure TOpenSSLBaseLoader.CaptureMetadata;
 begin
-  Result := GetMetadata(omVersion);
-end;
-
-function TOpenSSLBaseLoader.GetVersionNumber: TIdC_ULONG;
-begin
-  FLoaderLock.Enter;
-  try
-    if IsLoaded then
-      Result := FVersionNumber
-    else
-      Result := 0;
-  finally
-    FLoaderLock.Leave;
-  end;
+  FVersionNumber := OpenSSL_version_num();
+  FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
+{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
+  if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
+    Exit;
+{$ENDIF}
+  FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
+  // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
+  if OpenSSL_version_num() < cVer4 then
+    FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
 end;
 
 function TOpenSSLBaseLoader.GetConfigDirectory: string;
@@ -1168,47 +1083,140 @@ end;
   {$R+}
 {$ENDIF}
 
-function TOpenSSLBaseLoader.GetInternalState: TTaurusTLSLoaderStateAll;
-begin
-  {$IFDEF FPC}
-  Result := TTaurusTLSLoaderStateAll(
-    InterlockedCompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
-  {$ELSE}
-  Result := TTaurusTLSLoaderStateAll(
-    TInterlocked.CompareExchange(FState, Ord(lsNotLoaded), Ord(lsNotLoaded)));
-  {$ENDIF}
-end;
-
-procedure TOpenSSLBaseLoader.SetInternalState(const AState: TTaurusTLSLoaderStateAll);
-begin
-  {$IFDEF FPC}
-  InterlockedExchange(FState, Ord(AState));
-  {$ELSE}
-  TInterlocked.Exchange(FState, Ord(AState));
-  {$ENDIF}
-end;
-
 {$IFDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
   {$UNDEF TAURUSTLS_RESTORE_RANGECHECKS_OFF}
   {$R-}
 {$ENDIF}
 
-function TOpenSSLBaseLoader.GetState: TTaurusTLSLoaderState;
-var
-  LState: TTaurusTLSLoaderStateAll;
+constructor TOpenSSLBaseLoader.Create;
 begin
-  LState := GetInternalState;
-  if not (LState in
-    [Low(TTaurusTLSLoaderState)..High(TTaurusTLSLoaderState)]) then
-    Result := lsNotLoaded
-  else
-    Result := LState;
+  inherited Create;
+  FLoaderLock := TIdCriticalSection.Create;
+  FLastLoadActionIdx := -1;
+  SetInternalState(lsNotLoaded);
 end;
 
-function TOpenSSLBaseLoader.IsLoaded: Boolean;
+destructor TOpenSSLBaseLoader.Destroy;
 begin
-  Result := GetState = lsLoadedReady;
+  FreeAndNil(FLoaderLock);
+{$IFDEF UNITTEST}
+  if Assigned(OnLoaderCandidateDestroyed) then
+    OnLoaderCandidateDestroyed;
+{$ENDIF}
+  inherited Destroy;
 end;
+
+function TOpenSSLBaseLoader.GetVersion: string;
+begin
+  Result := GetMetadata(omVersion);
+end;
+
+function TOpenSSLBaseLoader.GetVersionNumber: TIdC_ULONG;
+begin
+  FLoaderLock.Enter;
+  try
+    if IsLoaded then
+      Result := FVersionNumber
+    else
+      Result := 0;
+  finally
+    FLoaderLock.Leave;
+  end;
+end;
+
+class procedure TOpenSSLBaseLoader.RegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
+var
+  LInstance: TOpenSSLBaseLoader;
+  LIndex: NativeInt;
+begin
+  LInstance := EnsureInstance;
+  LInstance.FLoaderLock.Enter;
+  try
+    if LInstance.FActionChangingInProgress or
+      (LInstance.GetInternalState in [lsLoading, lsUnloading]) then
+      raise ETaurusTLSLoaderError.Create(RSOSSLLoaderActionRegistrationInactive);
+    if not IsActionAssigned(AActionProc) then
+      Exit;
+    if FLoadActions = nil then
+{$IFDEF HAS_UNIT_Generics_Collections}
+      FLoadActions := TList<TTaurusTLSOnLoadAction>.Create;
+{$ELSE}
+      FLoadActions := TMethodList.Create;
+{$ENDIF}
+    LIndex := FLoadActions.Add(AActionProc);
+    if LInstance.IsLoaded then
+    begin
+      LInstance.FActionChangingInProgress := True;
+      try
+        try
+          AActionProc(osaLoad);
+        except
+          FLoadActions.Delete(LIndex);
+          raise;
+        end;
+        LInstance.FLastLoadActionIdx := LIndex;
+      finally
+        LInstance.FActionChangingInProgress := False;
+      end;
+    end;
+  finally
+{$IFDEF UNITTEST}
+    // Keep registration storage proportional to its contents, including unit
+    // initialization before the first test snapshot is taken.
+    if Assigned(FLoadActions) then
+      FLoadActions.TrimExcess;
+{$ENDIF}
+    LInstance.FLoaderLock.Leave;
+  end;
+end;
+
+{$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+class procedure TOpenSSLBaseLoader.UnRegisterAction(const AActionProc: TTaurusTLSOnLoadAction);
+var
+  LInstance: TOpenSSLBaseLoader;
+  LIndex, I: NativeInt; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LAction: TTaurusTLSOnLoadAction;
+begin
+  LInstance := EnsureInstance;
+  LInstance.FLoaderLock.Enter;
+  try
+    if LInstance.FActionChangingInProgress or
+      (LInstance.GetInternalState in [lsLoading, lsUnloading]) then
+      raise ETaurusTLSLoaderError.Create(RSOSSLLoaderActionRegistrationInactive);
+    if not IsActionAssigned(AActionProc) then
+      Exit;
+    LIndex := -1;
+    if Assigned(FLoadActions) then
+      for I := FLoadActions.Count - 1 downto 0 do
+      begin
+        LAction := FLoadActions[I];
+        if (TMethod(LAction).Code = TMethod(AActionProc).Code) and
+          (TMethod(LAction).Data = TMethod(AActionProc).Data) then
+        begin
+          LIndex := I;
+          Break;
+        end;
+      end;
+    if LIndex < 0 then
+      Exit;
+    LInstance.FActionChangingInProgress := True;
+    try
+      try
+        if LInstance.IsLoaded then
+          AActionProc(osaUnload);
+      finally
+        FLoadActions.Delete(LIndex);
+        if LIndex <= LInstance.FLastLoadActionIdx then
+          Dec(LInstance.FLastLoadActionIdx);
+      end;
+    finally
+      LInstance.FActionChangingInProgress := False;
+    end;
+  finally
+    LInstance.FLoaderLock.Leave;
+  end;
+end;
+{$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
 
 function TOpenSSLBaseLoader.Load: Boolean;
 begin
@@ -1219,7 +1227,7 @@ begin
   try
     if FActionChangingInProgress then
       raise ETaurusTLSLoaderError.CreateFmt(RSOSSLLoaderLifecycleInProgress, ['Load']);
-    case GetInternalState of
+    case GetInternalState of // PALOFF WARN57-Enumerated constant missing in case structure
       lsLoading, lsUnloading:
         raise ETaurusTLSLoaderError.CreateFmt(RSOSSLLoaderLifecycleInProgress, ['Load']);
       lsLoadedFailed:
@@ -1243,7 +1251,7 @@ begin
       // Preserve the original configuration/binding/callback exception.
       try
         UnloadInternal(False);
-      except
+      except // PALOFF WARN34-Empty except-block
         // UnloadInternal publishes failed state even if cleanup raises.
       end;
       raise;
@@ -1276,8 +1284,8 @@ end;
 
 procedure TOpenSSLBaseLoader.UnloadInternal(const AResetFailState: Boolean);
 var
-  LWasReady: Boolean;
-  LCompleted: Boolean;
+  LWasReady: Boolean; // PALOFF REDU4-Local identifiers that are set and referenced once
+  LCompleted: Boolean; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   LWasReady := IsLoaded;
   LCompleted := False;
@@ -1377,7 +1385,7 @@ end;
 
 procedure TOpenSSLBaseLoader.DispatchLoadActions;
 var
-  I: Integer;
+  I: NativeInt;
   LAction: TTaurusTLSOnLoadAction;
 begin
   // The caller holds FLoaderLock; callbacks cannot change this list.
@@ -1406,7 +1414,7 @@ begin
       if IsActionAssigned(LAction) then
       try
         LAction(osaUnload);
-      except
+      except // PALOFF WARN34-Empty except-block
       end;
     end;
   FLastLoadActionIdx := -1;
@@ -1518,7 +1526,7 @@ end;
 procedure TOpenSSLStaticLoader.SetOpenSSLPath(const Value: string);
 begin
   // Inert for static link model
-end;
+end;  // PALOFF  Empty begin/end block
 
 function TOpenSSLStaticLoader.GetSSLLibVersions: string;
 begin
@@ -1528,7 +1536,7 @@ end;
 procedure TOpenSSLStaticLoader.SetSSLLibVersions(const AValue: string);
 begin
   // Inert for static link model
-end;
+end; // PALOFF  Empty begin/end block
 
 function TOpenSSLStaticLoader.GetFailedToLoad: TStringList;
 begin
@@ -1599,15 +1607,16 @@ type
     function LibraryFileName(const AHandle: TIdLibHandle;
       const AOwnSymbol: TIdLibFuncName): string;
     /// <summary>Loads crypto and SSL libraries and validates the crypto library identity and version.</summary>
-    function LoadAndVerifyLibraries: Boolean;
+    function LoadAndVerifyLibraries: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
     /// <summary>Runs registered crypto and SSL header binders and collects diagnostics.</summary>
-    procedure BindHeaderSymbols(const AVersionNo: TIdC_ULONG);
+    procedure BindHeaderSymbols(const AVersionNo: TIdC_ULONG); // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
     /// <summary>Attempts all symbol resetters in reverse order, then re-raises the first failure.</summary>
-    procedure UnbindHeaderSymbols;
+    procedure UnbindHeaderSymbols; // PALOFF OPTI7-Subprograms with local subprograms
     /// <summary>Releases the SSL and crypto library handles and resets them to IdNilHandle.</summary>
     procedure FreeDynamicLibraries;
     /// <summary>Checks the native version string for the expected OpenSSL prefix.</summary>
-    class function IsOpenSSLPrefix(const AStr: PAnsiChar): Boolean; static;
+    class function IsOpenSSLPrefix(const AStr: PAnsiChar): Boolean; static;  // PALOFF REDU14-Methods only called once from other method of the same class
       {$IFDEF USE_INLINE}inline;{$ENDIF}
   {$IFDEF USE_STRICT_PRIVATE_PROTECTED} strict{$ENDIF} protected
     function DoLoad: Boolean; override;
@@ -1688,8 +1697,8 @@ begin
   Result := SysUtils.SafeLoadLibrary(FullLibName, {$IFDEF WINDOWS}SEM_FAILCRITICALERRORS{$ELSE}0{$ENDIF});
 end;
 
-{$IF NOT DECLARED(rpos)}
-function RPos(Substr: string; S: string): Integer;
+{$IF NOT DECLARED(RPos)}
+function RPos(const Substr, S: string): Integer;
 var
   i: Integer;
 begin
@@ -1910,7 +1919,7 @@ function TOpenSSLDynamicLoader.FindLibrary(const LibName, LibVersions: string;
   out ASelectedSuffix: string): TIdLibHandle;
 var
   LibVersionsList: TStringList;
-  LSearchPath: string;
+  LSearchPath: string; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   i: integer;
   {$IFDEF OSX}
   LFileName, LExt: string;
@@ -2039,22 +2048,22 @@ end;
 
 procedure TOpenSSLDynamicLoader.BindHeaderSymbols(const AVersionNo: TIdC_ULONG);
 var
-  I: Integer;
+  i: Integer;
 begin
   // DoLoad holds FLoaderLock while binding and running lifecycle actions.
   if Assigned(FCryptoLoaders) then
-    for I := 0 to FCryptoLoaders.Count - 1 do
-      TOpenSSLLoadProc(FCryptoLoaders[I])(FLibCrypto, AVersionNo, FFailed);
+    for i := 0 to FCryptoLoaders.Count - 1 do
+      TOpenSSLLoadProc(FCryptoLoaders[i])(FLibCrypto, AVersionNo, FFailed);
   if Assigned(FSSLLoaders) then
-    for I := 0 to FSSLLoaders.Count - 1 do
-      TOpenSSLLoadProc(FSSLLoaders[I])(FLibSSL, AVersionNo, FFailed);
+    for i := 0 to FSSLLoaders.Count - 1 do
+      TOpenSSLLoadProc(FSSLLoaders[i])(FLibSSL, AVersionNo, FFailed);
 end;
 
 procedure TOpenSSLDynamicLoader.UnbindHeaderSymbols;
 
   // Finish remaining resetters before re-raising the first cleanup exception.
   // Nested failures are handled the same way without retaining exception objects.
-  procedure UnbindFrom(const ALastIndex: Integer);
+  procedure UnbindFrom(const ALastIndex: Integer); // PALOFF WARN19-Recursive subprograms
   var
     i: Integer;
   begin
@@ -2064,7 +2073,7 @@ procedure TOpenSSLDynamicLoader.UnbindHeaderSymbols;
     except
       try
         UnbindFrom(i - 1);
-      except
+      except // PALOFF WARN34-Empty except-block
         // Preserve the first failure after all remaining resetters were tried.
       end;
       raise;
@@ -2111,8 +2120,8 @@ function TOpenSSLDynamicLoader.DoLoad: Boolean;
 type
   TOpenSSL_version_num = function: TIdC_ULONG; cdecl;
 var
-  LOpenSSL_version_num: TOpenSSL_version_num;
-  LSSLVersionNo: TIdC_ULONG;
+  LOpenSSL_version_num: TOpenSSL_version_num; // PALOFF REDU4-Local identifiers that are set and referenced once
+  LSSLVersionNo: TIdC_ULONG; // PALOFF REDU4-Local identifiers that are set and referenced once
 begin
   Result := False;
 
@@ -2178,7 +2187,7 @@ end;
 
 class function TOpenSSLBaseLoader.EnsureInstance: TOpenSSLBaseLoader;
 var
-  LCandidate: TOpenSSLBaseLoader;
+  LCandidate: TOpenSSLBaseLoader; // PALOFF MEMO4-Unbalanced Create/Free
   LPublished: TOpenSSLBaseLoader;
 begin
 {$IFDEF UNITTEST}
@@ -2192,7 +2201,7 @@ begin
 {$IFDEF OPENSSL_STATIC_LINK_MODEL}
   LCandidate := TOpenSSLStaticLoader.Create;
 {$ELSE}
-  LCandidate := TOpenSSLDynamicLoader.Create;
+  LCandidate := TOpenSSLDynamicLoader.Create; // PALOFF MEMO4-Unbalanced Create/Free
 {$ENDIF}
   // The atomic object slot owns one interface reference until unit finalization.
   // Acquire it before publication so another caller cannot release the owner.
@@ -2225,7 +2234,7 @@ end;
 class procedure TOpenSSLBaseLoader.Initialize;
 begin
   // Preserve a singleton already published by early header registration.
-  EnsureInstance;
+  EnsureInstance; // PALOFF WARN44-Functions called as procedures
 end;
 
 class procedure TOpenSSLBaseLoader.Finalize;
@@ -2239,7 +2248,7 @@ begin
   if Assigned(LInstance) then
   try
     LInstance.Unload;
-  except
+  except // PALOFF WARN34-Empty except-block
     // Unload attempts every cleanup stage; finalization must still release ownership.
   end;
 
@@ -2300,7 +2309,7 @@ end;
 
 procedure Register_SSLLoader(LoadProc: TOpenSSLLoadProc; const module_name: string);
 begin
-  TOpenSSLBaseLoader.EnsureInstance;
+  TOpenSSLBaseLoader.EnsureInstance; // PALOFF WARN44-Functions called as procedures
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   TOpenSSLDynamicLoader.RegisterHeaderLoader(LoadProc, module_name);
 {$ELSE}
@@ -2311,7 +2320,7 @@ end;
 
 procedure Register_SSLUnloader(UnloadProc: TOpenSSLUnloadProc);
 begin
-  TOpenSSLBaseLoader.EnsureInstance;
+  TOpenSSLBaseLoader.EnsureInstance; // PALOFF WARN44-Functions called as procedures
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   TOpenSSLDynamicLoader.RegisterHeaderUnloader(UnloadProc);
 {$ENDIF}
@@ -2458,7 +2467,7 @@ begin
   CheckMutable;
   // Streaming assigns properties in order; validate the completed item in Loaded.
   if Value and (FConfigFile = '') and
-    not TTaurusTLSPlatformSettings(Collection).IsLoading then
+    (not TTaurusTLSPlatformSettings(Collection).IsLoading) then
     raise ETaurusTLSConfigFilePathError.Create(RSOSSLConfigFileRequired);
   if FRequireConfigFile <> Value then
   begin
@@ -2471,7 +2480,7 @@ procedure TTaurusTLSPlatformSetting.SetConfigFile(const Value: TFileName);
 begin
   CheckMutable;
   if FRequireConfigFile and (Value = '') and
-    not TTaurusTLSPlatformSettings(Collection).IsLoading then
+    (not TTaurusTLSPlatformSettings(Collection).IsLoading) then
     raise ETaurusTLSConfigFilePathError.Create(RSOSSLConfigFileRequired);
   if FConfigFile <> Value then
   begin
@@ -2505,7 +2514,7 @@ var
 begin
   LOwner := GetOwner;
   Result := (LOwner is TComponent) and
-    (csLoading in TComponent(LOwner).ComponentState);
+    (csLoading in TComponent(LOwner).ComponentState);  // PALOFF STWA6-Possible bad typecast
 end;
 
 procedure TTaurusTLSPlatformSettings.CheckTargetAvailable(
@@ -2550,8 +2559,8 @@ begin
     Exit;
   LOwner := GetOwner;
   if (LOwner is TComponent) and
-    ((csDesigning in TComponent(LOwner).ComponentState) or
-     (csLoading in TComponent(LOwner).ComponentState)) then
+    ((csDesigning in TComponent(LOwner).ComponentState) or  // PALOFF STWA6-Possible bad typecast
+     (csLoading in TComponent(LOwner).ComponentState)) then // PALOFF STWA6-Possible bad typecast
     Exit;
   raise ETaurusTLSLoaderError.Create(RSOSSLPlatformSettingsDesignOnly);
 end;
@@ -2702,7 +2711,7 @@ begin
 {$ELSE}
   // Older Delphi/Kylix RTLs do not expose TOSVersion.
   {$IFDEF WINDOWS}
-  if SizeOf(Pointer) = 8 then
+  if SizeOf(Pointer) = 8 then // PALOFF WARN60-Condition evaluates to constant value
     Result := tlpWindows64
   else
     Result := tlpWindows32;
@@ -2738,8 +2747,8 @@ end;
 procedure TTaurusTLSLoader.ApplyPlatformSettings;
 var
   LSetting: TTaurusTLSPlatformSetting;
-  LPath, LConfig, LVersions: string;
-  LRequireConfigFile: Boolean;
+  LPath, LConfig, LVersions: string; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LRequireConfigFile: Boolean; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   // A later component must not reconfigure a ready runtime or reset a failure.
   if FLoader.State <> lsNotLoaded then

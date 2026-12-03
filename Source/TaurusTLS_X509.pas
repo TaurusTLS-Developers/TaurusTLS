@@ -914,7 +914,7 @@ function TTaurusTLSX509Name.GetStrByNID(const ANid: TIdC_INT): String;
 var
   LIndex: TIdC_INT;
   LData: PASN1_STRING;
-  LUtf8: PByte;
+  LUtf8: PByte; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LLen: TIdC_INT;
 {$IFDEF STRING_IS_UNICODE}
   LBytes: TBytes;
@@ -1100,7 +1100,7 @@ end;
 
 function TTaurusTLSX509SigInfo.GetAlgorithm: String;
 var
-  lalgorithm: PASN1_OBJECT;
+  lalgorithm: PASN1_OBJECT; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   if not Assigned(Fsig_alg) then
   begin

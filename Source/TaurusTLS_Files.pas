@@ -222,14 +222,14 @@ begin
     Exit;
   end;
   { In range, so the narrowing cannot lose anything. }
-  Result := BIO_new_mem_buf(ABuffer, TIdC_INT(ASize));
+  Result := BIO_new_mem_buf(ABuffer, TIdC_INT(ASize)); // PALOFF STWA6-Possible bad typecast
 end;
 
 // ** General certificate loading **//
 function LoadCertificate(const AFileName: String): PX509;
 var
   LM: TMemoryStream;   //PALOFF - Created and freed objects,  Local identifiers that possibly are set more than once without referencing in-between
-  LB: PBIO;
+  LB: PBIO; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   LB:=nil;
   Result := nil;
@@ -270,7 +270,7 @@ var
   LKey: PEVP_PKEY;
   LCert: PX509;
   LP12: PPKCS12;
-  LCertChain: PSTACK_OF_X509;
+  LCertChain: PSTACK_OF_X509; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LPassword: array of TIdAnsiChar;
   Ldefault_passwd_cb: pem_password_cb;
 begin
@@ -364,7 +364,7 @@ var
   LCert: PX509;
   LP12: PPKCS12;
   LKey: PEVP_PKEY;
-  LCertChain: PSTACK_OF_X509;
+  LCertChain: PSTACK_OF_X509; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
   LPassword: array of TIdAnsiChar;
   Ldefault_passwd_callback: pem_password_cb;
 begin
@@ -518,7 +518,7 @@ begin
         else
           LFileName := PWideChar(Pointer(argc));
           Result := Ord(TaurusTLS_unicode_X509_load_cert_file(ctx, LFileName,
-            TIdC_INT(argl)) <> 0);
+            TIdC_INT(argl)) <> 0); // PALOFF STWA6-Possible bad typecast
         end;
       end;
   else
@@ -1108,7 +1108,7 @@ var
   LSearch: TSearchRec;
   LLoaded: Integer;
   LBytes: TBytes;
-  LAnsiPath: AnsiString;
+  LAnsiPath: AnsiString; // PALOFF OPTI10-Managed local variable can be declared inline
 begin
   Result := 0;
   { OpenSSL's by_dir lookup takes a narrow path, so it can have the path only
@@ -1197,7 +1197,7 @@ begin
     // we are using Unicode strings here.  So casting the UnicodeString to a
     // raw Pointer and then passing that to X509_LOOKUP_load_file() as PAnsiChar.
     // TaurusTLS_unicode_X509_LOOKUP_file will cast it back to PWideChar for processing...
-    if X509_LOOKUP_load_file(lookup, PIdAnsiChar(Pointer(AFileName)),
+    if X509_LOOKUP_load_file(lookup, PIdAnsiChar(Pointer(AFileName)), // PALOFF STWA6-Possible bad typecast
       X509_FILETYPE_PEM) <> 1 then
     begin
       Exit;

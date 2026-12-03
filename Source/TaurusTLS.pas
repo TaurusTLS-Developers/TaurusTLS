@@ -1724,13 +1724,14 @@ type
     // function GetPeerCert: TTaurusTLSX509;
     // procedure CreateSSLContext(axMode: TTaurusTLSSSLMode);
     //
-    procedure SetSocketTimeout(ATimeOut: Integer);
+    procedure SetSocketTimeout(ATimeOut: Integer); // PALOFF WARN11-Value parameters that are set
     procedure SetPassThrough(const Value: Boolean); override;
     function RecvEnc(var VBuffer: TIdBytes): Integer; override;
     function SendEnc(const ABuffer: TIdBytes; const AOffset, ALength: Integer)
       : Integer; override;
     procedure Init;
-    function TryAutoLoad: boolean;
+    function TryAutoLoad: boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE} inline; {$ENDIF}
     procedure OpenEncodedConnection;
     // some overrides from base classes
     procedure InitComponent; override;
@@ -2081,7 +2082,8 @@ type
     //
     procedure InitComponent; override;
     procedure SetCertificates(const AValue: TTaurusTLSX509Files);
-    function TryAutoLoad: Boolean;
+    function TryAutoLoad: Boolean; // PALOFF REDU14-Methods only called once from other method of the same class
+      {$IFDEF USE_INLINE} inline; {$ENDIF}
     { ITaurusTLSCallbackHelper }
     procedure DoOnDebugMessage(const AWrite: Boolean; AVersion: TTaurusMsgCBVer;
       AContentType: TIdC_INT; const buf: TIdBytes; SSL: PSSL);
@@ -3419,6 +3421,575 @@ begin
   end;
 end;
 
+{ TTaurusTLSSocket }
+
+{$IFDEF SIGPIPE_MASK}
+{ BUGFIX: Fixes issue #217 and #240 }
+class procedure TTaurusTLSSocket.MaskSigPipe;
+begin
+  {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+  pthread_sigmask(SIG_BLOCK, @FSigSet, nil);
+  {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+end;
+
+{ BUGFIX: Fixes issue #217 and #240 }
+class constructor TTaurusTLSSocket.Create;
+begin
+  // We initialize the FSigSet once to eliminate the variable setup in each thread.
+{$IFDEF DCC}
+  sigemptyset(FSigSet);
+  sigaddset(FSigSet, SIGPIPE);
+{$ELSE}
+  FpsigEmptySet(FSigSet);
+  FpSigAddSet(FSigSet, SIGPIPE);
+{$ENDIF}
+end;
+{$ENDIF}
+
+constructor TTaurusTLSSocket.Create(AParent: TObject);
+begin
+  inherited Create;
+  FParent := AParent;
+end;
+
+destructor TTaurusTLSSocket.Destroy;
+begin
+  if fSession <> nil then
+    SSL_SESSION_free(fSession);
+  if fSSL <> nil then
+  begin
+    // TODO: should this be moved to TTaurusTLSContext instead?  Is this here
+    // just to make sure the SSL shutdown does not log any messages?
+    {
+      if (fSSLContext <> nil) and (fSSLContext.StatusInfoOn) and
+      (fSSLContext.fContext <> nil) then begin
+      SSL_CTX_set_info_callback(fSSLContext.fContext, nil);
+      end;
+    }
+    // SSL_set_shutdown(fSSL, SSL_SENT_SHUTDOWN);
+    //20260605 xjikka - optional bidirectional shutdown (see UseBidirectionalShutdown)
+    if (fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown then begin
+      // if SSL_shutdown() returns 0 a "close notify" was sent; call it again to
+      // receive the peer's "close notify" in response (bidirectional shutdown).
+      if SSL_shutdown(fSSL) = 0 then SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
+    end else begin
+      SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
+    end;
+    SSL_free(fSSL);
+    fSSL := nil;
+  end;
+  FreeAndNil(fSSLCipher);
+  FreeAndNil(fPeerCert);
+  inherited Destroy;
+end;
+
+function TTaurusTLSSocket.GetSSLError(retCode: Integer): Integer;
+begin
+  // COMMENT!!!
+  // I found out that SSL layer should not interpret errors, cause they will pop up
+  // on the socket layer. Only thing that the SSL layer should consider is key
+  // or protocol renegotiation. This is done by loop in read and write
+  Result := SSL_get_error(fSSL, retCode);
+end;
+
+procedure TTaurusTLSSocket.Accept(const pHandle: TIdStackSocketHandle);
+
+// Accept and Connect have a lot of duplicated code
+var
+  LRetCode: Integer;
+  // LParentIO: TTaurusTLSIOHandlerSocket;
+  // LHelper: ITaurusTLSCallbackHelper;
+begin
+  Assert(fSSL = nil);
+  Assert(fSSLContext <> nil);
+{$IFDEF SIGPIPE_MASK}
+{ BUGFIX: Fixes issue #217 and #240 }
+  MaskSigPipe;
+{$ENDIF}
+  fSSL := SSL_new(fSSLContext.Context);
+  if fSSL = nil then
+  begin
+    raise ETaurusTLSCreatingSessionError.Create(RSSSLCreatingSessionError);
+  end;
+  {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+  LRetCode := SSL_set_app_data(fSSL, Self);
+  {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
+  if LRetCode <= 0 then
+  begin
+    ETaurusTLSDataBindingError.RaiseException(fSSL, LRetCode,
+      RSSSLDataBindingError_2);
+  end;
+  // ignore warning about 64-bit value being passed to a 32bit parameter.
+  // See: https://docs.openssl.org/3.0/man3/SSL_set_fd/#return-values
+  LRetCode := SSL_set_fd(fSSL, pHandle);
+  if LRetCode <= 0 then
+  begin
+    ETaurusTLSFDSetError.RaiseException(fSSL, LRetCode, RSSSLFDSetError);
+  end;
+  // RLebeau: if this socket's IOHandler was cloned, no need to reuse the
+  // original IOHandler's active session ID, since this is a server socket
+  // that generates its own sessions...
+  //
+  // RLebeau: is this actually true?  Should we be reusing the original
+  // IOHandler's active session ID regardless of whether this is a client
+  // or server socket? What about FTP in non-passive mode, for example?
+  {
+    if (LParentIO <> nil) and (LParentIO.fSSLSocket <> nil) and
+    (LParentIO.fSSLSocket <> Self) then
+    begin
+    SSL_copy_session_id(fSSL, LParentIO.fSSLSocket.fSSL);
+    end;
+  }
+  { BUGFIX #217: Wrap the handshake in a repeat...until loop to handle
+    SSL_ERROR_WANT_READ/WRITE return codes. This is essential for non-blocking
+    IO and robust connection establishment. }
+  repeat
+    LRetCode := SSL_accept(fSSL);
+    if LRetCode <= 0 then
+    begin
+      case GetSSLError(LRetCode) of
+        SSL_ERROR_WANT_READ,
+        SSL_ERROR_WANT_WRITE,
+        SSL_ERROR_WANT_X509_LOOKUP:
+          begin
+            { Handshake in progress, wait and retry }
+            Continue;
+          end;
+      else
+        ETaurusTLSAcceptError.RaiseException(fSSL, LRetCode, RSSSLAcceptError);
+      end;
+    end;
+  until LRetCode = 1;
+
+  fSession := SSL_get1_session(fSSL);
+end;
+
+procedure TTaurusTLSSocket.Connect(const pHandle: TIdStackSocketHandle);
+var
+  LRetCode: Integer;
+  LParentIO: TTaurusTLSIOHandlerSocket;
+  LHelper: ITaurusTLSCallbackHelper;
+  LVerifyResult: TIdC_LONG;
+  Lpeercert: PX509;
+  LCertificate: TTaurusTLSX509;   //PALOFF "Created and freed objects"
+  LHostname: TBytes;
+
+begin
+  Assert(fSSL = nil);
+  Assert(fSSLContext <> nil);
+{$IFDEF SIGPIPE_MASK}
+{ BUGFIX: Fixes issue #217 and #240 }
+  MaskSigPipe;
+{$ENDIF}
+  if Supports(FParent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
+  begin
+    LParentIO := LHelper.GetIOHandlerSelf;
+  end
+  else
+  begin
+    LParentIO := nil;
+  end;
+  fSSL := SSL_new(fSSLContext.Context);
+  if fSSL = nil then
+  begin
+    raise ETaurusTLSCreatingSessionError.Create(RSSSLCreatingSessionError);
+  end;
+  {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+  LRetCode := SSL_set_app_data(fSSL, Self);
+  {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
+  if LRetCode <= 0 then
+  begin
+    ETaurusTLSDataBindingError.RaiseException(fSSL, LRetCode,
+      RSSSLDataBindingError_2);
+  end;
+  // ignore 64 value passed to 32bit parameter.
+  // see: https://docs.openssl.org/3.0/man3/SSL_set_fd/#return-values
+  LRetCode := SSL_set_fd(fSSL, pHandle);
+  if LRetCode <= 0 then
+  begin
+    ETaurusTLSFDSetError.RaiseException(fSSL, LRetCode, RSSSLFDSetError);
+  end;
+  // RLebeau: if this socket's IOHandler was cloned, reuse the
+  // original IOHandler's active session ID...
+  if (LParentIO <> nil) and (LParentIO.SSLSocket <> nil) and
+    (LParentIO.SSLSocket <> Self) then
+  begin
+    if SSL_copy_session_id(fSSL, LParentIO.SSLSocket.SSL) <> 1 then
+    begin
+      ETaurusTLSSSLCopySessionId.RaiseWithMessage(RSOSSLCopySessionIdError);
+    end;
+  end;
+  {$IFNDEF WINDOWS}
+  LHostname := BytesOf(fHostName + #0);
+  {$ELSE}
+  {In Windows 8.1 or later, getaddrinfo will by default, resolve IDN hostnames
+  directly into IP Addresses.  We need to resolve Unicode IDN hostnames into
+  punnycode hostnames.
+  }
+  if Assigned(IdnToAscii) then
+  begin
+    LHostname := BytesOf(IDNToPunnyCode(
+      {$IFDEF STRING_IS_UNICODE}
+      fHostName
+      {$ELSE}
+      TIdUnicodeString(fHostName) // explicit convert to Unicode
+      {$ENDIF}) + #0);
+  end
+  else
+  begin
+    LHostname := BytesOf(fHostName + #0);
+  end;
+  {$ENDIF}
+  // RFC 3546 states:
+  // Literal IPv4 and IPv6 addresses are not permitted in "HostName".
+  if (fHostName <> '') and (not IsValidIP(fHostName)) then
+  begin
+    { Delphi appears to need the extra AnsiString coerction. Otherwise, only the
+      first character to the hostname is passed }
+    {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+    LRetCode := SSL_set_tlsext_host_name(fSSL, @LHostname[0]); //PALOFF
+    {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+    if LRetCode <= 0 then
+    begin
+      ETaurusTLSSettingTLSHostNameError.RaiseException(fSSL, LRetCode,
+        RSSSLSettingTLSHostNameError_2);
+    end;
+  end;
+
+  if fVerifyHostname then
+  begin
+    if fHostName <> '' then
+    begin
+      SSL_set_hostflags(fSSL, 0);
+      {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+      LRetCode := SSL_set1_host(fSSL, @LHostname[0]); //PALOFF
+      {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+      if LRetCode <= 0 then
+      begin
+        ETaurusTLSSettingTLSHostNameError.RaiseException(fSSL, LRetCode,
+          RSSSLSettingTLSHostNameError_2);
+      end;
+    end;
+  end;
+
+  repeat
+    LRetCode := SSL_connect(fSSL);
+    if LRetCode <= 0 then
+    begin
+      case GetSSLError(LRetCode) of
+        SSL_ERROR_WANT_READ,
+        SSL_ERROR_WANT_WRITE,
+        SSL_ERROR_WANT_X509_LOOKUP:
+          begin
+             { Handshake in progress, wait and retry }
+             Continue;
+          end;
+      else
+        // TODO: if sslv23 is being used, but sslv23 is not being used on the
+        // remote side, SSL_connect() will fail. In that case, before giving up,
+        // try re-connecting using a version-specific method for each enabled
+        // version, maybe one will succeed...
+        ETaurusTLSConnectError.RaiseException(fSSL, LRetCode, RSSSLConnectError);
+      end;
+    end;
+  until LRetCode = 1;
+
+  fSession := SSL_get1_session(fSSL);
+  // TODO: even if SSL_connect() returns success, the connection might
+  // still be insecure if SSL_connect() detected that certificate validation
+  // actually failed, but ignored it because SSL_VERIFY_PEER was disabled!
+  // It would report such a failure via SSL_get_verify_result() instead of
+  // returning an error code, so we should call SSL_get_verify_result() here
+  // to make sure...
+
+  Lpeercert := SSL_get_peer_certificate(fSSL);
+  try
+    if fSSLContext.VerifyHostname then
+    begin
+      LVerifyResult := SSL_get_verify_result(fSSL);
+      if LVerifyResult <> X509_V_OK then
+      begin
+        if Supports(Parent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
+        begin
+          LCertificate := TTaurusTLSX509.Create(Lpeercert, False);
+          try
+            if not LHelper.VerifyError(LCertificate, LVerifyResult) then
+            begin
+              ETaurusTLSCertValidationError.RaiseWithMessage
+                (AnsiStringToString(X509_verify_cert_error_string
+                (LVerifyResult)));
+            end;
+          finally
+            FreeAndNil(LCertificate);
+          end;
+        end;
+      end;
+    end;
+  finally
+    X509_free(Lpeercert);
+  end;
+end;
+
+function TTaurusTLSSocket.Readable: TTaurusTLSReadStatus;
+//From Tony WHyman - IndySecOpenSSL
+var
+  buf : byte;   //PALOFF - Variables that are set, but never referenced
+  Lr: integer;
+
+begin
+  Result := sslNoData;
+  if not Assigned(fSSL)
+    then Exit;
+
+  {Confirm that there is application data to be read from the OpenSSL decoded
+   buffer, or in the wire buffer }
+  Lr := SSL_peek(fSSL, buf, 1);
+  if Lr > 0 then
+    Result := sslDataAvailable
+  else
+  begin
+    case SSL_get_error(fSSL,Lr) of
+      SSL_ERROR_SSL, SSL_ERROR_SYSCALL:
+          // Use bitwise AND to correctly handle completed bidirectional shutdowns
+          if (SSL_get_shutdown(fSSL) and SSL_RECEIVED_SHUTDOWN) <> 0 then
+            Result := sslEOF
+          else
+            Result := sslUnrecoverableError;
+
+      SSL_ERROR_WANT_READ, SSL_ERROR_ZERO_RETURN:
+          // Use bitwise AND to correctly handle completed bidirectional shutdowns
+          if (SSL_get_shutdown(fSSL) and SSL_RECEIVED_SHUTDOWN) <> 0 then
+            Result := sslEOF;
+
+      {anything else return the function default - sslNoData (yet)}
+    end;
+  end;
+end;
+
+function TTaurusTLSSocket.Recv(var VBuffer: TIdBytes): TIdC_SIZET;
+var
+  Lret, LErr: Integer;
+
+begin
+  // This condition should not happen ever.
+  if Length(VBuffer) = 0 then
+    Exit(0);
+
+  // Clear OpenSSL error queue to prevent stale check
+  ERR_clear_error;
+  // OpenSSL 1.1.1+ use SSL_MODE_AUTO_RETRY by default.
+  // We do not need use loop. OpenSSL does it for us.
+  Lret := SSL_read_ex(fSSL, VBuffer[0], Length(VBuffer), Result);
+  if Lret <= 0 then
+  begin
+    LErr := GetSSLError(Lret);
+    if lErr = SSL_ERROR_ZERO_RETURN then
+      Result:=0
+    else
+      // Indy use negative return value as error code
+      Result:=TIdC_SIZET(Lret); // PALOFF STWA6-Possible bad typecast
+  end;
+end;
+
+{
+function TTaurusTLSSocket.Recv(var VBuffer: TIdBytes): TIdC_SIZET;
+var
+  Lret, LErr: Integer;
+  LRead: TIdC_SIZET;  //PALOFF - Local identifiers that are set more than once without referencing in-between
+begin
+  Result := 0;
+  repeat
+    //The line below isn't needed but I want to avoid PAL warning about
+    //unset variables.
+    LRead := 0;
+    Lret := SSL_read_ex(fSSL, VBuffer[0], Length(VBuffer), LRead);
+    if Lret > 0 then
+    begin
+      Result := LRead;
+      break;
+    end;
+    LErr := GetSSLError(Lret);
+    if (LErr = SSL_ERROR_WANT_READ) or (LErr = SSL_ERROR_WANT_WRITE) then
+    begin
+      Continue;
+    end;
+    // From: Remy Lebeau
+    // The error condition is first returned to the base IOHandler, which
+    // handles disconnects and timeouts, then passed back down to the
+    // SSLIOHandler (virtual CheckForError() method) to raise a TLS or
+    // system exception.
+    if LErr <> SSL_ERROR_ZERO_RETURN then
+    begin
+      Result := LRet;   //PALOFF
+    end;
+    break;
+  until False; //PALOFF - Condition evaluates to constant value
+end;
+}
+
+function TTaurusTLSSocket.Send(const ABuffer: TIdBytes;
+  const AOffset, ALength: TIdC_SIZET): TIdC_SIZET;
+var
+  Lret, LErr: Integer;
+  LOffset, LLength, LWritten: TIdC_SIZET; //PALOFF - Local identifiers that are set more than once without referencing in-between
+begin
+  Result := 0;
+  LOffset := AOffset;
+  LLength := ALength;
+  repeat
+    //The line below isn't needed but I want to avoid PAL warning about
+    //unset variables.
+    LWritten := 0;
+    Lret := SSL_write_ex(fSSL, ABuffer[LOffset], LLength, LWritten);
+    if Lret > 0 then
+    begin
+      Result := Result + LWritten;
+      LOffset := LOffset + LWritten;
+      LLength := LLength - LWritten;
+      if LLength < 1 then
+      begin
+        break;
+      end;
+      Continue;
+    end;
+    LErr := GetSSLError(Lret);
+    if (LErr = SSL_ERROR_WANT_READ) or (LErr = SSL_ERROR_WANT_WRITE) then
+    begin
+      Continue;
+    end;
+    // From: Remy Lebeau
+    // The error condition is first returned to the base IOHandler, which
+    // handles disconnects and timeouts, then passed back down to the
+    // SSLIOHandler (virtual CheckForError() method) to raise a TLS or
+    // system exception.
+    if LErr <> SSL_ERROR_ZERO_RETURN then
+    begin
+      Result := LRet;   //PALOFF
+    end;
+    break;
+  until False; //PALOFF - Condition evaluates to constant value
+end;
+
+procedure TTaurusTLSSocket.SetVerifyHostName(const Value: Boolean);
+begin
+  fVerifyHostname := Value;
+end;
+
+function TTaurusTLSSocket.GetSSLProtocolVersion: TTaurusTLSSSLVersion;
+begin
+  if fSession = nil then
+    raise ETaurusTLSSessionCanNotBeNil.Create(RSOSSSessionCanNotBeNul)
+  else
+    case SSL_SESSION_get_protocol_version(fSession) of
+      SSL3_VERSION:
+        Result := SSLv3;
+      TLS1_VERSION:
+        Result := TLSv1;
+      TLS1_1_VERSION:
+        Result := TLSv1_1;
+      TLS1_2_VERSION:
+        Result := TLSv1_2;
+      TLS1_3_VERSION:
+        Result := TLSv1_3;
+    else
+      Raise ETaurusTLSInvalidSessionValue.Create(RSOSSInvalidSessionValue);
+    end;
+end;
+
+function TTaurusTLSSocket.GetSSLProtocolVersionStr: string;
+begin
+  case SSLProtocolVersion of
+    SSLv23:
+      Result := 'SSLv2 or SSLv3';
+    SSLv2:
+      Result := 'SSLv2';
+    SSLv3:
+      Result := 'SSLv3';
+    TLSv1:
+      Result := 'TLS';
+    TLSv1_1:
+      Result := 'TLSv1.1';
+    TLSv1_2:
+      Result := 'TLSv1.2';
+    TLSv1_3:
+      Result := 'TLSv1.3';
+  end;
+end;
+
+function TTaurusTLSSocket.GetVerifyHostname: Boolean;
+begin
+  Result := fVerifyHostname;
+end;
+
+function TTaurusTLSSocket.GetPeerCert: TTaurusTLSX509;
+var
+  LX509: PX509;
+begin
+  if fPeerCert = nil then
+  begin
+    LX509 := SSL_get_peer_certificate(fSSL);
+    if LX509 <> nil then
+    begin
+      fPeerCert := TTaurusTLSX509.Create(LX509, False);
+    end;
+  end;
+  Result := fPeerCert;
+end;
+
+function TTaurusTLSSocket.GetCipher: TTaurusTLSCipher;
+begin
+  if (fSSLCipher = nil) and (fSSL <> nil) then
+  begin
+    fSSLCipher := TTaurusTLSCipher.Create(Self);
+  end;
+  Result := fSSLCipher;
+end;
+
+function TTaurusTLSSocket.GetHasPendingAppData: boolean;
+begin
+  Result:=Assigned(fSSL) and (SSL_has_pending(fSSL) > 0);
+end;
+
+function TTaurusTLSSocket.GetSessionIDAsString: String;
+var
+  LData: TTaurusTLSByteArray;
+  i: Integer;
+  LDataPtr: PByte;
+  pSession: PSSL_SESSION;
+begin
+  Result := ''; { Do not Localize }
+
+  LData._Length := 0;
+  LData.Data := nil;
+{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
+  if Assigned(SSL_get_session) and Assigned(SSL_SESSION_get_id) then
+{$ENDIF}
+  begin
+    if fSSL <> nil then
+    begin
+      pSession := SSL_get_session(fSSL);
+      if pSession <> nil then
+      begin
+        {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+        LData.Data := SSL_SESSION_get_id(pSession, @LData._Length);
+        {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+      end;
+    end;
+  end;
+  if LData._Length > 0 then
+  begin
+    for i := 0 to Integer(LData._Length) - 1 do
+    begin
+      // RLebeau: not all Delphi versions support indexed access using PByte
+      LDataPtr := LData.Data;
+      Inc(LDataPtr, i);  //PALOFF - Mismatch parameter value
+      {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+      Result := Result + IndyFormat('%.2x', [LDataPtr^]); { do not localize }
+      {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+    end;
+  end;
+end;
+
 { TTaurusTLSServerIOHandler }
 
 procedure TTaurusTLSServerIOHandler.InitComponent;
@@ -3468,7 +4039,7 @@ procedure TTaurusTLSServerIOHandler.Init; //FI:C103 surpress too many variables 
 // see also TTaurusTLSIOHandlerSocket.Init
 var
   i: Integer;
-  LDefaultContext: TTaurusTLSContext;
+  LDefaultContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
   // Each certificate item owns its context after the entire set is ready.
   LCandidates: array of TTaurusTLSContext;
   LCertificates: array of TTaurusTLSX509File;
@@ -3713,7 +4284,7 @@ end;
 procedure TTaurusTLSServerIOHandler.Shutdown;
 var
   I: Integer;
-  LContext: TTaurusTLSContext;
+  LContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
 begin
   // Indy has retired accepted connections before calling Shutdown.
   if Assigned(fCertificates) then
@@ -4064,7 +4635,7 @@ end;
 
 procedure TTaurusTLSIOHandlerSocket.Init;
 var
-  LContext: TTaurusTLSContext;
+  LContext: TTaurusTLSContext; // PALOFF MEMO8-Created and freed objects
 begin
   if fInitializing then
     raise ETaurusTLSLoaderError.Create(RSOSSLContextNotReady);
@@ -4152,7 +4723,7 @@ begin
 
   if ATimeout <= 0 then
   begin
-    ATimeout := 30000; // 30 seconds
+    ATimeout := 30000;  // 30 seconds
   end;
   // reuse existing code for Windows
 {$IFDEF WIN32_OR_WIN64}
@@ -4217,25 +4788,6 @@ begin
     Assert(fSSLSocket.SSLContext = nil);
     fSSLSocket.SSLContext := fSSLContext;
     SetSocketTimeout(FReadTimeOut);
-  { TODO : To remove commented out legacy code }
-  (*
-  {$IFDEF WIN32_OR_WIN64}
-    // begin bug fix
-    if IndyCheckWindowsVersion(6) then
-    begin
-      // Note: Fix needed to allow SSL_Read and SSL_Write to timeout under
-      // Vista+ when connection is dropped
-      LTimeout := FReadTimeOut;
-      if LTimeout <= 0 then
-      begin
-        LTimeout := 30000; // 30 seconds
-      end;
-      Binding.SetSockOpt(Id_SOL_SOCKET, Id_SO_RCVTIMEO, LTimeout);
-      Binding.SetSockOpt(Id_SOL_SOCKET, Id_SO_SNDTIMEO, LTimeout);
-    end;
-    // end bug fix
-  {$ENDIF}
-  *)
     // RLebeau 7/2/2015: do not rely on IsPeer to decide whether to call Connect()
     // or Accept(). SSLContext.Mode controls whether a client or server method is
     // used to handle the connection, so that same value should be used here as well.
@@ -4326,7 +4878,7 @@ begin
       // preserving the original exception that caused the upgrade to fail.
       try
         inherited Close;
-      except
+      except  // PALOFF WARN34-Empty except-block
       end;
     end;
     raise;
@@ -4981,576 +5533,6 @@ begin
   Result.VerifyHostname := VerifyHostname;
 end;
 
-{ TTaurusTLSSocket }
-
-{$IFDEF SIGPIPE_MASK}
-{ BUGFIX: Fixes issue #217 and #240 }
-class constructor TTaurusTLSSocket.Create;
-begin
-  // We initialize the FSigSet once to eliminate the variable setup in each thread.
-{$IFDEF DCC}
-  sigemptyset(FSigSet);
-  sigaddset(FSigSet, SIGPIPE);
-{$ELSE}
-  FpsigEmptySet(FSigSet);
-  FpSigAddSet(FSigSet, SIGPIPE);
-{$ENDIF}
-end;
-{$ENDIF}
-
-constructor TTaurusTLSSocket.Create(AParent: TObject);
-begin
-  inherited Create;
-  FParent := AParent;
-end;
-
-destructor TTaurusTLSSocket.Destroy;
-begin
-  if fSession <> nil then
-    SSL_SESSION_free(fSession);
-  if fSSL <> nil then
-  begin
-    // TODO: should this be moved to TTaurusTLSContext instead?  Is this here
-    // just to make sure the SSL shutdown does not log any messages?
-    {
-      if (fSSLContext <> nil) and (fSSLContext.StatusInfoOn) and
-      (fSSLContext.fContext <> nil) then begin
-      SSL_CTX_set_info_callback(fSSLContext.fContext, nil);
-      end;
-    }
-    // SSL_set_shutdown(fSSL, SSL_SENT_SHUTDOWN);
-    //20260605 xjikka - optional bidirectional shutdown (see UseBidirectionalShutdown)
-    if (fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown then begin
-      // if SSL_shutdown() returns 0 a "close notify" was sent; call it again to
-      // receive the peer's "close notify" in response (bidirectional shutdown).
-      if SSL_shutdown(fSSL) = 0 then SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
-    end else begin
-      SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
-    end;
-    SSL_free(fSSL);
-    fSSL := nil;
-  end;
-  FreeAndNil(fSSLCipher);
-  FreeAndNil(fPeerCert);
-  inherited Destroy;
-end;
-
-function TTaurusTLSSocket.GetSSLError(retCode: Integer): Integer;
-begin
-  // COMMENT!!!
-  // I found out that SSL layer should not interpret errors, cause they will pop up
-  // on the socket layer. Only thing that the SSL layer should consider is key
-  // or protocol renegotiation. This is done by loop in read and write
-  Result := SSL_get_error(fSSL, retCode);
-end;
-
-procedure TTaurusTLSSocket.Accept(const pHandle: TIdStackSocketHandle);
-
-// Accept and Connect have a lot of duplicated code
-var
-  LRetCode: Integer;
-  // LParentIO: TTaurusTLSIOHandlerSocket;
-  // LHelper: ITaurusTLSCallbackHelper;
-begin
-  Assert(fSSL = nil);
-  Assert(fSSLContext <> nil);
-{$IFDEF SIGPIPE_MASK}
-{ BUGFIX: Fixes issue #217 and #240 }
-  MaskSigPipe;
-{$ENDIF}
-  fSSL := SSL_new(fSSLContext.Context);
-  if fSSL = nil then
-  begin
-    raise ETaurusTLSCreatingSessionError.Create(RSSSLCreatingSessionError);
-  end;
-  {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-  LRetCode := SSL_set_app_data(fSSL, Self);
-  {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-  if LRetCode <= 0 then
-  begin
-    ETaurusTLSDataBindingError.RaiseException(fSSL, LRetCode,
-      RSSSLDataBindingError_2);
-  end;
-  // ignore warning about 64-bit value being passed to a 32bit parameter.
-  // See: https://docs.openssl.org/3.0/man3/SSL_set_fd/#return-values
-  LRetCode := SSL_set_fd(fSSL, pHandle);
-  if LRetCode <= 0 then
-  begin
-    ETaurusTLSFDSetError.RaiseException(fSSL, LRetCode, RSSSLFDSetError);
-  end;
-  // RLebeau: if this socket's IOHandler was cloned, no need to reuse the
-  // original IOHandler's active session ID, since this is a server socket
-  // that generates its own sessions...
-  //
-  // RLebeau: is this actually true?  Should we be reusing the original
-  // IOHandler's active session ID regardless of whether this is a client
-  // or server socket? What about FTP in non-passive mode, for example?
-  {
-    if (LParentIO <> nil) and (LParentIO.fSSLSocket <> nil) and
-    (LParentIO.fSSLSocket <> Self) then
-    begin
-    SSL_copy_session_id(fSSL, LParentIO.fSSLSocket.fSSL);
-    end;
-  }
-  { BUGFIX #217: Wrap the handshake in a repeat...until loop to handle 
-    SSL_ERROR_WANT_READ/WRITE return codes. This is essential for non-blocking
-    IO and robust connection establishment. }
-  repeat
-    LRetCode := SSL_accept(fSSL);
-    if LRetCode <= 0 then
-    begin
-      case GetSSLError(LRetCode) of
-        SSL_ERROR_WANT_READ,
-        SSL_ERROR_WANT_WRITE,
-        SSL_ERROR_WANT_X509_LOOKUP:
-          begin
-            { Handshake in progress, wait and retry }
-            Continue;
-          end;
-      else
-        ETaurusTLSAcceptError.RaiseException(fSSL, LRetCode, RSSSLAcceptError);
-      end;
-    end;
-  until LRetCode = 1;
-
-  fSession := SSL_get1_session(fSSL);
-end;
-
-procedure TTaurusTLSSocket.Connect(const pHandle: TIdStackSocketHandle);
-var
-  LRetCode: Integer;
-  LParentIO: TTaurusTLSIOHandlerSocket;
-  LHelper: ITaurusTLSCallbackHelper;
-  LVerifyResult: TIdC_LONG;
-  Lpeercert: PX509;
-  LCertificate: TTaurusTLSX509;   //PALOFF "Created and freed objects"
-  LHostname: TBytes;
-
-begin
-  Assert(fSSL = nil);
-  Assert(fSSLContext <> nil);
-{$IFDEF SIGPIPE_MASK}
-{ BUGFIX: Fixes issue #217 and #240 }
-  MaskSigPipe;
-{$ENDIF}
-  if Supports(FParent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
-  begin
-    LParentIO := LHelper.GetIOHandlerSelf;
-  end
-  else
-  begin
-    LParentIO := nil;
-  end;
-  fSSL := SSL_new(fSSLContext.Context);
-  if fSSL = nil then
-  begin
-    raise ETaurusTLSCreatingSessionError.Create(RSSSLCreatingSessionError);
-  end;
-  {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-  LRetCode := SSL_set_app_data(fSSL, Self);
-  {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-  if LRetCode <= 0 then
-  begin
-    ETaurusTLSDataBindingError.RaiseException(fSSL, LRetCode,
-      RSSSLDataBindingError_2);
-  end;
-  // ignore 64 value passed to 32bit parameter.
-  // see: https://docs.openssl.org/3.0/man3/SSL_set_fd/#return-values
-  LRetCode := SSL_set_fd(fSSL, pHandle);
-  if LRetCode <= 0 then
-  begin
-    ETaurusTLSFDSetError.RaiseException(fSSL, LRetCode, RSSSLFDSetError);
-  end;
-  // RLebeau: if this socket's IOHandler was cloned, reuse the
-  // original IOHandler's active session ID...
-  if (LParentIO <> nil) and (LParentIO.SSLSocket <> nil) and
-    (LParentIO.SSLSocket <> Self) then
-  begin
-    if SSL_copy_session_id(fSSL, LParentIO.SSLSocket.SSL) <> 1 then
-    begin
-      ETaurusTLSSSLCopySessionId.RaiseWithMessage(RSOSSLCopySessionIdError);
-    end;
-  end;
-  {$IFNDEF WINDOWS}
-  LHostname := BytesOf(fHostName + #0);
-  {$ELSE}
-  {In Windows 8.1 or later, getaddrinfo will by default, resolve IDN hostnames
-  directly into IP Addresses.  We need to resolve Unicode IDN hostnames into
-  punnycode hostnames.
-  }
-  if Assigned(IdnToAscii) then
-  begin
-    LHostname := BytesOf(IDNToPunnyCode(
-      {$IFDEF STRING_IS_UNICODE}
-      fHostName
-      {$ELSE}
-      TIdUnicodeString(fHostName) // explicit convert to Unicode
-      {$ENDIF}) + #0);
-  end
-  else
-  begin
-    LHostname := BytesOf(fHostName + #0);
-  end;
-  {$ENDIF}
-  // RFC 3546 states:
-  // Literal IPv4 and IPv6 addresses are not permitted in "HostName".
-  if (fHostName <> '') and (not IsValidIP(fHostName)) then
-  begin
-    { Delphi appears to need the extra AnsiString coerction. Otherwise, only the
-      first character to the hostname is passed }
-    {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
-    LRetCode := SSL_set_tlsext_host_name(fSSL, @LHostname[0]); //PALOFF
-    {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
-    if LRetCode <= 0 then
-    begin
-      ETaurusTLSSettingTLSHostNameError.RaiseException(fSSL, LRetCode,
-        RSSSLSettingTLSHostNameError_2);
-    end;
-  end;
-
-  if fVerifyHostname then
-  begin
-    if fHostName <> '' then
-    begin
-      SSL_set_hostflags(fSSL, 0);
-      {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
-      LRetCode := SSL_set1_host(fSSL, @LHostname[0]); //PALOFF
-      {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
-      if LRetCode <= 0 then
-      begin
-        ETaurusTLSSettingTLSHostNameError.RaiseException(fSSL, LRetCode,
-          RSSSLSettingTLSHostNameError_2);
-      end;
-    end;
-  end;
-
-  repeat
-    LRetCode := SSL_connect(fSSL);
-    if LRetCode <= 0 then
-    begin
-      case GetSSLError(LRetCode) of
-        SSL_ERROR_WANT_READ,
-        SSL_ERROR_WANT_WRITE,
-        SSL_ERROR_WANT_X509_LOOKUP:
-          begin
-             { Handshake in progress, wait and retry }
-             Continue;
-          end;
-      else
-        // TODO: if sslv23 is being used, but sslv23 is not being used on the
-        // remote side, SSL_connect() will fail. In that case, before giving up,
-        // try re-connecting using a version-specific method for each enabled
-        // version, maybe one will succeed...
-        ETaurusTLSConnectError.RaiseException(fSSL, LRetCode, RSSSLConnectError);
-      end;
-    end;
-  until LRetCode = 1;
-
-  fSession := SSL_get1_session(fSSL);
-  // TODO: even if SSL_connect() returns success, the connection might
-  // still be insecure if SSL_connect() detected that certificate validation
-  // actually failed, but ignored it because SSL_VERIFY_PEER was disabled!
-  // It would report such a failure via SSL_get_verify_result() instead of
-  // returning an error code, so we should call SSL_get_verify_result() here
-  // to make sure...
-
-  Lpeercert := SSL_get_peer_certificate(fSSL);
-  try
-    if fSSLContext.VerifyHostname then
-    begin
-      LVerifyResult := SSL_get_verify_result(fSSL);
-      if LVerifyResult <> X509_V_OK then
-      begin
-        if Supports(Parent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
-        begin
-          LCertificate := TTaurusTLSX509.Create(Lpeercert, False);
-          try
-            if not LHelper.VerifyError(LCertificate, LVerifyResult) then
-            begin
-              ETaurusTLSCertValidationError.RaiseWithMessage
-                (AnsiStringToString(X509_verify_cert_error_string
-                (LVerifyResult)));
-            end;
-          finally
-            FreeAndNil(LCertificate);
-          end;
-        end;
-      end;
-    end;
-  finally
-    X509_free(Lpeercert);
-  end;
-end;
-
-function TTaurusTLSSocket.Readable: TTaurusTLSReadStatus;
-//From Tony WHyman - IndySecOpenSSL
-var
-  buf : byte;   //PALOFF - Variables that are set, but never referenced
-  Lr: integer;
-
-begin
-  Result := sslNoData;
-  if not Assigned(fSSL)
-    then Exit;
-
-  {Confirm that there is application data to be read from the OpenSSL decoded
-   buffer, or in the wire buffer }
-  Lr := SSL_peek(fSSL, buf, 1);
-  if Lr > 0 then
-    Result := sslDataAvailable
-  else
-  begin
-    case SSL_get_error(fSSL,Lr) of
-      SSL_ERROR_SSL, SSL_ERROR_SYSCALL:
-          // Use bitwise AND to correctly handle completed bidirectional shutdowns
-          if (SSL_get_shutdown(fSSL) and SSL_RECEIVED_SHUTDOWN) <> 0 then
-            Result := sslEOF
-          else
-            Result := sslUnrecoverableError;
-
-      SSL_ERROR_WANT_READ, SSL_ERROR_ZERO_RETURN:
-          // Use bitwise AND to correctly handle completed bidirectional shutdowns
-          if (SSL_get_shutdown(fSSL) and SSL_RECEIVED_SHUTDOWN) <> 0 then
-            Result := sslEOF;
-
-      {anything else return the function default - sslNoData (yet)}
-    end;
-  end;
-end;
-
-function TTaurusTLSSocket.Recv(var VBuffer: TIdBytes): TIdC_SIZET;
-var
-  Lret, LErr: Integer;
-
-begin
-  // This condition should not happen ever.
-  if Length(VBuffer) = 0 then
-    Exit(0);
-
-  // Clear OpenSSL error queue to prevent stale check
-  ERR_clear_error;
-  // OpenSSL 1.1.1+ use SSL_MODE_AUTO_RETRY by default.
-  // We do not need use loop. OpenSSL does it for us.
-  Lret := SSL_read_ex(fSSL, VBuffer[0], Length(VBuffer), Result);
-  if Lret <= 0 then
-  begin
-    LErr := GetSSLError(Lret);
-    if lErr = SSL_ERROR_ZERO_RETURN then
-      Result:=0
-    else
-      // Indy use negative return value as error code
-      Result:=TIdC_SIZET(Lret);
-  end;
-end;
-
-{
-function TTaurusTLSSocket.Recv(var VBuffer: TIdBytes): TIdC_SIZET;
-var
-  Lret, LErr: Integer;
-  LRead: TIdC_SIZET;  //PALOFF - Local identifiers that are set more than once without referencing in-between
-begin
-  Result := 0;
-  repeat
-    //The line below isn't needed but I want to avoid PAL warning about
-    //unset variables.
-    LRead := 0;
-    Lret := SSL_read_ex(fSSL, VBuffer[0], Length(VBuffer), LRead);
-    if Lret > 0 then
-    begin
-      Result := LRead;
-      break;
-    end;
-    LErr := GetSSLError(Lret);
-    if (LErr = SSL_ERROR_WANT_READ) or (LErr = SSL_ERROR_WANT_WRITE) then
-    begin
-      Continue;
-    end;
-    // From: Remy Lebeau
-    // The error condition is first returned to the base IOHandler, which
-    // handles disconnects and timeouts, then passed back down to the
-    // SSLIOHandler (virtual CheckForError() method) to raise a TLS or
-    // system exception.
-    if LErr <> SSL_ERROR_ZERO_RETURN then
-    begin
-      Result := LRet;   //PALOFF
-    end;
-    break;
-  until False; //PALOFF - Condition evaluates to constant value
-end;
-}
-
-function TTaurusTLSSocket.Send(const ABuffer: TIdBytes;
-  const AOffset, ALength: TIdC_SIZET): TIdC_SIZET;
-var
-  Lret, LErr: Integer;
-  LOffset, LLength, LWritten: TIdC_SIZET; //PALOFF - Local identifiers that are set more than once without referencing in-between
-begin
-  Result := 0;
-  LOffset := AOffset;
-  LLength := ALength;
-  repeat
-    //The line below isn't needed but I want to avoid PAL warning about
-    //unset variables.
-    LWritten := 0;
-    Lret := SSL_write_ex(fSSL, ABuffer[LOffset], LLength, LWritten);
-    if Lret > 0 then
-    begin
-      Result := Result + LWritten;
-      LOffset := LOffset + LWritten;
-      LLength := LLength - LWritten;
-      if LLength < 1 then
-      begin
-        break;
-      end;
-      Continue;
-    end;
-    LErr := GetSSLError(Lret);
-    if (LErr = SSL_ERROR_WANT_READ) or (LErr = SSL_ERROR_WANT_WRITE) then
-    begin
-      Continue;
-    end;
-    // From: Remy Lebeau
-    // The error condition is first returned to the base IOHandler, which
-    // handles disconnects and timeouts, then passed back down to the
-    // SSLIOHandler (virtual CheckForError() method) to raise a TLS or
-    // system exception.
-    if LErr <> SSL_ERROR_ZERO_RETURN then
-    begin
-      Result := LRet;   //PALOFF
-    end;
-    break;
-  until False; //PALOFF - Condition evaluates to constant value
-end;
-
-procedure TTaurusTLSSocket.SetVerifyHostName(const Value: Boolean);
-begin
-  fVerifyHostname := Value;
-end;
-
-{$IFDEF SIGPIPE_MASK}
-{ BUGFIX: Fixes issue #217 and #240 }
-class procedure TTaurusTLSSocket.MaskSigPipe;
-begin
-  {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
-  pthread_sigmask(SIG_BLOCK, @FSigSet, nil);
-  {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
-end;
-{$ENDIF}
-
-function TTaurusTLSSocket.GetSSLProtocolVersion: TTaurusTLSSSLVersion;
-begin
-  if fSession = nil then
-    raise ETaurusTLSSessionCanNotBeNil.Create(RSOSSSessionCanNotBeNul)
-  else
-    case SSL_SESSION_get_protocol_version(fSession) of
-      SSL3_VERSION:
-        Result := SSLv3;
-      TLS1_VERSION:
-        Result := TLSv1;
-      TLS1_1_VERSION:
-        Result := TLSv1_1;
-      TLS1_2_VERSION:
-        Result := TLSv1_2;
-      TLS1_3_VERSION:
-        Result := TLSv1_3;
-    else
-      Raise ETaurusTLSInvalidSessionValue.Create(RSOSSInvalidSessionValue);
-    end;
-end;
-
-function TTaurusTLSSocket.GetSSLProtocolVersionStr: string;
-begin
-  case SSLProtocolVersion of
-    SSLv23:
-      Result := 'SSLv2 or SSLv3';
-    SSLv2:
-      Result := 'SSLv2';
-    SSLv3:
-      Result := 'SSLv3';
-    TLSv1:
-      Result := 'TLS';
-    TLSv1_1:
-      Result := 'TLSv1.1';
-    TLSv1_2:
-      Result := 'TLSv1.2';
-    TLSv1_3:
-      Result := 'TLSv1.3';
-  end;
-end;
-
-function TTaurusTLSSocket.GetVerifyHostname: Boolean;
-begin
-  Result := fVerifyHostname;
-end;
-
-function TTaurusTLSSocket.GetPeerCert: TTaurusTLSX509;
-var
-  LX509: PX509;
-begin
-  if fPeerCert = nil then
-  begin
-    LX509 := SSL_get_peer_certificate(fSSL);
-    if LX509 <> nil then
-    begin
-      fPeerCert := TTaurusTLSX509.Create(LX509, False);
-    end;
-  end;
-  Result := fPeerCert;
-end;
-
-function TTaurusTLSSocket.GetCipher: TTaurusTLSCipher;
-begin
-  if (fSSLCipher = nil) and (fSSL <> nil) then
-  begin
-    fSSLCipher := TTaurusTLSCipher.Create(Self);
-  end;
-  Result := fSSLCipher;
-end;
-
-function TTaurusTLSSocket.GetHasPendingAppData: boolean;
-begin
-  Result:=Assigned(fSSL) and (SSL_has_pending(fSSL) > 0);
-end;
-
-function TTaurusTLSSocket.GetSessionIDAsString: String;
-var
-  LData: TTaurusTLSByteArray;
-  i: Integer;
-  LDataPtr: PByte;
-  pSession: PSSL_SESSION;
-begin
-  Result := ''; { Do not Localize }
-
-  LData._Length := 0;
-  LData.Data := nil;
-{$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-  if Assigned(SSL_get_session) and Assigned(SSL_SESSION_get_id) then
-{$ENDIF}
-  begin
-    if fSSL <> nil then
-    begin
-      pSession := SSL_get_session(fSSL);
-      if pSession <> nil then
-      begin
-        {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
-        LData.Data := SSL_SESSION_get_id(pSession, @LData._Length);
-        {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
-      end;
-    end;
-  end;
-  if LData._Length > 0 then
-  begin
-    for i := 0 to Integer(LData._Length) - 1 do
-    begin
-      // RLebeau: not all Delphi versions support indexed access using PByte
-      LDataPtr := LData.Data;
-      Inc(LDataPtr, i);  //PALOFF - Mismatch parameter value
-      {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
-      Result := Result + IndyFormat('%.2x', [LDataPtr^]); { do not localize }
-      {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
-    end;
-  end;
-end;
 
 /// ////////////////////////////////////////////////////////////
 // TTaurusTLSCipher
@@ -5730,7 +5712,7 @@ finalization
 // TODO: TTaurusTLSIOHandlerSocket.UnregisterIOHandler;
 try
   GetOpenSSLLoader.Unload;
-except
+except // PALOFF WARN34-Empty except-block
   // The loader attempts all cleanup stages before propagating an error.
   // Do not interrupt the remaining unit finalizers during application shutdown.
 end;
