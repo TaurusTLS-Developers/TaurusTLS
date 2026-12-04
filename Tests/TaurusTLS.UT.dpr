@@ -67,7 +67,13 @@ begin
 {$ELSE}
   try
     //Check command line options, will exit if invalid
+{$IFDEF USE_FASTMM5}
+    TFastMMDebugLog.InitializeOptions;
+{$ENDIF}
     TDUnitX.CheckCommandLine;
+{$IFDEF USE_FASTMM5}
+    TFastMMDebugLog.Configure;
+{$ENDIF}
     //Create the test runner
     runner := TDUnitX.CreateRunner;
     //Tell the runner to use RTTI to find Fixtures
@@ -90,6 +96,9 @@ begin
     results := runner.Execute;
     if not results.AllPassed then
       System.ExitCode := EXIT_ERRORS;
+{$IFDEF USE_FASTMM5}
+    TFastMMDebugLog.ReportAfterRun;
+{$ENDIF}
 
     {$IFNDEF CI}
     //We don't want this happening when running under CI.

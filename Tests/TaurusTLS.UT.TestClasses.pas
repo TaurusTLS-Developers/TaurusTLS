@@ -33,6 +33,9 @@ type
   TOsslBaseFixture = class
   public
     class constructor Create;
+  private class var
+    FOpenSSLPath: string;
+    FOpenSSLConfigFile: string;
   private
     FLoader: IOpenSSLLoader;
     // Preload process-wide RTL caches before any per-test memory snapshot.
@@ -200,29 +203,6 @@ uses
   IdGlobal, TaurusTLSConsts
   {$IFDEF MSWINDOWS}, Winapi.Windows{$ENDIF};
 
-{ Parsed options are configuration only; they do not own a loader or load count. }
-var
-  GOpenSSLPath: string;
-  GOpenSSLConfigFile: string;
-
-procedure RegisterLoaderOptions;
-begin
-  GOpenSSLPath := GetEnvironmentVariable('OPENSSL_PATH');
-  GOpenSSLConfigFile := GetEnvironmentVariable('OPENSSL_CONF');
-  TOptionsRegistry.RegisterOption<string>('opensslpath', 'osp',
-    cOsslLoaderPathHelp,
-    procedure(Value: string)
-    begin
-      GOpenSSLPath := Value;
-    end);
-  TOptionsRegistry.RegisterOption<string>('openssl-config-path', 'oscp',
-    cOsslLoaderConfigHelp,
-    procedure(Value: string)
-    begin
-      GOpenSSLConfigFile := Value;
-    end);
-end;
-
 { TOsslBaseFixture }
 
 {$IF DEFINED(MEMLEAK_CHECK) AND DEFINED(MSWINDOWS)}
@@ -253,9 +233,6 @@ end;
 
 class procedure TOsslBaseFixture.PrepareMemoryChecks;
 begin
-{$IF DEFINED(USE_FASTMM5) AND DEFINED(MEMLEAK_DETAILS)}
-  TFastMMDebugLog.DebugModeActive := True;
-{$IFEND}
 {$IF DEFINED(MEMLEAK_CHECK) AND DEFINED(MSWINDOWS)}
   // SysUtils retains loaded resource strings until module finalization. Warm
   // them once, outside test measurements; never flush that cache during tests.
@@ -286,7 +263,21 @@ end;
 
 class constructor TOsslBaseFixture.Create;
 begin
-  // Class initialization precedes fixture setup and happens once per process.
+  // Register fixture options before the runner parses the command line.
+  FOpenSSLPath := GetEnvironmentVariable('OPENSSL_PATH');
+  FOpenSSLConfigFile := GetEnvironmentVariable('OPENSSL_CONF');
+  TOptionsRegistry.RegisterOption<string>('opensslpath', 'osp',
+    cOsslLoaderPathHelp,
+    procedure(Value: string)
+    begin
+      FOpenSSLPath := Value;
+    end);
+  TOptionsRegistry.RegisterOption<string>('openssl-config-path', 'oscp',
+    cOsslLoaderConfigHelp,
+    procedure(Value: string)
+    begin
+      FOpenSSLConfigFile := Value;
+    end);
   PrepareMemoryChecks;
 {$IFDEF UNITTEST}
   ResetOpenSSLLoaderForTests;
@@ -319,8 +310,8 @@ end;
 
 procedure TOsslBaseFixture.SetupFromCmd;
 begin
-  Loader.OpenSSLPath := GOpenSSLPath;
-  Loader.ConfigFile := GOpenSSLConfigFile;
+  Loader.OpenSSLPath := FOpenSSLPath;
+  Loader.ConfigFile := FOpenSSLConfigFile;
 end;
 
 function TOsslBaseFixture.Load: Boolean;
@@ -698,8 +689,5 @@ begin
   else
     SetLength(Result, 0);
 end;
-
-initialization
-  RegisterLoaderOptions;
 
 end.

@@ -74,11 +74,15 @@ an explicit failure exit code. TestInsight builds use a separate runner path.
 | `--opensslpath:value` / `-osp:value` | Dynamic library search directory; startup default comes from OPENSSL_PATH |
 | `--openssl-config-path:value` / `-oscp:value` | Configuration filename; startup default comes from OPENSSL_CONF |
 
-Options configure fixtures; parsing them does not load OpenSSL. The main suite
-registers these two loader options. Do not assume provider-runner options such as
-module-path/scenario selection are available in this executable. Dynamic suffix
-selection follows the loader defaults unless a fixture configures it explicitly.
-Static/imported builds ignore the runtime library directory.
+The `TOsslBaseFixture` class constructor reads the environment defaults and
+registers both options before command-line parsing. Command-line values override
+the defaults. `SetupFromCmd` applies the resulting settings to the unloaded
+loader. The fixture calls `Load` separately.
+
+Provider scenario and module-path switches belong to the separate provider
+runner. Dynamic suffix selection follows the loader defaults unless a fixture
+sets it explicitly. Static and startup-linked builds ignore the runtime library
+directory.
 
 Missing optional explicit configuration files are skipped without falling back
 to another file. Existing invalid files fail. Use the provider runner for scenarios
@@ -133,12 +137,38 @@ When the FastMM helper is active, its registered options include:
 
 | Option | Meaning |
 | --- | --- |
-| `--fastmmdebugdll:value` / `-fmd:value` | Debug-support DLL path |
-| `--fme:value` / `-fastmmlogenable:value` | Enable/disable detailed logging; this ordering reflects the current registration |
-| `--fastmmlogname:value` / `-fml:value` | Event log filename; default comes from FastMM_GetEventLogFilename, not stdout |
+| `--fastmmdebugdll:value` / `-fmd:value` | Full Debug Mode support DLL. Use `FastMM_FullDebugMode.dll` for Win32 and `FastMM_FullDebugMode64.dll` for Win64. |
+| `--fme:value` / `-fastmmlogenable:value` | Enable or disable FastMM debug mode. Defaults to on in `MEMLEAK_DETAILS` builds. Override with this option or `FASTMM_LOG_ENABLE`. |
+| `--fastmmlogname:value` / `-fml:value` | FastMM event log filename, including shutdown leak reports. |
+| `--fastmm-snapshots:value` / `-fms:value` | Write allocation snapshots to a separate file. Requires `MEMLEAK_CHECK` and enables FastMM debug mode. |
 
-These options belong to the optional helper; do not assume they are registered
-in builds that omit it. Detailed logging does not replace per-test leak accounting.
+The console runner applies FastMM settings after parsing the command line.
+`FASTMM_DEBUG_DLL` and `FASTMM_LOG_NAME` supply defaults for the DLL and shutdown
+log paths. Set `FASTMM_LOG_ENABLE` to `true` or `1` to enable debug mode, or
+`false` to disable it. The runner also accepts the former `FASTMM_LOG_ENABLEL`
+spelling when the corrected variable is unset. Command-line options override
+the environment defaults. Shutdown event logging is independent of debug mode
+and of DUnitX's per-test check.
+
+For a focused Win64 run, substitute paths for your OpenSSL installation and
+FastMM debug DLL:
+
+```powershell
+.\Win64\Debug\TaurusTLS.UT.exe -osp:".\test-assets\openssl-x64" --run:TaurusTLS.IT.IOHandlers.TIOStartTLS.UnreadPlaintext -fmd:".\test-assets\FastMM_FullDebugMode64.dll" -fms:".\fastmm-snapshots.csv" -fml:".\fastmm-shutdown.log" --exitbehavior:Continue
+```
+
+Snapshot mode records live allocation numbers, requested sizes, allocating
+thread IDs and available raw stack addresses after setup, test and teardown,
+plus a follow-up after the run. Test numbers follow execution order. Compare
+allocation numbers within one process. A snapshot marked `complete=FALSE` may
+omit blocks. FastMM can count pending frees as live until it processes them.
+
+The post-teardown section compares a whole-test heap delta with DUnitX's sum of
+the separate setup, test and teardown deltas. These use separate samples and
+are diagnostic measurements. Allocations or frees between DUnitX phases can
+affect the comparison, and an allocation still live at teardown may be freed
+before shutdown. Snapshot mode leaves the ordinary per-test reporting rule in
+place.
 
 ## Design references
 
