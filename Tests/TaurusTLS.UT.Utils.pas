@@ -29,7 +29,7 @@ type
     cShortOptNameDll = 'fmd';
     cLongOptNameDll = 'fastmmdebugdll';
 
-    cEnvVarEnable = 'FASTMM_LOG_ENABLEL';
+    cEnvVarEnable = 'FASTMM_LOG_ENABLE';
     cShortOptEnable = 'fme';
     cLongOptEnable = 'fastmmlogenable';
 
@@ -39,8 +39,13 @@ type
   private class var
     FDebudDLLName: string;
     FReportFileName: string;
-    FActive: boolean;
-    FInitialActive: boolean;
+    FActive: Boolean;
+    FRequireDebugSupport: Boolean;
+{$IFDEF MEMLEAK_CHECK}
+    FSnapshotFile: string;
+    FRunStartAllocation: Cardinal;
+    FSnapshotTestNumber: Integer;
+{$ENDIF}
   private
     class procedure RegisterOptions; static;
     class function GetActive: boolean; static;
@@ -48,7 +53,9 @@ type
     class function FinalizeFileName(APath, ADefaultFileName: string): string;
   public
     class constructor Create;
-    class destructor Destroy;
+    class procedure InitializeOptions; static;
+    class procedure Configure; static;
+    class procedure ReportAfterRun; static;
 
     class property DebugModeActive: boolean read GetActive write SetActive;
   end;
@@ -71,6 +78,9 @@ implementation
 uses
   {$IFDEF USE_FASTMM5}
   FastMM5,
+{$IFDEF MEMLEAK_CHECK}
+  Winapi.Windows, DUnitX.TestFramework, DUnitX.ServiceLocator,
+{$ENDIF}
   {$ENDIF}
   DUnitX.CommandLine.Options;
 
@@ -79,19 +89,33 @@ uses
 { TFastMMDebugLoader }
 
 class constructor TFastMMDebugLog.Create;
+var
+  LEnable: string;
 begin
   FDebudDLLName:=FinalizeFileName(GetEnvironmentVariable(cEnvVarNameDll),
     CFastMM_DefaultDebugSupportLibraryName);
   FReportFileName:=FinalizeFileName(GetEnvironmentVariable(cEnvVarLogName),
     FastMM_GetEventLogFilename);
-  FActive:=not GetEnvironmentVariable(cEnvVarEnable).IsEmpty;
+{$IFDEF MEMLEAK_DETAILS}
+  FActive := True;
+{$ENDIF}
+  LEnable := GetEnvironmentVariable(cEnvVarEnable);
+  if LEnable <> '' then
+  begin
+    FActive := SameText(LEnable, 'true') or (LEnable = '1');
+    FRequireDebugSupport := FActive;
+  end
+  else if GetEnvironmentVariable('FASTMM_LOG_ENABLEL') <> '' then
+  begin
+    FActive := True;
+    FRequireDebugSupport := True;
+  end;
   RegisterOptions;
 end;
 
-class destructor TFastMMDebugLog.Destroy;
+class procedure TFastMMDebugLog.InitializeOptions;
 begin
-  if (not FInitialActive) and DebugModeActive then
-    DebugModeActive:=False;
+  // Referencing the class runs its constructor before command-line parsing.
 end;
 
 class function TFastMMDebugLog.FinalizeFileName(APath,
@@ -117,7 +141,8 @@ begin
     rcFastMMDebugEnableHelp,
     procedure(Value: boolean)
     begin
-      FActive:=Value;
+      FActive := Value;
+      FRequireDebugSupport := Value;
     end
   );
   TOptionsRegistry.RegisterOption<string>(cLongOptLogName, cShorOptLogName,
@@ -127,6 +152,14 @@ begin
       FReportFileName:=Value;
     end
   );
+{$IFDEF MEMLEAK_CHECK}
+  TOptionsRegistry.RegisterOption<string>('fastmm-snapshots', 'fms',
+    'Write per-test FastMM allocation snapshots to this file.',
+    procedure(Value: string)
+    begin
+      FSnapshotFile := Value;
+    end);
+{$ENDIF}
 end;
 
 class procedure TFastMMDebugLog.SetActive(const Value: boolean);
@@ -135,8 +168,12 @@ begin
     if Value then
     begin
       FastMM_DebugSupportLibraryName:=PChar(FDebudDLLName);
-      FastMM_SetEventLogFilename(PChar(FReportFileName));
-      FastMM_EnterDebugMode;
+      if FRequireDebugSupport and (not FastMM_LoadDebugSupportLibrary) then
+        raise Exception.CreateFmt('Could not load FastMM debug support DLL %s',
+          [FDebudDLLName]);
+      if not FastMM_EnterDebugMode then
+        raise Exception.CreateFmt('Could not enable FastMM debug mode using %s',
+          [FDebudDLLName]);
     end
     else
       FastMM_ExitDebugMode;
@@ -145,6 +182,234 @@ end;
 class function TFastMMDebugLog.GetActive: boolean;
 begin
   Result:=FastMM_DebugModeActive;
+end;
+
+{$IFDEF MEMLEAK_CHECK}
+const
+  cSnapshotCapacity = 8192;
+  cStackCapacity = 16;
+
+type
+  TSnapshotBlock = record
+    Number, ThreadID: Cardinal;
+    Size: NativeInt;
+    StackCount: Integer;
+    Stack: array[0..cStackCapacity - 1] of NativeUInt;
+  end;
+  PSnapshotBuffer = ^TSnapshotBuffer;
+  TSnapshotBuffer = record
+    AfterAllocation: Cardinal;
+    Count: Integer;
+    Truncated: Boolean;
+    Blocks: array[0..cSnapshotCapacity - 1] of TSnapshotBlock;
+  end;
+
+  TSnapshotMonitor = class(TInterfacedObject, IMemoryLeakMonitor)
+  private
+    FMonitor: IMemoryLeakMonitor;
+    FFileName: string;
+    FTestNumber: Integer;
+    FStartAllocation: Cardinal;
+    FStartHeapBytes: Int64;
+  public
+    constructor Create(const AMonitor: IMemoryLeakMonitor; const AFileName: string);
+    procedure PreSetup;
+    procedure PostSetup;
+    procedure PreTest;
+    procedure PostTest;
+    procedure PreTearDown;
+    procedure PostTearDown;
+    function SetUpMemoryAllocated: Int64;
+    function TestMemoryAllocated: Int64;
+    function TearDownMemoryAllocated: Int64;
+  end;
+
+procedure CaptureBlock(const AInfo: TFastMM_WalkAllocatedBlocks_BlockInfo);
+var
+  LHeader: PFastMM_DebugBlockHeader;
+  LBuffer: PSnapshotBuffer;
+  LStackCount: Integer;
+begin
+  LHeader := AInfo.DebugInformation;
+  if (LHeader = nil) or AInfo.BlockIsFree then
+    Exit;
+  LBuffer := AInfo.UserData;
+  if LHeader.AllocationNumber <= LBuffer.AfterAllocation then
+    Exit;
+  if LBuffer.Count = cSnapshotCapacity then
+  begin
+    LBuffer.Truncated := True;
+    Exit;
+  end;
+  // FastMM holds arena locks here. Store only scalars in OS-managed memory.
+  LStackCount := LHeader.StackTraceEntryCount;
+  if LStackCount > cStackCapacity then
+    LStackCount := cStackCapacity;
+  with LBuffer.Blocks[LBuffer.Count] do
+  begin
+    Number := LHeader.AllocationNumber;
+    ThreadID := LHeader.AllocatedByThread;
+    Size := LHeader.UserSize;
+    StackCount := LStackCount;
+    if StackCount > 0 then
+      Move(LHeader.DebugFooter_AllocationStackTracePtr^, Stack[0],
+        StackCount * SizeOf(NativeUInt));
+  end;
+  Inc(LBuffer.Count);
+end;
+
+procedure WriteSnapshot(const AFileName, AStage: string; ATestNumber: Integer;
+  AStartAllocation: Cardinal; ACompareHeap: Boolean = False;
+  AStartHeapBytes: Int64 = 0; AReportedDelta: Int64 = 0);
+var
+  LBuffer: PSnapshotBuffer;
+  LEndHeapBytes: Int64;
+  LComplete: Boolean;
+  LFile: TextFile;
+  I, J: Integer;
+begin
+  LBuffer := VirtualAlloc(nil, SizeOf(TSnapshotBuffer), MEM_COMMIT or MEM_RESERVE,
+    PAGE_READWRITE);
+  if LBuffer = nil then
+    RaiseLastOSError;
+  try
+    LBuffer.AfterAllocation := AStartAllocation;
+    LEndHeapBytes := 0;
+    if ACompareHeap then
+      LEndHeapBytes := FastMM_GetUsageSummary.AllocatedBytes;
+    LComplete := FastMM_WalkBlocks(CaptureBlock, [], True, LBuffer);
+    AssignFile(LFile, AFileName);
+    Append(LFile);
+    try
+      WriteLn(LFile, '# test=', ATestNumber, ' stage=', AStage,
+        ' after=', AStartAllocation, ' complete=', LComplete and not LBuffer.Truncated);
+      if ACompareHeap then
+        WriteLn(LFile, '# heap delta across whole test=', LEndHeapBytes - AStartHeapBytes,
+          ' dunitx phase sum=', AReportedDelta);
+      for I := 0 to LBuffer.Count - 1 do
+        with LBuffer.Blocks[I] do
+        begin
+          Write(LFile, Number, ',', Size, ',', ThreadID);
+          for J := 0 to StackCount - 1 do
+            Write(LFile, ',', IntToHex(Stack[J], SizeOf(Pointer) * 2));
+          WriteLn(LFile);
+        end;
+    finally
+      CloseFile(LFile);
+    end;
+  finally
+    VirtualFree(LBuffer, 0, MEM_RELEASE);
+  end;
+end;
+
+constructor TSnapshotMonitor.Create(const AMonitor: IMemoryLeakMonitor;
+  const AFileName: string);
+begin
+  inherited Create;
+  FMonitor := AMonitor;
+  FFileName := AFileName;
+end;
+
+procedure TSnapshotMonitor.PreSetup;
+begin
+  Inc(TFastMMDebugLog.FSnapshotTestNumber);
+  FTestNumber := TFastMMDebugLog.FSnapshotTestNumber;
+  FStartAllocation := FastMM_LastAllocationNumber;
+  if FTestNumber = 1 then
+    TFastMMDebugLog.FRunStartAllocation := FStartAllocation;
+  FStartHeapBytes := FastMM_GetUsageSummary.AllocatedBytes;
+  FMonitor.PreSetup;
+end;
+
+procedure TSnapshotMonitor.PostSetup;
+begin
+  FMonitor.PostSetup;
+  WriteSnapshot(FFileName, 'post-setup', FTestNumber, FStartAllocation);
+end;
+
+procedure TSnapshotMonitor.PreTest;
+begin
+  FMonitor.PreTest;
+end;
+
+procedure TSnapshotMonitor.PostTest;
+begin
+  FMonitor.PostTest;
+  WriteSnapshot(FFileName, 'post-test', FTestNumber, FStartAllocation);
+end;
+
+procedure TSnapshotMonitor.PreTearDown;
+begin
+  FMonitor.PreTearDown;
+end;
+
+procedure TSnapshotMonitor.PostTearDown;
+begin
+  FMonitor.PostTearDown;
+  WriteSnapshot(FFileName, 'post-teardown', FTestNumber, FStartAllocation,
+    True, FStartHeapBytes, FMonitor.SetUpMemoryAllocated +
+    FMonitor.TestMemoryAllocated + FMonitor.TearDownMemoryAllocated);
+end;
+
+function TSnapshotMonitor.SetUpMemoryAllocated: Int64;
+begin
+  Result := FMonitor.SetUpMemoryAllocated;
+end;
+
+function TSnapshotMonitor.TestMemoryAllocated: Int64;
+begin
+  Result := FMonitor.TestMemoryAllocated;
+end;
+
+function TSnapshotMonitor.TearDownMemoryAllocated: Int64;
+begin
+  Result := FMonitor.TearDownMemoryAllocated;
+end;
+{$ENDIF}
+
+class procedure TFastMMDebugLog.Configure;
+{$IFDEF MEMLEAK_CHECK}
+var
+  LMonitor: IMemoryLeakMonitor;
+  LFactory: TActivatorDelegate<IMemoryLeakMonitor>;
+  LFile: TextFile;
+{$ENDIF}
+begin
+  FastMM_SetEventLogFilename(PChar(FReportFileName));
+  FastMM_LogToFileEvents := FastMM_LogToFileEvents +
+    [mmetUnexpectedMemoryLeakDetail, mmetUnexpectedMemoryLeakSummary];
+{$IFDEF MEMLEAK_CHECK}
+  FRequireDebugSupport := FRequireDebugSupport or (FSnapshotFile <> '');
+  DebugModeActive := FActive or (FSnapshotFile <> '');
+  if FSnapshotFile = '' then
+    Exit;
+  if SameText(ExpandFileName(FSnapshotFile), ExpandFileName(FReportFileName)) then
+    raise Exception.Create('FastMM snapshots and shutdown events require separate files');
+  AssignFile(LFile, FSnapshotFile);
+  Rewrite(LFile);
+  try
+    System.WriteLn(LFile, '# allocation number, requested bytes, allocating thread, stack addresses');
+  finally
+    CloseFile(LFile);
+  end;
+  LMonitor := TDUnitXServiceLocator.DefaultContainer.Resolve<IMemoryLeakMonitor>;
+  LFactory :=
+    function: IMemoryLeakMonitor
+    begin
+      Result := TSnapshotMonitor.Create(LMonitor, TFastMMDebugLog.FSnapshotFile);
+    end;
+  TDUnitXServiceLocator.DefaultContainer.RegisterType<IMemoryLeakMonitor>(LFactory);
+{$ELSE}
+  DebugModeActive := FActive;
+{$ENDIF}
+end;
+
+class procedure TFastMMDebugLog.ReportAfterRun;
+begin
+{$IFDEF MEMLEAK_CHECK}
+  if FSnapshotTestNumber > 0 then
+    WriteSnapshot(FSnapshotFile, 'post-run', 0, FRunStartAllocation);
+{$ENDIF}
 end;
 
 {$ENDIF}
