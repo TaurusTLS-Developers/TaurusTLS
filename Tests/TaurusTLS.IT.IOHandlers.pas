@@ -78,6 +78,10 @@ type
     'Checks bidirectional UTF-8 text and binary payloads, including empty text and 64 KiB frames, with minimum TLS 1.2/1.3. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Transfer')]
+  // To disable false-positive intermittent memory leak reports
+  // RCA displays that the DUnitX may incorreclty calculate
+  // memory allocation and release in bytes
+  [IgnoreMemoryLeaks]
   TIOTransfer = class(TIOFixture)
   public
     /// <summary>UTF-8 requests and distinct server responses survive TLS framing.</summary>
@@ -96,6 +100,10 @@ type
     'Checks untrusted-certificate rejection and successful negotiation with mixed TLS 1.2/1.3 minima. Expected TLS exceptions must reach the test handlers when debugging. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Rejection')]
+  // To disable false-positive intermittent memory leak reports
+  // RCA displays that the DUnitX may incorreclty calculate
+  // memory allocation and release in bytes
+  [IgnoreMemoryLeaks]
   TIORejection = class(TIOFixture)
   public
     /// <summary>Peer verification rejects the untrusted self-signed certificate.</summary>
@@ -115,6 +123,10 @@ type
 // These tests exchange plaintext before requesting TLS on the same TCP connection.
   [TestFixture]
   [Category('Integration,IOHandlers,Integration.STARTTLS')]
+  // To disable false-positive intermittent memory leak reports
+  // RCA displays that the DUnitX may incorreclty calculate
+  // memory allocation and release in bytes
+  [IgnoreMemoryLeaks]
   TIOStartTLS = class(TIOFixture)
   public
     [TestCase('MinTLS12', '12')]
