@@ -31,8 +31,12 @@ uses
   {$IFNDEF FPC}
   System.SyncObjs,
   {$ENDIF}
+{$IFDEF HAS_UNIT_Generics_Collections}
+  Generics.Collections,
+{$ENDIF}
   IdGlobal,
-  IdCTypes;
+  IdCTypes,
+  idException;
 
 {$IF NOT DECLARED(TIdLibHandle)}
 type
@@ -583,9 +587,6 @@ uses
 {$IFDEF UNITTEST}
   TaurusTLSLoader.TestHooks,
 {$ENDIF}
-{$IFDEF HAS_UNIT_Generics_Collections}
-  Generics.Collections,
-{$ENDIF}
   TaurusTLSExceptionHandlers,
   {$IFDEF FPC}
   IdGlobalProtocols,
@@ -1064,19 +1065,14 @@ begin
 {$ENDIF}
 end;
 
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST OFF}
-{$ENDIF}
+{$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
 
 class function TOpenSSLBaseLoader.IsActionAssigned(const AAction: TTaurusTLSOnLoadAction): Boolean;
 begin
   Result := Assigned(TMethod(AAction).Code) and Assigned(TMethod(AAction).Data);
 end;
 
-
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST DEFAULT}
-{$ENDIF}
+{$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
 
 {$IFOPT R-}
   {$DEFINE TAURUSTLS_RESTORE_RANGECHECKS_OFF}
@@ -1894,7 +1890,10 @@ begin
     // Cast the complete buffer, not its first character: realpath writes the
     // resolved filename into this array.
 
+  {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
     LResolvedName := PAnsiChar(@LResolved);
+  {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+
 {$IFDEF FPC}
     if (dladdr(LAddress, @LInfo) <> 0) and Assigned(LInfo.dli_fname) then
       if Assigned(TaurusTLSRealPath(LInfo.dli_fname, LResolvedName)) then
