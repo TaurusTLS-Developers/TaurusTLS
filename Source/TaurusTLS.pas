@@ -957,6 +957,9 @@ type
     /// during the SSL_verify_client_post_handshake call.
     /// </para>
     /// </summary>
+    /// <remarks>
+    /// Empty by default: a client then does not verify the server certificate.
+    /// </remarks>
     property VerifyMode: TTaurusTLSVerifyModeSet read fVerifyMode
       write fVerifyMode;
     /// <summary>
