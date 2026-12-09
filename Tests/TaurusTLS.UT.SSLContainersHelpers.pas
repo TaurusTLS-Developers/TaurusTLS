@@ -62,6 +62,8 @@ const
     'B503B603B703B803B903BA03BB03BC03BD03BE03BF03C003'+
     'C103C203C303C403C503C603C703C803C903CA03CB03CC03'+
     'CD03CE03';
+  cMixedChars = // 'a', U+00E9, U+20AC and U+1F600: 1 to 4 bytes in UTF8
+    '6100E900AC203DD800DE';
 
   cRBTestString = // 'Test string' in a single byte hex encoding
     '5465737420737472696E67';
@@ -260,6 +262,8 @@ type
     [TestCase('Cyrillic_WithTermNull', cCyrChars+',True')]
     [TestCase('Greek_WithoutTermNull', cGreekChars+',False')]
     [TestCase('Greek_WithTermNull', cGreekChars+',True')]
+    [TestCase('Mixed_WithoutTermNull', cMixedChars+',False')]
+    [TestCase('Mixed_WithTermNull', cMixedChars+',True')]
     // Verifies TBytesFactory.CreateAsUTF8 method with UnicodeString
     procedure CreateAsUTF8UnicodeStr(AHexStr: string; AWithTrailingNull: boolean);
 
@@ -287,6 +291,8 @@ type
     [TestCase('Cyrillic_WithTermNull', cCyrChars+',True')]
     [TestCase('Greek_WithoutTermNull', cGreekChars+',False')]
     [TestCase('Greek_WithTermNull', cGreekChars+',True')]
+    [TestCase('Mixed_WithoutTermNull', cMixedChars+',False')]
+    [TestCase('Mixed_WithTermNull', cMixedChars+',True')]
     // Verifies TBytesFactory.CreateAsUTF8AndWipe method with UnicodeString
     procedure CreateAsUTF8AndWipeUnicodeStr(AHexStr: string;
       AWithTrailingNull: boolean);
@@ -630,13 +636,15 @@ procedure TBytesHelpersFixture.CreateAsUTF8UnicodeStr(AHexStr: string;
   AWithTrailingNull: boolean);
 var
   lBytes: TBytes;
-  lStr: string;
+  lStr, lCopyStr: string;
   lUTF8Str: UTF8String;
 
 begin
   THexStrTestTool.FromHex(AHexStr, lStr);
+  THexStrTestTool.FromHex(AHexStr, lCopyStr);
   THexStrTestTool.FromHex(AHexStr, lUTF8Str);
   lBytes:=TBytesFactory.CreateAsUTF8(lStr, AWithTrailingNull);
+  Assert.AreEqual(lCopyStr, lStr, 'Source string must not be modified.');
   TBytesValidator.AreEqual(lBytes, lUTF8Str, AWithTrailingNull);
 end;
 
@@ -644,13 +652,15 @@ procedure TBytesHelpersFixture.CreateAsUTF8AnsiStr(AHexStr: string;
   AWithTrailingNull: boolean; ACodePage: cardinal = CP_ACP);
 var
   lBytes: TBytes;
-  lStr: AnsiString;
+  lStr, lCopyStr: AnsiString;
   lUTF8Str: UTF8String;
 
 begin
   THexStrTestTool.FromHex(AHexStr, ACodePage, lStr);
+  THexStrTestTool.FromHex(AHexStr, ACodePage, lCopyStr);
   THexStrTestTool.FromHex(AHexStr, lUTF8Str);
   lBytes:=TBytesFactory.CreateAsUTF8(lStr, AWithTrailingNull);
+  Assert.IsTrue(lStr = lCopyStr, 'Source string must not be modified.');
   TBytesValidator.AreEqual(lBytes, lUTF8Str, AWithTrailingNull);
 end;
 
