@@ -35,8 +35,7 @@ uses
   Generics.Collections,
 {$ENDIF}
   IdGlobal,
-  IdCTypes,
-  idException;
+  IdCTypes;
 
 {$IF NOT DECLARED(TIdLibHandle)}
 type
