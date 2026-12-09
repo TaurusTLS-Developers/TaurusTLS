@@ -1002,15 +1002,23 @@ end;
 procedure TOpenSSLBaseLoader.CaptureMetadata;
 begin
   FVersionNumber := OpenSSL_version_num();
+{$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
   FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
+{$IFDEF FPC}{$POP}{$ENDIF}
+
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
     Exit;
 {$ENDIF}
+
+{$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
   FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
+{$IFDEF FPC}{$POP}{$ENDIF}
   // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
   if OpenSSL_version_num() < cVer4 then
+  {$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
     FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
+  {$IFDEF FPC}{$POP}{$ENDIF}
 end;
 
 function TOpenSSLBaseLoader.GetConfigDirectory: string;
@@ -1337,7 +1345,9 @@ begin
     LDefaultConfig := SslGet1DefaultConfigFile();
     if Assigned(LDefaultConfig) then
     try
+    {$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
       LNormalizedConfig := UTF8ToString(LDefaultConfig);
+    {$IFDEF FPC}{$POP}{$ENDIF}
     finally
       SslFree(LDefaultConfig);
     end;
@@ -2689,6 +2699,7 @@ begin
     raise ETaurusTLSLoaderError.Create(RSOSSLUnsupportedComponentTarget);
   end;
 {$ELSEIF DEFINED(FPC)}
+{$PUSH}{$WARN 6018 off}
   // Fallback for FPC RTLs without TOSVersion, including the tested 3.2.2 RTL.
   if SameText(LTargetOS, 'win32') or SameText(LTargetOS, 'win64') then
   begin
@@ -2707,6 +2718,7 @@ begin
     Result := tlpLinux
   else
     raise ETaurusTLSLoaderError.Create(RSOSSLUnsupportedComponentTarget);
+  {$POP}
 {$ELSE}
   // Older Delphi/Kylix RTLs do not expose TOSVersion.
   {$IFDEF WINDOWS}

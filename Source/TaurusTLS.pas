@@ -2973,7 +2973,9 @@ begin
     TTaurusTLSRuntime.FPasswordLock.Enter;
     try
       {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
+      {$IFDEF FPC}{$PUSH}{$WARN 6058 OFF}{$ENDIF}
       FillChar(LBuf^, size, 0);
+      {$IFDEF FPC}{$POP}{$ENDIF}
       {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
 {$IFDEF USE_INLINE_VAR}
       var

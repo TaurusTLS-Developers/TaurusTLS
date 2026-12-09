@@ -38,6 +38,14 @@ function CreateNTPassword(const APassword: string;
   const ANonce: TIdBytes): TIdBytes;
 {$ENDIF UNITTEST}
 
+// FPC can't expand system inline procedures/function for a reason
+// But it generates a lot of hints for that.
+// We simply do not want them in this unit.
+{$IFDEF FPC}
+  {$PUSH}
+  {$WARN 6058 OFF}
+{$ENDIF}
+
 implementation
 
 {$I TaurusTLSLinkDefines.inc}
@@ -215,7 +223,9 @@ begin
   CheckChallenge(ANonce);
   RequireNTLMReady;
   // Retain the existing platform encoding and 14-byte truncation contract.
+{$IFDEF FPC}{$PUSH}{$WARN 4104 off}{$ENDIF}
   LPassword := IndyTextEncoding_OSDefault.GetBytes(UpperCase(APassword));
+{$IFDEF FPC}{$POP}{$ENDIF}
   FillChar(LPaddedPassword, SizeOf(LPaddedPassword), 0);
   LLen := Integer(IndyMin(Length(LPassword), SizeOf(LPaddedPassword)));
   if LLen > 0 then
@@ -226,7 +236,9 @@ begin
   Encrypt_DES(LKey, @LHash[0], @Magic[0]);
   Move(LPaddedPassword[7], LKey[0], 7);
   Encrypt_DES(LKey, @LHash[8], @Magic[0]);
+{$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
   SetLength(Result, 24);
+{$IFDEF FPC}{$POP}{$ENDIF}
   calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
 end;
 
@@ -243,7 +255,9 @@ begin
   CheckMD4Permitted;
   CheckChallenge(ANonce);
   RequireNTLMReady;
+{$IFDEF FPC}{$PUSH}{$WARN 4104 off}{$ENDIF}
   LPassword := IndyTextEncoding_UTF16LE.GetBytes(APassword);
+{$IFDEF FPC}{$POP}{$ENDIF}
   LMD := EVP_MD_fetch(nil, 'MD4', nil);
   if LMD = nil then
     raise ETaurusTLSMD4NotFound.CreateResMsg;
@@ -271,7 +285,9 @@ begin
   finally
     EVP_MD_free(LMD);
   end;
+{$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
   SetLength(Result, 24);
+{$IFDEF FPC}{$POP}{$ENDIF}
   calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
 end;
 
@@ -296,4 +312,9 @@ end;  // PALOFF Empty begin/end block
 
 initialization
   InitNTLMHooks;
+
+{$IFDEF FPC}
+  {$POP}
+{$ENDIF}
 end.
+
