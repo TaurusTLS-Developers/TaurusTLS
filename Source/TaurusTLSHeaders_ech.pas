@@ -316,7 +316,7 @@ const
   OSSL_ECHSTORE_get1_info_introduced = ECH_introduced;
   OSSL_ECHSTORE_downselect_introduced = ECH_introduced;
   OSSL_ECHSTORE_set1_key_and_read_pem_introduced = ECH_introduced;
-  ECHSTORE_read_pem_introduced = ECH_introduced;
+  OSSL_ECHSTORE_read_pem_introduced = ECH_introduced;
   OSSL_ECHSTORE_num_entries_introduced = ECH_introduced;
   OSSL_ECHSTORE_num_keys_introduced = ECH_introduced;
   OSSL_ECHSTORE_flush_keys_introduced = ECH_introduced;

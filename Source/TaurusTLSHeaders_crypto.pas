@@ -1371,11 +1371,12 @@ begin
   Result := 0;
 end;
 
+{$I TaurusTLSUnusedParamOff.inc}
+
 procedure  _CRYPTO_set_locking_callback(func: TIdSslLockingCallback); cdecl;
 begin
 end;  //PALOFF - Empty begin/end-blocks
 
-{$I TaurusTLSUnusedParamOff.inc}
 procedure  _CRYPTO_set_id_callback(func: TIdSslIdCallback); cdecl;
 begin
 end;  //PALOFF  - Empty begin/end-blocks
