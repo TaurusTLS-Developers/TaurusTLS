@@ -26,8 +26,7 @@ uses
   {$ENDIF}
   TaurusTLSHeaders_types,
   TaurusTLSHeaders_sha,
-  TaurusTLSHeaders_stack,
-  TaurusTLSHeaders_x509;
+  TaurusTLSHeaders_stack;
 
 const
 //* Minimum RSA key size, from RFC6962 */

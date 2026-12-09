@@ -261,7 +261,7 @@ uses
   IdIDN,
   {$ENDIF}
   DateUtils,
-  TaurusTLS_ResourceStrings, TaurusTLSHeaders_bio, TaurusTLSHeaders_objects,
+  TaurusTLS_ResourceStrings, TaurusTLSHeaders_objects,
   TaurusTLSHeaders_x509, TaurusTLSHeaders_x509_vfy, SysUtils;
 
 function IDNStrToUnicode(const AIDNStr : String) : String;

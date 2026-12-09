@@ -32,11 +32,10 @@ interface
 {$I TaurusTLSUnusedUnitOff.inc}
 uses
   IdCTypes,
-  IdGlobal,
+  IdGlobal
   {$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  TaurusTLSConsts,
-  {$ENDIF}
-  TaurusTLSHeaders_types;
+  , TaurusTLSConsts
+  {$ENDIF};
 {$I TaurusTLSUnusedUnitOn.inc}
 
 {$IFDEF FPC}

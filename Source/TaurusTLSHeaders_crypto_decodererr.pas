@@ -24,12 +24,10 @@ unit TaurusTLSHeaders_crypto_decodererr;
 interface
 uses
   IdCTypes,
-  IdGlobal,
+  IdGlobal
 {$IFDEF OPENSSL_STATIC_LINK_MODEL}
-  TaurusTLSConsts,
-{$ENDIF}
-  TaurusTLSHeaders_core,
-  TaurusTLSHeaders_types;
+  , TaurusTLSConsts
+{$ENDIF};
 
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
 var
