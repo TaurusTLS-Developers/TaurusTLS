@@ -33,7 +33,7 @@ uses
   IdGlobal
   {$IFDEF OPENSSL_STATIC_LINK_MODEL}
   , TaurusTLSConsts
-  {$ENDIF};
+  {$ENDIF}, TaurusTLSHeaders_types;
 {$I TaurusTLSUnusedUnitOn.inc}
 
 const
