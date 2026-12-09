@@ -45,10 +45,8 @@ procedure Register;
 implementation
 
 uses
-{$IFDEF DCC}
-  {$IFDEF VCL_2005_OR_ABOVE}
+{$IFDEF VCL_2005_OR_ABOVE}
   TaurusTLS_Dsn_Const,
-  {$ENDIF}
 {$ENDIF}
   TaurusTLS_Dsn_ResourceStrings, // for RSRegIndyIOHandlers in dclIndyCore package
   SysUtils,
