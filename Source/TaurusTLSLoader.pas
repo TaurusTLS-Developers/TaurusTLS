@@ -31,6 +31,9 @@ uses
   {$IFNDEF FPC}
   System.SyncObjs,
   {$ENDIF}
+{$IFDEF HAS_UNIT_Generics_Collections}
+  Generics.Collections,
+{$ENDIF}
   IdGlobal,
   IdCTypes;
 
@@ -583,9 +586,6 @@ uses
 {$IFDEF UNITTEST}
   TaurusTLSLoader.TestHooks,
 {$ENDIF}
-{$IFDEF HAS_UNIT_Generics_Collections}
-  Generics.Collections,
-{$ENDIF}
   TaurusTLSExceptionHandlers,
   {$IFDEF FPC}
   IdGlobalProtocols,
@@ -1001,15 +1001,23 @@ end;
 procedure TOpenSSLBaseLoader.CaptureMetadata;
 begin
   FVersionNumber := OpenSSL_version_num();
+{$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
   FMetadata[omVersion] := UTF8ToString(OpenSSL_version(OPENSSL_VERSION_CONST));
+{$IFDEF FPC}{$POP}{$ENDIF}
+
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
   if not Assigned(OPENSSL_info) or (GetFailedToLoad.IndexOf('OPENSSL_info') >= 0) then
     Exit;
 {$ENDIF}
+
+{$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
   FMetadata[omModulesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_MODULES_DIR));
+{$IFDEF FPC}{$POP}{$ENDIF}
   // OpenSSL 4 removed engine support; preserve the compatibility query as empty.
   if OpenSSL_version_num() < cVer4 then
+  {$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
     FMetadata[omEnginesDirectory] := UTF8ToString(OPENSSL_info(OPENSSL_INFO_ENGINES_DIR));
+  {$IFDEF FPC}{$POP}{$ENDIF}
 end;
 
 function TOpenSSLBaseLoader.GetConfigDirectory: string;
@@ -1064,19 +1072,14 @@ begin
 {$ENDIF}
 end;
 
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST OFF}
-{$ENDIF}
+{$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
 
 class function TOpenSSLBaseLoader.IsActionAssigned(const AAction: TTaurusTLSOnLoadAction): Boolean;
 begin
   Result := Assigned(TMethod(AAction).Code) and Assigned(TMethod(AAction).Data);
 end;
 
-
-{$IFDEF DCC}
-{$WARN UNSAFE_CAST DEFAULT}
-{$ENDIF}
+{$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
 
 {$IFOPT R-}
   {$DEFINE TAURUSTLS_RESTORE_RANGECHECKS_OFF}
@@ -1341,7 +1344,9 @@ begin
     LDefaultConfig := SslGet1DefaultConfigFile();
     if Assigned(LDefaultConfig) then
     try
+    {$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
       LNormalizedConfig := UTF8ToString(LDefaultConfig);
+    {$IFDEF FPC}{$POP}{$ENDIF}
     finally
       SslFree(LDefaultConfig);
     end;
@@ -1894,7 +1899,10 @@ begin
     // Cast the complete buffer, not its first character: realpath writes the
     // resolved filename into this array.
 
+  {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
     LResolvedName := PAnsiChar(@LResolved);
+  {$IFDEF DCC}{$WARN UNSAFE_CODE DEFAULT}{$ENDIF}
+
 {$IFDEF FPC}
     if (dladdr(LAddress, @LInfo) <> 0) and Assigned(LInfo.dli_fname) then
       if Assigned(TaurusTLSRealPath(LInfo.dli_fname, LResolvedName)) then
@@ -2690,6 +2698,7 @@ begin
     raise ETaurusTLSLoaderError.Create(RSOSSLUnsupportedComponentTarget);
   end;
 {$ELSEIF DEFINED(FPC)}
+{$PUSH}{$WARN 6018 off}
   // Fallback for FPC RTLs without TOSVersion, including the tested 3.2.2 RTL.
   if SameText(LTargetOS, 'win32') or SameText(LTargetOS, 'win64') then
   begin
@@ -2708,6 +2717,7 @@ begin
     Result := tlpLinux
   else
     raise ETaurusTLSLoaderError.Create(RSOSSLUnsupportedComponentTarget);
+  {$POP}
 {$ELSE}
   // Older Delphi/Kylix RTLs do not expose TOSVersion.
   {$IFDEF WINDOWS}

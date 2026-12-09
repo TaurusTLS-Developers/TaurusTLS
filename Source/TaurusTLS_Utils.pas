@@ -291,7 +291,9 @@ begin
     end;
   end;
   try
+  {$IFDEF FPC}{$PUSH}{$WARN 4105 off}{$ENDIF}
     LResult := PunnyCodeToIDN(LResult);
+  {$IFDEF FPC}{$POP}{$ENDIF}
   except
     { Malformed Punycode, from a certificate the peer sent: the name stays as
       stated rather than the property raising on input nobody here controls. }
@@ -299,6 +301,8 @@ begin
     on EOSError do ; // PALOFF WARN31-Short-circuited on-statements
   end;
   Result := LResult;
+  {$ELSE}
+  Result:=AIDNStr;
   {$ENDIF}
 end;  // PALOFF  Empty begin/end block
 

@@ -328,7 +328,9 @@ var
 begin
   RequireHashReady;
   try
+  {$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
     SetLength(Result, EVP_MAX_MD_SIZE);
+  {$IFDEF FPC}{$POP}{$ENDIF}
     LLen := 0;
     ETaurusTLSDigestFinalEx.RaiseIfError(
       EVP_DigestFinal_ex(ACtx, PByte(Result), LLen), RSOSSLEVPDigestError);
@@ -423,7 +425,9 @@ begin
     LBufLen := EVP_MAC_CTX_get_mac_size(ACtx);
     if (LBufLen = 0) or (LBufLen > EVP_MAX_MD_SIZE) then
       ETaurusTLSHMACFinal.RaiseException(RSOSSLHMACFinalError);
+  {$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
     SetLength(Result, LBufLen);
+  {$IFDEF FPC}{$POP}{$ENDIF}
     LActualLen := 0;
     ETaurusTLSHMACFinal.RaiseIfError(
       EVP_MAC_final(ACtx, PIdAnsiChar(Result), LActualLen, LBufLen),
