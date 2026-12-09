@@ -25,7 +25,7 @@ interface
 
 uses
   Classes,
-  IdIntercept, IdGlobal, IdBaseComponent;
+  IdIntercept, IdGlobal;
 
 const
 

@@ -52,7 +52,6 @@ uses
   {$ENDIF}
   TaurusTLSHeaders_types,
   TaurusTLSHeaders_asn1,
-  TaurusTLSHeaders_asn1t,
   TaurusTLSHeaders_safestack,
   TaurusTLSHeaders_stack,
   TaurusTLSHeaders_x509;

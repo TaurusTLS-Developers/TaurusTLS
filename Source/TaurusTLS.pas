@@ -2683,7 +2683,9 @@ implementation
 
 uses
 {$IFDEF HAS_UNIT_Generics_Collections}
+  {$IFNDEF FPC}
   Generics.Collections,
+  {$ENDIF}
 {$ENDIF}
 {$IFDEF USE_FPC_POSIX}
   UnixType,
@@ -2702,7 +2704,6 @@ uses
   IdResourceStringsProtocols,
   TaurusTLS_ResourceStrings,
   IdStack,
-  IdThreadSafe,
   IdCustomTransparentProxy,
 {$IFDEF WINDOWS}
   IdIDN,

@@ -33,7 +33,6 @@ uses
   {$IFDEF OPENSSL_STATIC_LINK_MODEL}
   TaurusTLSConsts,
   {$ENDIF}
-  TaurusTLSHeaders_bio,
   TaurusTLSHeaders_core,
   TaurusTLSHeaders_types,
   TaurusTLSHeaders_evp,

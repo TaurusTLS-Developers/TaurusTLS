@@ -51,11 +51,9 @@ uses
   TaurusTLSConsts,
   {$ENDIF}
   TaurusTLSHeaders_asn1,
-  TaurusTLSHeaders_bio,
   TaurusTLSHeaders_crypto,
   TaurusTLSHeaders_evp,
   TaurusTLSHeaders_stack,
-  TaurusTLSHeaders_objects,
   TaurusTLSHeaders_types;
 
 type

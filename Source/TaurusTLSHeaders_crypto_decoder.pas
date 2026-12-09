@@ -29,7 +29,6 @@ uses
 {$IFDEF OPENSSL_STATIC_LINK_MODEL}
   TaurusTLSConsts,
 {$ENDIF}
-  TaurusTLSHeaders_core,
   TaurusTLSHeaders_openssl_decoder,
   TaurusTLSHeaders_types;
 
