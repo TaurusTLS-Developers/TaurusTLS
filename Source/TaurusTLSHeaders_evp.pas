@@ -4815,6 +4815,7 @@ const
   EVP_MAC_CTX_free_procname =  'EVP_MAC_CTX_free';
   EVP_MAC_CTX_dup_procname = 'EVP_MAC_CTX_dup';
   EVP_MAC_CTX_get0_mac_procname = 'EVP_MAC_CTX_get0_mac';
+  EVP_Q_MAC_procname = 'EVP_Q_mac';
   EVP_MAC_CTX_get_params_procname = 'EVP_MAC_CTX_get_params';
   EVP_MAC_CTX_set_params_procname = 'EVP_MAC_CTX_set_params';
 
@@ -8620,6 +8621,16 @@ end;
   function ERR_EVP_MAC_CTX_get0_mac(ctx : PEVP_MAC_CTX) : PEVP_MAC; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_CTX_get0_mac_procname);
+end;
+
+function ERR_EVP_Q_mac(libctx : POSSL_LIB_CTX;
+    const name, propq, subalg : PIdAnsiChar; const params : POSSL_PARAM;
+    const key : Pointer; keylen : TIdC_SIZET;
+    const data : PIdAnsiChar; datalen : TIdC_SIZET;
+    _out : PIdAnsiChar; outsize : TIdC_SIZET;
+    var outlen : TIdC_SIZET) : PIdAnsiChar; cdecl;
+begin
+  ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_Q_mac_procname);
 end;
 
   function ERR_EVP_MAC_CTX_get_params(ctx : PEVP_MAC_CTX; params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl;
@@ -26484,6 +26495,38 @@ begin
     {$ifend}
   end;
 
+  EVP_Q_mac := LoadLibFunction(ADllHandle, EVP_Q_mac_procname);
+  FuncLoadError := not assigned(EVP_Q_mac);
+  if FuncLoadError then
+  begin
+    {$if not defined(EVP_Q_mac_allownil)}
+    EVP_Q_mac := ERR_EVP_Q_mac;
+    {$ifend}
+    {$if declared(EVP_Q_mac_introduced)}
+    if LibVersion < EVP_Q_mac_introduced then
+    begin
+      {$if declared(FC_EVP_Q_mac)}
+      EVP_Q_mac := FC_EVP_Q_mac;
+      {$ifend}
+      FuncLoadError := false;
+    end;
+    {$ifend}
+    {$if declared(EVP_Q_mac_removed)}
+    if EVP_Q_mac_removed <= LibVersion then
+    begin
+      {$if declared(_EVP_Q_mac)}
+      EVP_Q_mac := _EVP_Q_mac;
+      {$ifend}
+      FuncLoadError := false;
+    end;
+    {$ifend}
+    {$if not defined(EVP_Q_mac_allownil)}
+    if FuncLoadError then
+      AFailed.Add('EVP_Q_mac');
+    {$ifend}
+  end;
+
+
   EVP_MAC_CTX_get_params := LoadLibFunction(ADllHandle, EVP_MAC_CTX_get_params_procname);
   FuncLoadError := not assigned(EVP_MAC_CTX_get_params);
   if FuncLoadError then
@@ -26857,6 +26900,7 @@ begin
   @EVP_MD_up_ref := @ErrUnBound; {introduced 3.0.0}
   @EVP_MD_free := @ErrUnBound; {introduced 3.0.0}
   @EVP_MD_CTX_md := @ErrUnBound;
+  @EVP_Q_mac := @ErrUnBound;
   @EVP_MD_CTX_update_fn := @ErrUnBound; {introduced 1.1.0}
   @EVP_MD_CTX_set_update_fn := @ErrUnBound; {introduced 1.1.0}
   @EVP_MD_CTX_pkey_ctx := @ErrUnBound; {introduced 1.1.0 removed 3.0.0}
@@ -27352,6 +27396,7 @@ begin
   @EVP_MAC_CTX_new := @ErrUnBound;
   @EVP_MAC_CTX_free := @ErrUnBound;
   @EVP_MAC_CTX_dup := @ErrUnBound;
+  @EVP_MAC_CTX_get0_mac := @ErrUnBound;
 
   @EVP_MAC_CTX_get_block_size := @ErrUnBound;
   @EVP_MAC_init := @ErrUnBound;

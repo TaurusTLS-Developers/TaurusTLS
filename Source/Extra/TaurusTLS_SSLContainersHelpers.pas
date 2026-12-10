@@ -20,8 +20,7 @@ interface
 
 uses
   Classes, SysUtils,
-  IdGlobal, IdCTypes,
-  TaurusTLSHeaders_types;
+  IdGlobal, IdCTypes;
 
 type
   ///  <summary>
@@ -665,7 +664,6 @@ begin
   Result:=Create(lPtr, lDataLen, lResultLen);
 end;
 
-{$LEGACYIFEND ON}
 {$IF NOT DEFINED(CP_UTF8)}
 const
   CP_UTF8 = 65001;
@@ -697,25 +695,26 @@ end;
 {$ELSE}
 var
   lTmp: RawByteString;
-  lLen, lAdjLen: SizeUInt;
+  lULen, lAdjLen: SizeInt;
 
 begin
-//  if ALen <= 0 then
-//    Exit;
-  lLen:=ALen*SizeOf(WideChar);
 {$WARN 5091 off}
   WideStringManager.Unicode2AnsiMoveProc(AStr, lTmp, CP_UTF8, ALen);
 {$WARN 5091 on}
   try
-    lAdjLen:=lLen;
+    lULen:=Length(lTmp);
+    if (ALen > 0) and (lULen = 0) then
+      raise EEncodingError.Create(RSMSG_UTF8NoMapping);
+    lAdjLen:=lULen;
     if AWithTrailingNull then
-       Inc(lAdjLen, SizeOf(WideChar));
+      Inc(lAdjLen);
 {$WARN 5093 off}
     SetLength(Result, lAdjLen);
 {$WARN 5093 on}
-    Move(PChar(lTmp)^, Result[0], lLen);
+    if lULen > 0 then
+      Move(PAnsiChar(lTmp)^, Result[0], lULen);
   finally
-    TWiper.Wipe(AStr, lLen);
+    TWiper.Wipe(lTmp);
   end;
 end;
 {$ENDIF}
