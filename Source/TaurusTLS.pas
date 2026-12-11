@@ -489,6 +489,10 @@ const
   /// The default value for TSLLOptions.VerifyHostname property.
   /// </summary>
   DEF_VERIFY_HOSTNAME = True;
+  /// <summary>
+  /// The default value for the TTaurusTLSOptions.AcceptVerifyErrors property.
+  /// </summary>
+  DEF_ACCEPT_VERIFY_ERRORS = False;
   //20260605 xjikka
   /// <summary>
   /// The default value for the TTaurusTLSOptions.UseBidirectionalShutdown and
@@ -846,6 +850,7 @@ type
     FSecurityLevel: TTaurusTLSSecurityLevel;
     fMethod: TTaurusTLSSSLVersion;
     fVerifyHostname: Boolean;
+    fAcceptVerifyErrors: Boolean;
     fUseBidirectionalShutdown: Boolean;  //20260605 xjikka
     fVerifyDirs: String;
     fCipherList: String;
@@ -979,6 +984,25 @@ type
     /// </summary>
     property VerifyHostname: Boolean read fVerifyHostname write fVerifyHostname
       default DEF_VERIFY_HOSTNAME;
+    /// <summary>
+    /// Determines whether a client accepts a server certificate that fails the
+    /// verification made after the TLS handshake when <see
+    /// cref="TaurusTLS|TTaurusTLSOptions.VerifyHostname">VerifyHostname</see>
+    /// is True, for example because the certificate has expired, is
+    /// self-signed, has an unknown issuer or was issued for another host.
+    /// When False (the default), such a certificate is rejected unless an
+    /// OnVerifyError handler sets VOk to True. When True, it is accepted unless
+    /// an OnVerifyError handler sets VOk to False.
+    /// </summary>
+    /// <remarks>
+    /// The value is the initial VOk passed to <see
+    /// cref="TaurusTLS|TTaurusTLSIOHandlerSocket.OnVerifyError" />. Set it to
+    /// True only to restore the earlier behaviour, in which such a certificate
+    /// was accepted when OnVerifyError was not assigned. This property has no
+    /// effect when VerifyHostname is False.
+    /// </remarks>
+    property AcceptVerifyErrors: Boolean read fAcceptVerifyErrors
+      write fAcceptVerifyErrors default DEF_ACCEPT_VERIFY_ERRORS;
     //20260605 xjikka
     /// <summary>
     /// When True, the TLS connection is shut down bidirectionally - a
@@ -1991,7 +2015,9 @@ type
     /// </param>
     /// <param name="VOk">
     /// Set to True if you wish the certificate to pass validation or False if
-    /// you want it to fail validation.
+    /// you want it to fail validation. Its initial value is <see
+    /// cref="TaurusTLS|TTaurusTLSOptions.AcceptVerifyErrors">
+    /// SSLOptions.AcceptVerifyErrors</see>, which is False by default.
     /// </param>
     property OnVerifyError: TOnVerifyErrorEvent read fOnVerifyError
       write fOnVerifyError;
@@ -3382,6 +3408,7 @@ begin
   FSecurityLevel := DEF_SECURITY_LEVEL;
   fVerifyDepth := DEFAULT_VERIFY_DEPTH;
   fVerifyHostname := DEF_VERIFY_HOSTNAME;
+  fAcceptVerifyErrors := DEF_ACCEPT_VERIFY_ERRORS;
   fUseBidirectionalShutdown := DEF_USE_BIDIRECTIONAL_SHUTDOWN;
   fCipherServerPreference := DEF_CIPHER_SERVER_PREFERENCE;
 end;
@@ -3411,6 +3438,7 @@ begin
     LDest.VerifyMode := VerifyMode;
     LDest.VerifyDepth := VerifyDepth;
     LDest.VerifyHostname := VerifyHostname;
+    LDest.AcceptVerifyErrors := AcceptVerifyErrors;
     LDest.UseBidirectionalShutdown := UseBidirectionalShutdown;
     LDest.fUseSystemRootCACertificateStore := fUseSystemRootCACertificateStore;
     LDest.VerifyDirs := VerifyDirs;
@@ -5002,7 +5030,7 @@ end;
 function TTaurusTLSIOHandlerSocket.VerifyError(ACertificate: TTaurusTLSX509;
   const AError: TIdC_LONG): Boolean;
 begin
-  Result := True;
+  Result := SSLOptions.AcceptVerifyErrors;
   if Assigned(fOnVerifyError) then
   begin
     fOnVerifyError(Self, ACertificate, AError,

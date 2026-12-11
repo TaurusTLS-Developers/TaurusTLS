@@ -23,6 +23,7 @@ type
     FExpired, FVerifyError, FAlert: Integer;
     FReject: Boolean;
     FStartTLS, FRejectNegotiated: Boolean;
+    FRejectAfterHandshake: Boolean;
     FPeerAction: Integer;
     FClientVer, FServerVer: Integer;
     procedure Negotiated(ASender: TTaurusTLSIOHandlerSocket);
@@ -146,6 +147,50 @@ type
     procedure ServerFailure;
   end;
 
+  [TestFixture('',
+    'Checks the certificate verification made after the handshake when VerifyHostname is True and VerifyMode is empty, '
+    + 'with expired, self-signed, wrong-host and valid server certificates. '
+    + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
+  [Category('Integration,IOHandlers,Integration.Certificate')]
+  // To disable false-positive intermittent memory leak reports
+  // RCA displays that the DUnitX may incorreclty calculate
+  // memory allocation and release in bytes
+  [IgnoreMemoryLeaks]
+  TIOVerifyError = class(TIOFixture)
+  strict private
+    FHandlerAccepts: Boolean;
+    FReportedError: Integer;
+    procedure StartVerify(ACertificate: Integer);
+    procedure CheckRejected(ACertificate: Integer);
+    procedure CheckReportedError(ACertificate: Integer);
+    procedure VerifyError(ASender: TObject; ACertificate: TTaurusTLSX509;
+      const AError: TIdC_LONG; const AMsg, ADescr: string; var VOk: Boolean);
+  public
+    /// <summary>Default options reject a certificate that fails verification.</summary>
+    [TestCase('Expired', '1')]
+    [TestCase('SelfSigned', '2')]
+    [TestCase('WrongHost', '3')]
+    procedure Rejected(ACertificate: Integer);
+    /// <summary>AcceptVerifyErrors accepts the certificate without a handler.</summary>
+    [TestCase('Expired', '1')]
+    [TestCase('SelfSigned', '2')]
+    [TestCase('WrongHost', '3')]
+    procedure AcceptVerifyErrors(ACertificate: Integer);
+    /// <summary>A handler that sets VOk to True accepts the certificate.</summary>
+    [TestCase('Expired', '1')]
+    [TestCase('SelfSigned', '2')]
+    [TestCase('WrongHost', '3')]
+    procedure HandlerAccepts(ACertificate: Integer);
+    /// <summary>A handler that leaves VOk unchanged rejects the certificate.</summary>
+    [TestCase('Expired', '1')]
+    [TestCase('SelfSigned', '2')]
+    [TestCase('WrongHost', '3')]
+    procedure HandlerKeepsDefault(ACertificate: Integer);
+    /// <summary>A trusted certificate for the connected address is accepted without calling OnVerifyError.</summary>
+    [Test]
+    procedure ValidChain;
+  end;
+
 const
   cLocalhostTldCrt =
     '-----BEGIN CERTIFICATE-----'+sLineBreak+
@@ -176,10 +221,96 @@ uses
   TaurusTLS_ResourceStrings,
   TaurusTLSExceptionHandlers, TaurusTLSHeaders_ssl,
   TaurusTLSHeaders_x509_vfy, TaurusTLSHeaders_tls1,
-  TaurusTLSHeaders_err, TaurusTLSHeaders_sslerr;
+  TaurusTLSHeaders_err, TaurusTLSHeaders_sslerr, TaurusTLSHeaders_x509,
+  TaurusTLS_Utils;
 
 const
   cWait = 5000;
+
+  // Test CA and server certificates for TIOVerifyError, all with one EC key.
+  // The CA and the valid, self-signed and wrong-host certificates are valid
+  // 2025-01-01 through 2046-01-01; the expired one 2020-01-01 through 2021-01-01.
+  // All except the wrong-host certificate name IP address 127.0.0.1.
+  cVerifyCACrt =
+    '-----BEGIN CERTIFICATE-----'+sLineBreak+
+    'MIIBaTCCAQ+gAwIBAgIBATAKBggqhkjOPQQDAjAcMRowGAYDVQQDDBFUYXVydXNU'+sLineBreak+
+    'TFMgVGVzdCBDQTAeFw0yNTAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMBwxGjAY'+sLineBreak+
+    'BgNVBAMMEVRhdXJ1c1RMUyBUZXN0IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcD'+sLineBreak+
+    'QgAE+D/E1TKAyxgOAZ6gszJsAsJstHz0NAKGQXxYKN4D+fHPX3R/PmriSNR6gSwv'+sLineBreak+
+    'Uo3xjealEkR+2KrV0FJroJGSwKNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8B'+sLineBreak+
+    'Af8EBAMCAQYwHQYDVR0OBBYEFDZXyDURtSqBrA0xD9GU6EMXCj//MAoGCCqGSM49'+sLineBreak+
+    'BAMCA0gAMEUCIQD0AC0AuZNIIkJUlhv4XgHQxBQYcmFfDKgexzRHCLyqfAIgF9eJ'+sLineBreak+
+    '9KFV72ztU063ZJ3DAZNXzE4yNfYJ+CTo9r32QnQ='+sLineBreak+
+    '-----END CERTIFICATE-----';
+
+  cVerifyValidCrt =
+    '-----BEGIN CERTIFICATE-----'+sLineBreak+
+    'MIIBpzCCAU2gAwIBAgIBAjAKBggqhkjOPQQDAjAcMRowGAYDVQQDDBFUYXVydXNU'+sLineBreak+
+    'TFMgVGVzdCBDQTAeFw0yNTAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMBQxEjAQ'+sLineBreak+
+    'BgNVBAMMCTEyNy4wLjAuMTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABE9rp1xU'+sLineBreak+
+    'GlmnyL40OnXDRYaYJL085sWi46mWj0cMrvpJ0YfEH/dRSFgqf3CW3mV5q3k6aFtH'+sLineBreak+
+    '/+DU+uLWn9QNoISjgYcwgYQwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4Aw'+sLineBreak+
+    'EwYDVR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYEFIp7gQI5whZfslZBNCkUNx95'+sLineBreak+
+    'IMVoMB8GA1UdIwQYMBaAFDZXyDURtSqBrA0xD9GU6EMXCj//MA8GA1UdEQQIMAaH'+sLineBreak+
+    'BH8AAAEwCgYIKoZIzj0EAwIDSAAwRQIhANVGsh5x0L/qto9+3KEYvq8eqRcwUmko'+sLineBreak+
+    'q8UCGk9m0YBZAiBF7OXRaNQazrrLvDAMBxFlbZmcTHCO/QSbHEEj/1I+Fw=='+sLineBreak+
+    '-----END CERTIFICATE-----';
+
+  cVerifyExpiredCrt =
+    '-----BEGIN CERTIFICATE-----'+sLineBreak+
+    'MIIBqDCCAU2gAwIBAgIBAzAKBggqhkjOPQQDAjAcMRowGAYDVQQDDBFUYXVydXNU'+sLineBreak+
+    'TFMgVGVzdCBDQTAeFw0yMDAxMDEwMDAwMDBaFw0yMTAxMDEwMDAwMDBaMBQxEjAQ'+sLineBreak+
+    'BgNVBAMMCTEyNy4wLjAuMTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABE9rp1xU'+sLineBreak+
+    'GlmnyL40OnXDRYaYJL085sWi46mWj0cMrvpJ0YfEH/dRSFgqf3CW3mV5q3k6aFtH'+sLineBreak+
+    '/+DU+uLWn9QNoISjgYcwgYQwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4Aw'+sLineBreak+
+    'EwYDVR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYEFIp7gQI5whZfslZBNCkUNx95'+sLineBreak+
+    'IMVoMB8GA1UdIwQYMBaAFDZXyDURtSqBrA0xD9GU6EMXCj//MA8GA1UdEQQIMAaH'+sLineBreak+
+    'BH8AAAEwCgYIKoZIzj0EAwIDSQAwRgIhAMh5CQjnct1jyust/9BxFHE6qlWF0iYT'+sLineBreak+
+    'G5TszveWb1U8AiEAx6XDByeMCoxZiJLJgKufVx9JR1VJAVtD4h0+2eqLYYE='+sLineBreak+
+    '-----END CERTIFICATE-----';
+
+  cVerifySelfSignedCrt =
+    '-----BEGIN CERTIFICATE-----'+sLineBreak+
+    'MIIBfTCCASKgAwIBAgIBBTAKBggqhkjOPQQDAjAUMRIwEAYDVQQDDAkxMjcuMC4w'+sLineBreak+
+    'LjEwHhcNMjUwMTAxMDAwMDAwWhcNNDYwMTAxMDAwMDAwWjAUMRIwEAYDVQQDDAkx'+sLineBreak+
+    'MjcuMC4wLjEwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARPa6dcVBpZp8i+NDp1'+sLineBreak+
+    'w0WGmCS9PObFouOplo9HDK76SdGHxB/3UUhYKn9wlt5leat5OmhbR//g1Pri1p/U'+sLineBreak+
+    'DaCEo2UwYzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAK'+sLineBreak+
+    'BggrBgEFBQcDATAdBgNVHQ4EFgQUinuBAjnCFl+yVkE0KRQ3H3kgxWgwDwYDVR0R'+sLineBreak+
+    'BAgwBocEfwAAATAKBggqhkjOPQQDAgNJADBGAiEAwpF/U5WfGVNIVEQFc19nBO0j'+sLineBreak+
+    'YYkLsyYsuH21AnQSdwQCIQCCB6E4Dy5gAx9cPyuxfvt92j4276moOISXDO6jPKJ4'+sLineBreak+
+    'HQ=='+sLineBreak+
+    '-----END CERTIFICATE-----';
+
+  cVerifyWrongHostCrt =
+    '-----BEGIN CERTIFICATE-----'+sLineBreak+
+    'MIIBvjCCAWSgAwIBAgIBBDAKBggqhkjOPQQDAjAcMRowGAYDVQQDDBFUYXVydXNU'+sLineBreak+
+    'TFMgVGVzdCBDQTAeFw0yNTAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMB0xGzAZ'+sLineBreak+
+    'BgNVBAMMEndyb25nLWhvc3QuZXhhbXBsZTBZMBMGByqGSM49AgEGCCqGSM49AwEH'+sLineBreak+
+    'A0IABE9rp1xUGlmnyL40OnXDRYaYJL085sWi46mWj0cMrvpJ0YfEH/dRSFgqf3CW'+sLineBreak+
+    '3mV5q3k6aFtH/+DU+uLWn9QNoISjgZUwgZIwDAYDVR0TAQH/BAIwADAOBgNVHQ8B'+sLineBreak+
+    'Af8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYEFIp7gQI5whZf'+sLineBreak+
+    'slZBNCkUNx95IMVoMB8GA1UdIwQYMBaAFDZXyDURtSqBrA0xD9GU6EMXCj//MB0G'+sLineBreak+
+    'A1UdEQQWMBSCEndyb25nLWhvc3QuZXhhbXBsZTAKBggqhkjOPQQDAgNIADBFAiEA'+sLineBreak+
+    'p4ibfaiaIKHyB3synSU94srt7cGmWwHAdu9lG1yRBLICIFLvJ35oqQ7XTu/SkTQ3'+sLineBreak+
+    'iyU1Jb+bgpYlb/auKuBLdizI'+sLineBreak+
+    '-----END CERTIFICATE-----';
+
+  cVerifyServerKey =
+    '-----BEGIN PRIVATE KEY-----'+sLineBreak+
+    'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg4cWXpG3VfMf7qNpu'+sLineBreak+
+    '9JDubQCpXrHzR8eIuCtHcB61gcahRANCAARPa6dcVBpZp8i+NDp1w0WGmCS9PObF'+sLineBreak+
+    'ouOplo9HDK76SdGHxB/3UUhYKn9wlt5leat5OmhbR//g1Pri1p/UDaCE'+sLineBreak+
+    '-----END PRIVATE KEY-----';
+
+  // Indexed by the ACertificate parameter of the TIOVerifyError tests.
+  cVerifyCertificates: array[0..3] of string = (cVerifyValidCrt,
+    cVerifyExpiredCrt, cVerifySelfSignedCrt, cVerifyWrongHostCrt);
+  cVerifyErrors: array[0..3] of Integer = (X509_V_OK,
+    X509_V_ERR_CERT_HAS_EXPIRED, X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT,
+    X509_V_ERR_IP_ADDRESS_MISMATCH);
+  // FReportedError before OnVerifyError is called.
+  cVerifyNotReported = -1;
 
 function IsSSLReason(ACode: TIdC_ULONG; AReason: Integer): Boolean;
 begin
@@ -197,6 +328,11 @@ begin
     raise EArgumentException.Create('Expected TLS version 12 or 13');
 end;
 
+function VerifyErrorText(AError: Integer): string;
+begin
+  Result := AnsiStringToString(X509_verify_cert_error_string(AError));
+end;
+
 procedure TIOFixture.Setup;
 begin
   CheckLoaded;
@@ -206,6 +342,7 @@ begin
   FReject := False;
   FStartTLS := False;
   FRejectNegotiated := False;
+  FRejectAfterHandshake := False;
   FPeerAction := 0;
   FError := '';
   try
@@ -452,7 +589,8 @@ procedure TIOFixture.Failed(AContext: TIdContext; AException: Exception);
 begin
   if AException is EIdConnClosedGracefully then
     Exit;
-  if FRejectNegotiated and (AException is EIdSocketError) then
+  if (FRejectNegotiated or FRejectAfterHandshake) and
+    (AException is EIdSocketError) then
     with EIdSocketError(AException) do
       if (LastError = Id_WSAECONNABORTED) or (LastError = Id_WSAECONNRESET) or
         (LastError = Id_WSAESHUTDOWN) then
@@ -816,10 +954,104 @@ begin
   Exchange('Overlapping protocol ranges');
 end;
 
+procedure TIOVerifyError.StartVerify(ACertificate: Integer);
+var
+  LCAFile: string;
+begin
+  FHandlerAccepts := False;
+  FReportedError := cVerifyNotReported;
+  TFile.WriteAllText(FCert, cVerifyCertificates[ACertificate] + sLineBreak,
+    TEncoding.ASCII);
+  TFile.WriteAllText(FKey, cVerifyServerKey + sLineBreak, TEncoding.ASCII);
+  LCAFile := TPath.Combine(FDir, 'ca.pem');
+  TFile.WriteAllText(LCAFile, cVerifyCACrt + sLineBreak, TEncoding.ASCII);
+  Start(12, 12);
+  // Restore the library defaults that Start changes for the other fixtures.
+  FClientIO.SSLOptions.VerifyMode := [];
+  FClientIO.SSLOptions.VerifyHostname := DEF_VERIFY_HOSTNAME;
+  FClientIO.SSLOptions.AcceptVerifyErrors := DEF_ACCEPT_VERIFY_ERRORS;
+  FClientIO.OnVerifyCallback := nil;
+  FClientIO.ClientCert.RootKey := LCAFile;
+end;
+
+procedure TIOVerifyError.CheckRejected(ACertificate: Integer);
+begin
+  // The client closes a completed handshake, so the server may see a reset.
+  FRejectAfterHandshake := True;
+  Assert.WillRaiseWithMessage(
+    procedure
+    begin
+      FClient.Connect;
+    end, ETaurusTLSCertValidationError,
+    VerifyErrorText(cVerifyErrors[ACertificate]),
+    'The certificate must be rejected for the expected verification error');
+  StopGuard;
+  CheckWorker;
+  Assert.IsFalse(FClient.Connected, 'A rejected certificate must close the connection');
+end;
+
+procedure TIOVerifyError.CheckReportedError(ACertificate: Integer);
+begin
+  Assert.AreEqual(cVerifyErrors[ACertificate], FReportedError,
+    'OnVerifyError must receive the verification error');
+end;
+
+procedure TIOVerifyError.VerifyError(ASender: TObject;
+  ACertificate: TTaurusTLSX509; const AError: TIdC_LONG;
+  const AMsg, ADescr: string; var VOk: Boolean);
+begin
+  FReportedError := AError;
+  if FHandlerAccepts then
+    VOk := True;
+end;
+
+procedure TIOVerifyError.Rejected(ACertificate: Integer);
+begin
+  StartVerify(ACertificate);
+  CheckRejected(ACertificate);
+end;
+
+procedure TIOVerifyError.AcceptVerifyErrors(ACertificate: Integer);
+begin
+  StartVerify(ACertificate);
+  FClientIO.SSLOptions.AcceptVerifyErrors := True;
+  Connect;
+  Exchange('Accepted by AcceptVerifyErrors');
+end;
+
+procedure TIOVerifyError.HandlerAccepts(ACertificate: Integer);
+begin
+  StartVerify(ACertificate);
+  FHandlerAccepts := True;
+  FClientIO.OnVerifyError := VerifyError;
+  Connect;
+  CheckReportedError(ACertificate);
+  Exchange('Accepted by OnVerifyError');
+end;
+
+procedure TIOVerifyError.HandlerKeepsDefault(ACertificate: Integer);
+begin
+  StartVerify(ACertificate);
+  FClientIO.OnVerifyError := VerifyError;
+  CheckRejected(ACertificate);
+  CheckReportedError(ACertificate);
+end;
+
+procedure TIOVerifyError.ValidChain;
+begin
+  StartVerify(0);
+  FClientIO.OnVerifyError := VerifyError;
+  Connect;
+  Exchange('Trusted certificate chain');
+  Assert.AreEqual(cVerifyNotReported, FReportedError,
+    'OnVerifyError must not be called for a valid certificate');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TIOStartTLS);
   TDUnitX.RegisterTestFixture(TIOHandshake);
   TDUnitX.RegisterTestFixture(TIOTransfer);
   TDUnitX.RegisterTestFixture(TIORejection);
+  TDUnitX.RegisterTestFixture(TIOVerifyError);
 
 end.
