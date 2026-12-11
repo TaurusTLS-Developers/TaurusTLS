@@ -1,7 +1,8 @@
 /// <exclude />
+{$I TaurusTLSCompilerDefines.inc}
+
 unit TaurusTLSHeaders_safestack;
 
-{$I TaurusTLSCompilerDefines.inc}
 {$I TaurusTLSLinkDefines.inc}
 
 {******************************************************************************}
