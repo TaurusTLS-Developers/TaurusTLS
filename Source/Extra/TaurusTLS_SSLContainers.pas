@@ -9,9 +9,6 @@
 {******************************************************************************}
 
 {$I TaurusTLSCompilerDefines.inc}
-{$IFDEF FPC}
-  {$MODE DELPHI}
-{$ENDIF}
 ///   <summary>
 ///   Implements "container" classes to operate with OpenSSL public and private entities.
 ///   </summary>

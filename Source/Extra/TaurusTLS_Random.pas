@@ -8,9 +8,6 @@
 {* Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  *}
 {******************************************************************************}
 {$I TaurusTLSCompilerDefines.inc}
-{$IFDEF FPC}
-{$MODE DELPHI}
-{$ENDIF}
 /// <summary>
 ///   Class wrapperers on OpenSSL Random Generator functions.
 /// </summary>
