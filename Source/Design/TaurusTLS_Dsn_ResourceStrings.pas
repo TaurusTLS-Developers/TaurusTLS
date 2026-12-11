@@ -1,4 +1,6 @@
-﻿unit TaurusTLS_Dsn_ResourceStrings;
+﻿{$I TaurusTLSCompilerDefines.inc}
+
+unit TaurusTLS_Dsn_ResourceStrings;
 {******************************************************************************}
 {*  TaurusTLS                                                                 *}
 {*           https://github.com/JPeterMugaas/TaurusTLS                        *}

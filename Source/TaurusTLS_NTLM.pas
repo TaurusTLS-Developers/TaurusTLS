@@ -8,6 +8,8 @@
 { * Portions of this software are Copyright (c) 1993 – 2018,                   * }
 { * Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  * }
 { ****************************************************************************** }
+{$I TaurusTLSCompilerDefines.inc}
+
 /// <summary>Preserves the former unit name for the Indy LM/NTLMv1 adapter.</summary>
 /// <remarks>
 /// Deprecated; use TaurusTLSIdNTLM in new code. Including this compatibility
