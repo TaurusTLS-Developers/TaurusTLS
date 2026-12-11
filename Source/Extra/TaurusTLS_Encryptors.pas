@@ -7,10 +7,10 @@
 {* Portions of this software are Copyright (c) 1993 – 2018,                   *}
 {* Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  *}
 {******************************************************************************}
+{$I TaurusTLSCompilerDefines.inc}
 {$IFDEF FPC}
 {$MODE DELPHI}
 {$ENDIF}
-{$I TaurusTLSCompilerDefines.inc}
 ///  <summary>
 ///  Declares classes to Encrypt/Decrypt sensitive configuration values
 ///  like private keys in memory.
