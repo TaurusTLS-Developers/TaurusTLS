@@ -4,8 +4,8 @@
 { *                                                                            * }
 { *  Copyright (c) 2024 TaurusTLS Developers, All Rights Reserved              * }
 { *                                                                            * }
-{ * Portions of this software are Copyright (c) 1993 – 2018,                   * }
-{ * Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  * }
+{ * Portions of this software are Copyright (c) 1993 ï¿½ 2018,                   * }
+{ * Chad Z. Hower (Kudzu) and the Indy Pit Crew ï¿½ http://www.IndyProject.org/  * }
 { ****************************************************************************** }
 {$I TaurusTLSCompilerDefines.inc}
 
@@ -19,7 +19,6 @@
 /// </remarks>
 unit TaurusTLS_ProviderFIPS;
 
-{$I TaurusTLSCompilerDefines.inc}
 {$I TaurusTLSLinkDefines.inc}
 
 interface
