@@ -122,6 +122,8 @@ templates:
       - src: ./Source/Design/*.dfm
       - src: ./Source/Design/*.lfm
       - src: ./Source/Design/*.dcr
+      - src: ./Source/Design/*.dres
+      - src: ./Source/Design/*.lrs
       - src: ./Packages/$packageSource$/*.dpk
       - src: ./Packages/$packageSource$/*.dproj
       - src: ./Help/chm/TaurusForIndy290All.chm
