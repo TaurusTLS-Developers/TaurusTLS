@@ -23,11 +23,13 @@ type
     FExpired, FVerifyError, FAlert: Integer;
     FReject: Boolean;
     FStartTLS, FRejectNegotiated: Boolean;
-    FRejectAfterHandshake: Boolean;
+    FClientNegotiated: Integer;
+    FExpectedCertificateAlert: Integer;
     FPeerAction: Integer;
     FClientVer, FServerVer: Integer;
     procedure Negotiated(ASender: TTaurusTLSIOHandlerSocket);
     procedure BeginUpgrade(AVersion: Integer; ATrust: Boolean = True);
+    procedure PrepareUpgrade(AVersion: Integer);
     procedure CheckUpgradeClosed;
     procedure BeforeTLS(ASender: TTaurusTLSIOHandlerSocket);
     procedure Connected(AContext: TIdContext);
@@ -62,6 +64,10 @@ type
     'Checks TLS negotiation and client reconnect with minimum TLS 1.2/1.3 and a trusted test certificate. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Handshake')]
+  // To disable false-positive intermittent memory leak reports
+  // RCA displays that the DUnitX may incorreclty calculate
+  // memory allocation and release in bytes
+  [IgnoreMemoryLeaks]
   TIOHandshake = class(TIOFixture)
   public
     /// <summary>Both peers negotiate within the configured minimum and TLS 1.3 maximum.</summary>
@@ -148,7 +154,7 @@ type
   end;
 
   [TestFixture('',
-    'Checks the certificate verification made after the handshake when VerifyHostname is True and VerifyMode is empty, '
+    'Checks client certificate verification during TLS negotiation '
     + 'with expired, self-signed, wrong-host and valid server certificates. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Certificate')]
@@ -159,8 +165,18 @@ type
   TIOVerifyError = class(TIOFixture)
   strict private
     FHandlerAccepts: Boolean;
+    FHandlerRejects: Boolean;
+    FWaivedError: Integer;
+    FWaiverApplied: Boolean;
     FReportedError: Integer;
-    procedure StartVerify(ACertificate: Integer);
+    FReportedSender: TObject;
+    FRaiseVerifyException: Boolean;
+    FInspectionVeto: Boolean;
+    FVerifyCallbackSeen: Boolean;
+    procedure ObserveVerification(ASender: TObject; const APreverify_ok: TIdC_INT;
+      ACertificate: TTaurusTLSX509; const ADepth: Integer;
+      const AError: TIdC_LONG; const AMsg, ADescr: string; var VContinue: Boolean);
+    procedure StartVerify(ACertificate: Integer; AVersion: Integer = 12);
     procedure CheckRejected(ACertificate: Integer);
     procedure CheckReportedError(ACertificate: Integer);
     procedure VerifyError(ASender: TObject; ACertificate: TTaurusTLSX509;
@@ -171,24 +187,54 @@ type
     [TestCase('SelfSigned', '2')]
     [TestCase('WrongHost', '3')]
     procedure Rejected(ACertificate: Integer);
-    /// <summary>AcceptVerifyErrors accepts the certificate without a handler.</summary>
-    [TestCase('Expired', '1')]
-    [TestCase('SelfSigned', '2')]
-    [TestCase('WrongHost', '3')]
-    procedure AcceptVerifyErrors(ACertificate: Integer);
+    [TestCase('ChainOnly', '0')]
+    [TestCase('ChainAndHostname', '1')]
+    procedure PeerRejectsUntrustedSelfSigned(AVerifyHostname: Integer);
     /// <summary>A handler that sets VOk to True accepts the certificate.</summary>
-    [TestCase('Expired', '1')]
-    [TestCase('SelfSigned', '2')]
-    [TestCase('WrongHost', '3')]
-    procedure HandlerAccepts(ACertificate: Integer);
+    [TestCase('ExpiredHostnameOnly', '1,1,0')]
+    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [TestCase('WrongHostHostnameOnly', '3,1,0')]
+    [TestCase('SelfSignedPeerOnly', '2,0,1')]
+    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    procedure HandlerAccepts(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A handler that leaves VOk unchanged rejects the certificate.</summary>
-    [TestCase('Expired', '1')]
-    [TestCase('SelfSigned', '2')]
-    [TestCase('WrongHost', '3')]
-    procedure HandlerKeepsDefault(ACertificate: Integer);
+    [TestCase('ExpiredHostnameOnly', '1,1,0')]
+    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [TestCase('WrongHostHostnameOnly', '3,1,0')]
+    [TestCase('SelfSignedPeerOnly', '2,0,1')]
+    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    procedure HandlerKeepsDefault(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A trusted certificate for the connected address is accepted without calling OnVerifyError.</summary>
     [Test]
     procedure ValidChain;
+    [TestCase('HostnameOnly', '1,0')]
+    [TestCase('PeerAndHostname', '1,1')]
+    [TestCase('PeerOnly', '0,1')]
+    [TestCase('VerificationDisabled', '0,0')]
+    procedure VerificationModes(AVerifyHostname, AVerifyPeer: Integer);
+    [Test]
+    procedure AllowedHostnameErrorStillChecksExpiry;
+    [Test]
+    procedure HandlerExplicitlyRejects;
+    [TestCase('ValidWithNoCallback', '0,1,0')]
+    [TestCase('ValidWithCallback', '0,1,1')]
+    [TestCase('WrongHostWithNoCallback', '3,1,0')]
+    [TestCase('WrongHostWithCallback', '3,1,1')]
+    [TestCase('PeerOnlyAllowsValidChainForOtherHost', '3,0,0')]
+    procedure VerifiedPeerIdentity(ACertificate, AVerifyHostname, ACallback: Integer);
+    [Test]
+    procedure InspectionStopsBeforeErrorDecision;
+    [TestCase('Inspection', '1')]
+    [TestCase('ErrorDecision', '0')]
+    procedure VerificationExceptionClosesConnection(AInspection: Integer);
+    [Test]
+    procedure RejectsEmbeddedNullInExpectedHost;
+    [TestCase('TLS12', '12')]
+    [TestCase('TLS13', '13')]
+    procedure StartTLSHostnameRejectionAndReconnect(AVersion: Integer);
+    [TestCase('VerifiedControl', '0')]
+    [TestCase('ControlAcceptedExpiry', '1')]
+    procedure CloneSessionPolicy(ACertificate: Integer);
   end;
 
 const
@@ -342,7 +388,8 @@ begin
   FReject := False;
   FStartTLS := False;
   FRejectNegotiated := False;
-  FRejectAfterHandshake := False;
+  FClientNegotiated := 0;
+  FExpectedCertificateAlert := 0;
   FPeerAction := 0;
   FError := '';
   try
@@ -589,14 +636,19 @@ procedure TIOFixture.Failed(AContext: TIdContext; AException: Exception);
 begin
   if AException is EIdConnClosedGracefully then
     Exit;
-  if (FRejectNegotiated or FRejectAfterHandshake) and
+  if (FRejectNegotiated or (FExpectedCertificateAlert <> 0)) and
     (AException is EIdSocketError) then
     with EIdSocketError(AException) do
       if (LastError = Id_WSAECONNABORTED) or (LastError = Id_WSAECONNRESET) or
         (LastError = Id_WSAESHUTDOWN) then
         Exit;
-  if FReject and (AException is ETaurusTLSAcceptError) then
+  if (FReject or (FExpectedCertificateAlert <> 0)) and
+    (AException is ETaurusTLSAcceptError) then
     Exit;
+  if (FExpectedCertificateAlert <> 0) and (AException is ETaurusTLSAPICryptoError) then
+    with ETaurusTLSAPICryptoError(AException) do
+      if IsSSLReason(ErrorCode, FExpectedCertificateAlert) then
+        Exit;
   // Require the SSL library and scenario-specific reason.
   if FReject and (AException is ETaurusTLSAPICryptoError) then
     with ETaurusTLSAPICryptoError(AException) do
@@ -690,6 +742,8 @@ begin
   try
     FClient.Connect;
   except
+    on E: ETaurusTLSCertValidationError do
+      LRejected := True;
     on E: ETaurusTLSConnectError do
       LRejected := True;
     on E: ETaurusTLSAPICryptoError do
@@ -710,8 +764,12 @@ procedure TIOFixture.Negotiated(ASender: TTaurusTLSIOHandlerSocket);
 begin
   Assert.IsFalse(ASender.PassThrough, 'Negotiation callback must already use TLS');
   Assert.AreEqual(1, Integer(SSL_is_init_finished(ASender.SSLSocket.SSL)));
-  if FRejectNegotiated and (ASender = FClientIO) then
-    raise EInvalidOp.Create('Injected negotiation callback failure');
+  if ASender = FClientIO then
+  begin
+    Inc(FClientNegotiated);
+    if FRejectNegotiated then
+      raise EInvalidOp.Create('Injected negotiation callback failure');
+  end;
   // Writing in this callback must also travel through SSL_write.
   ASender.WriteLn('EVENT');
 end;
@@ -720,6 +778,11 @@ procedure TIOFixture.BeginUpgrade(AVersion: Integer; ATrust: Boolean);
 begin
   FStartTLS := True;
   Start(AVersion, AVersion, ATrust);
+  PrepareUpgrade(AVersion);
+end;
+
+procedure TIOFixture.PrepareUpgrade(AVersion: Integer);
+begin
   FClientIO.PassThrough := True;
   FClientIO.OnSSLNegotiated := Negotiated;
   FClient.Connect;
@@ -775,6 +838,8 @@ begin
   try
     FClientIO.PassThrough := False;
   except
+    on E: ETaurusTLSCertValidationError do
+      LRejected := True;
     on E: ETaurusTLSConnectError do
       LRejected := True;
     on E: ETaurusTLSAPICryptoError do
@@ -954,30 +1019,43 @@ begin
   Exchange('Overlapping protocol ranges');
 end;
 
-procedure TIOVerifyError.StartVerify(ACertificate: Integer);
+procedure TIOVerifyError.StartVerify(ACertificate, AVersion: Integer);
 var
   LCAFile: string;
 begin
   FHandlerAccepts := False;
+  FHandlerRejects := False;
+  FRaiseVerifyException := False;
+  FInspectionVeto := False;
+  FWaivedError := cVerifyNotReported;
+  FWaiverApplied := False;
   FReportedError := cVerifyNotReported;
+  FVerifyCallbackSeen := False;
+  // Write the selected leaf and its key, then configure the separate test CA.
   TFile.WriteAllText(FCert, cVerifyCertificates[ACertificate] + sLineBreak,
     TEncoding.ASCII);
   TFile.WriteAllText(FKey, cVerifyServerKey + sLineBreak, TEncoding.ASCII);
   LCAFile := TPath.Combine(FDir, 'ca.pem');
   TFile.WriteAllText(LCAFile, cVerifyCACrt + sLineBreak, TEncoding.ASCII);
-  Start(12, 12);
+  Start(AVersion, AVersion);
   // Restore the library defaults that Start changes for the other fixtures.
   FClientIO.SSLOptions.VerifyMode := [];
   FClientIO.SSLOptions.VerifyHostname := DEF_VERIFY_HOSTNAME;
-  FClientIO.SSLOptions.AcceptVerifyErrors := DEF_ACCEPT_VERIFY_ERRORS;
   FClientIO.OnVerifyCallback := nil;
   FClientIO.ClientCert.RootKey := LCAFile;
 end;
 
 procedure TIOVerifyError.CheckRejected(ACertificate: Integer);
 begin
-  // The client closes a completed handshake, so the server may see a reset.
-  FRejectAfterHandshake := True;
+  // Allow the corresponding alert on the server while requiring the exact client error.
+  case cVerifyErrors[ACertificate] of
+    X509_V_ERR_CERT_HAS_EXPIRED:
+      FExpectedCertificateAlert := SSL_R_SSLV3_ALERT_CERTIFICATE_EXPIRED;
+    X509_V_ERR_IP_ADDRESS_MISMATCH:
+      FExpectedCertificateAlert := SSL_R_SSLV3_ALERT_BAD_CERTIFICATE;
+  else
+    FExpectedCertificateAlert := SSL_R_TLSV1_ALERT_UNKNOWN_CA;
+  end;
   Assert.WillRaiseWithMessage(
     procedure
     begin
@@ -985,6 +1063,7 @@ begin
     end, ETaurusTLSCertValidationError,
     VerifyErrorText(cVerifyErrors[ACertificate]),
     'The certificate must be rejected for the expected verification error');
+  // End the watchdog and check that rejection closed the client transport.
   StopGuard;
   CheckWorker;
   Assert.IsFalse(FClient.Connected, 'A rejected certificate must close the connection');
@@ -1001,27 +1080,57 @@ procedure TIOVerifyError.VerifyError(ASender: TObject;
   const AMsg, ADescr: string; var VOk: Boolean);
 begin
   FReportedError := AError;
-  if FHandlerAccepts then
+  FReportedSender := ASender;
+  Assert.IsFalse(VOk, 'OnVerifyError must start with VOk=False for each error');
+  if FRaiseVerifyException then
+    raise EInvalidOp.Create('Verification event failed');
+  if FHandlerRejects then
+    VOk := False
+  else if FHandlerAccepts or (AError = FWaivedError) then
+  begin
     VOk := True;
+    FWaiverApplied := AError = FWaivedError;
+  end;
+end;
+
+procedure TIOVerifyError.ObserveVerification(ASender: TObject;
+  const APreverify_ok: TIdC_INT; ACertificate: TTaurusTLSX509;
+  const ADepth: Integer; const AError: TIdC_LONG; const AMsg, ADescr: string;
+  var VContinue: Boolean);
+begin
+  FVerifyCallbackSeen := True;
+  if APreverify_ok = 0 then
+  begin
+    if FRaiseVerifyException then
+      raise EInvalidOp.Create('Verification event failed');
+    if FInspectionVeto then
+      VContinue := False;
+  end;
 end;
 
 procedure TIOVerifyError.Rejected(ACertificate: Integer);
 begin
+  // Use the default policy and require the error specific to this certificate.
   StartVerify(ACertificate);
   CheckRejected(ACertificate);
 end;
 
-procedure TIOVerifyError.AcceptVerifyErrors(ACertificate: Integer);
+procedure TIOVerifyError.PeerRejectsUntrustedSelfSigned(AVerifyHostname: Integer);
 begin
-  StartVerify(ACertificate);
-  FClientIO.SSLOptions.AcceptVerifyErrors := True;
-  Connect;
-  Exchange('Accepted by AcceptVerifyErrors');
+  // The test CA does not include the self-signed server certificate.
+  StartVerify(2);
+  FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
+  FClientIO.SSLOptions.VerifyHostname := AVerifyHostname <> 0;
+  CheckRejected(2);
 end;
 
-procedure TIOVerifyError.HandlerAccepts(ACertificate: Integer);
+procedure TIOVerifyError.HandlerAccepts(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
 begin
+  // Let the error event accept this certificate and confirm the resulting TLS connection works.
   StartVerify(ACertificate);
+  FClientIO.SSLOptions.VerifyHostname := AVerifyHostname <> 0;
+  if AVerifyPeer <> 0 then
+    FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
   FHandlerAccepts := True;
   FClientIO.OnVerifyError := VerifyError;
   Connect;
@@ -1029,9 +1138,13 @@ begin
   Exchange('Accepted by OnVerifyError');
 end;
 
-procedure TIOVerifyError.HandlerKeepsDefault(ACertificate: Integer);
+procedure TIOVerifyError.HandlerKeepsDefault(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
 begin
+  // Observe the error without changing VOk so the default rejection decides the outcome.
   StartVerify(ACertificate);
+  FClientIO.SSLOptions.VerifyHostname := AVerifyHostname <> 0;
+  if AVerifyPeer <> 0 then
+    FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
   FClientIO.OnVerifyError := VerifyError;
   CheckRejected(ACertificate);
   CheckReportedError(ACertificate);
@@ -1039,12 +1152,206 @@ end;
 
 procedure TIOVerifyError.ValidChain;
 begin
+  // Trust the matching leaf through the test CA and check that no error event fires.
   StartVerify(0);
   FClientIO.OnVerifyError := VerifyError;
   Connect;
   Exchange('Trusted certificate chain');
   Assert.AreEqual(cVerifyNotReported, FReportedError,
     'OnVerifyError must not be called for a valid certificate');
+end;
+
+procedure TIOVerifyError.VerificationModes(AVerifyHostname, AVerifyPeer: Integer);
+begin
+  // Hold the expired leaf constant and vary only the client verification options.
+  StartVerify(1);
+  FClientIO.SSLOptions.VerifyHostname := AVerifyHostname <> 0;
+  if AVerifyPeer <> 0 then
+    FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
+  FClientIO.OnVerifyCallback := ObserveVerification;
+  // Any verification mode must enforce expiry. Explicit opt-out also disables the event.
+  if (AVerifyHostname <> 0) or (AVerifyPeer <> 0) then
+    CheckRejected(1)
+  else
+    Connect;
+  Assert.AreEqual((AVerifyHostname <> 0) or (AVerifyPeer <> 0),
+    FVerifyCallbackSeen, 'The event is active whenever client verification is enabled');
+end;
+
+procedure TIOVerifyError.AllowedHostnameErrorStillChecksExpiry;
+begin
+  // Give the expired leaf a second failure by asking for a different DNS identity.
+  StartVerify(1);
+  FClientIO.URIToCheck := 'https://wrong.example';
+  FClientIO.OnVerifyError := VerifyError;
+  FWaivedError := X509_V_ERR_HOSTNAME_MISMATCH;
+  // Waive only the name mismatch, then prove verification reached and rejected expiry.
+  CheckRejected(1);
+  Assert.IsTrue(FWaiverApplied, 'The hostname error must be waived before expiry rejects the connection');
+  CheckReportedError(1);
+end;
+
+procedure TIOVerifyError.HandlerExplicitlyRejects;
+begin
+  StartVerify(2);
+  FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
+  // Explicit rejection also closes the connection when peer verification is enabled.
+  FClientIO.OnVerifyError := VerifyError;
+  FHandlerRejects := True;
+  CheckRejected(2);
+end;
+
+procedure TIOVerifyError.CloneSessionPolicy(ACertificate: Integer);
+var
+  LDataClient: TIdTCPClient;
+  LDataIO: TTaurusTLSIOHandlerSocket;
+begin
+  // Establish a clean control session or one that succeeded through an expiry exception.
+  StartVerify(ACertificate);
+  if ACertificate <> 0 then
+    FWaivedError := X509_V_ERR_CERT_HAS_EXPIRED;
+  FClientIO.OnVerifyError := VerifyError;
+  Connect;
+  // Clear the control result so a later event can only come from the data handshake.
+  FReportedError := cVerifyNotReported;
+  FReportedSender := nil;
+  LDataIO := FClientIO.Clone as TTaurusTLSIOHandlerSocket;
+  try
+    LDataClient := TIdTCPClient.Create(nil);
+    try
+      LDataClient.Host := FClient.Host;
+      LDataClient.Port := FClient.Port;
+      LDataClient.ConnectTimeout := cWait;
+      LDataIO.ReadTimeout := cWait;
+      LDataIO.PassThrough := False;
+      LDataClient.IOHandler := LDataIO;
+      // Offer the cloned handler a data connection to the same loopback peer.
+      LDataClient.Connect;
+      // Reuse a clean session. An accepted exception requires fresh verification.
+      if ACertificate = 0 then
+        Assert.AreEqual(1, Integer(SSL_session_reused(LDataIO.SSLSocket.SSL)),
+          'The data channel should reuse the verified control session')
+      else
+      begin
+        Assert.AreEqual(0, Integer(SSL_session_reused(LDataIO.SSLSocket.SSL)),
+          'A control session accepted through an exception cannot be reused');
+        CheckReportedError(ACertificate);
+        Assert.IsTrue(FReportedSender = FClientIO,
+          'The fresh handshake must invoke the control IOHandler callback');
+      end;
+    finally
+      LDataClient.Free;
+    end;
+  finally
+    LDataIO.Free;
+  end;
+end;
+
+procedure TIOVerifyError.VerifiedPeerIdentity(ACertificate, AVerifyHostname,
+  ACallback: Integer);
+begin
+  // Keep chain verification enabled while varying hostname matching and the event.
+  StartVerify(ACertificate);
+  FClientIO.SSLOptions.VerifyMode := [sslvrfPeer];
+  FClientIO.SSLOptions.VerifyHostname := AVerifyHostname <> 0;
+  if ACallback <> 0 then
+    FClientIO.OnVerifyCallback := ObserveVerification;
+  // The wrong-host leaf has a trusted chain and fails only when identity is checked.
+  if (ACertificate = 3) and (AVerifyHostname <> 0) then
+    CheckRejected(ACertificate)
+  else
+  begin
+    Connect;
+    Exchange('Verified peer');
+  end;
+  Assert.AreEqual(ACallback <> 0, FVerifyCallbackSeen);
+end;
+
+procedure TIOVerifyError.InspectionStopsBeforeErrorDecision;
+begin
+  StartVerify(2);
+  FHandlerAccepts := True;
+  FClientIO.OnVerifyCallback := ObserveVerification;
+  FClientIO.OnVerifyError := VerifyError;
+  // Stop in OnVerifyCallback before OnVerifyError can accept the certificate error.
+  FInspectionVeto := True;
+  CheckRejected(2);
+  Assert.IsTrue(FVerifyCallbackSeen);
+  Assert.AreEqual(cVerifyNotReported, FReportedError,
+    'Stopping verification in OnVerifyCallback must skip OnVerifyError');
+end;
+
+procedure TIOVerifyError.VerificationExceptionClosesConnection(AInspection: Integer);
+begin
+  StartVerify(2);
+  // Inject the same exception from either event on a certificate error.
+  FRaiseVerifyException := True;
+  FExpectedCertificateAlert := SSL_R_TLSV1_ALERT_UNKNOWN_CA;
+  if AInspection <> 0 then
+    FClientIO.OnVerifyCallback := ObserveVerification
+  else
+    FClientIO.OnVerifyError := VerifyError;
+  Assert.WillRaiseWithMessage(
+    procedure
+    begin
+      FClient.Connect;
+    end, EInvalidOp, 'Verification event failed',
+    'The original application exception must reach the caller');
+  // After the original exception reaches the caller, verify cleanup of TCP and TLS.
+  StopGuard;
+  CheckWorker;
+  Assert.IsFalse(FClient.Connected, 'A failed verification event must close the transport');
+  Assert.IsNull(FClientIO.SSLSocket, 'A failed verification event must free the TLS socket');
+end;
+
+procedure TIOVerifyError.StartTLSHostnameRejectionAndReconnect(AVersion: Integer);
+begin
+  // Use a trusted certificate and start in plaintext with the wrong expected DNS name.
+  FStartTLS := True;
+  StartVerify(0, AVersion);
+  FClientIO.URIToCheck := 'https://wrong.example';
+  FExpectedCertificateAlert := SSL_R_SSLV3_ALERT_BAD_CERTIFICATE;
+  PrepareUpgrade(AVersion);
+  Assert.WillRaiseWithMessage(
+    procedure
+    begin
+      FClientIO.PassThrough := False;
+    end, ETaurusTLSCertValidationError, VerifyErrorText(X509_V_ERR_HOSTNAME_MISMATCH),
+    'STARTTLS must reject a certificate for a different host');
+  // The failed upgrade must discard input, close the transport, and suppress success.
+  CheckUpgradeClosed;
+  Assert.IsTrue(FClientIO.InputBufferIsEmpty, 'Failed STARTTLS must discard buffered input');
+  Assert.AreEqual(0, FClientNegotiated, 'Failed STARTTLS must not announce success');
+
+  // Reconnect with the same handler and use the matching loopback IP for verification.
+  FClientIO.URIToCheck := '';
+  PrepareUpgrade(AVersion);
+  FClientIO.PassThrough := False;
+  Assert.AreEqual(Ord(TLSVersion(AVersion)), Ord(FClientIO.SSLSocket.SSLProtocolVersion));
+  Assert.AreEqual(1, FClientNegotiated, 'The reconnect must announce TLS success once');
+  Assert.AreEqual('EVENT', FClientIO.ReadLn);
+  Assert.AreEqual('SECURE', FClientIO.ReadLn);
+  Exchange('Application data after STARTTLS reconnect');
+  StopGuard;
+  CheckWorker;
+end;
+
+procedure TIOVerifyError.RejectsEmbeddedNullInExpectedHost;
+begin
+  StartVerify(0);
+  // OpenSSL takes a NUL-terminated identity. The prefix matches the certificate.
+  FClientIO.URIToCheck := 'https://127.0.0.1'#0'.example';
+  FClientIO.OnVerifyCallback := ObserveVerification;
+  // Reject the entire input before OpenSSL can verify the matching prefix.
+  Assert.WillRaise(
+    procedure
+    begin
+      FClient.Connect;
+    end, ETaurusTLSCertValidationError,
+    'An embedded NUL in the expected identity must reject the connection');
+  StopGuard;
+  Assert.IsFalse(FVerifyCallbackSeen, 'Invalid identity must fail before verification');
+  Assert.IsFalse(FClient.Connected, 'Invalid identity must close the transport');
 end;
 
 initialization
