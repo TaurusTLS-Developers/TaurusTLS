@@ -489,10 +489,6 @@ const
   /// The default value for TSLLOptions.VerifyHostname property.
   /// </summary>
   DEF_VERIFY_HOSTNAME = True;
-  /// <summary>
-  /// The default value for the TTaurusTLSOptions.AcceptVerifyErrors property.
-  /// </summary>
-  DEF_ACCEPT_VERIFY_ERRORS = False;
   //20260605 xjikka
   /// <summary>
   /// The default value for the TTaurusTLSOptions.UseBidirectionalShutdown and
@@ -850,7 +846,6 @@ type
     FSecurityLevel: TTaurusTLSSecurityLevel;
     fMethod: TTaurusTLSSSLVersion;
     fVerifyHostname: Boolean;
-    fAcceptVerifyErrors: Boolean;
     fUseBidirectionalShutdown: Boolean;  //20260605 xjikka
     fVerifyDirs: String;
     fCipherList: String;
@@ -977,32 +972,12 @@ type
     /// </remarks>
     property VerifyDirs: String read fVerifyDirs write fVerifyDirs;
     /// <summary>
-    /// The peer certificate ( <see cref="TaurusTLS|TTaurusTLSSocket.PeerCert" />)
-    /// subject's ( <see cref="TaurusTLS_X509|TTaurusTLSX509.Subject" />)
-    /// common name ( <see cref="TaurusTLS_X509|TTaurusTLSX509Name.CommonName" />)
-    /// must match the hostname provided to the TaurusTLS component.
+    /// Requires a TLS client to validate the certificate chain and match the
+    /// peer certificate against the expected DNS name or IP address. With this
+    /// option disabled, sslvrfPeer still requires chain verification.
     /// </summary>
     property VerifyHostname: Boolean read fVerifyHostname write fVerifyHostname
       default DEF_VERIFY_HOSTNAME;
-    /// <summary>
-    /// Determines whether a client accepts a server certificate that fails the
-    /// verification made after the TLS handshake when <see
-    /// cref="TaurusTLS|TTaurusTLSOptions.VerifyHostname">VerifyHostname</see>
-    /// is True, for example because the certificate has expired, is
-    /// self-signed, has an unknown issuer or was issued for another host.
-    /// When False (the default), such a certificate is rejected unless an
-    /// OnVerifyError handler sets VOk to True. When True, it is accepted unless
-    /// an OnVerifyError handler sets VOk to False.
-    /// </summary>
-    /// <remarks>
-    /// The value is the initial VOk passed to <see
-    /// cref="TaurusTLS|TTaurusTLSIOHandlerSocket.OnVerifyError" />. Set it to
-    /// True only to restore the earlier behaviour, in which such a certificate
-    /// was accepted when OnVerifyError was not assigned. This property has no
-    /// effect when VerifyHostname is False.
-    /// </remarks>
-    property AcceptVerifyErrors: Boolean read fAcceptVerifyErrors
-      write fAcceptVerifyErrors default DEF_ACCEPT_VERIFY_ERRORS;
     //20260605 xjikka
     /// <summary>
     /// When True, the TLS connection is shut down bidirectionally - a
@@ -1410,6 +1385,20 @@ type
 {$ENDIF}
 {$IFDEF USE_STRICT_PRIVATE_PROTECTED}strict {$ENDIF}private
     function GetHasPendingAppData: boolean; {$IFDEF USE_INLINE}inline; {$ENDIF}
+  private type
+    THandshakeFlag = (hfComplete, hfCertificateVerified, hfHostnameChecked,
+      hfVerificationErrorAccepted);
+    THandshakeFlags = set of THandshakeFlag;
+  private
+    FHandshakeFlags: THandshakeFlags;
+    FSessionHost: string;
+    FRejectedVerifyError: TIdC_LONG;
+    FVerifyException: TObject;
+    function VerifyPeerCertificate(APreverifyOK: TIdC_INT;
+      AStore: PX509_STORE_CTX): TIdC_INT;
+    function CanReuseSession(ASource: TTaurusTLSSocket;
+      APolicy: TTaurusTLSIOHandlerSocket; AVerifyPeer: Boolean;
+      const AIdentity: string): Boolean;
 {$IFDEF USE_STRICT_PRIVATE_PROTECTED}strict {$ENDIF}protected
     fSession: PSSL_SESSION;
 {$IFDEF USE_OBJECT_ARC}[Weak]
@@ -1715,6 +1704,7 @@ type
       //so we can set it in the clone method for FTP data
       //channel SNI.
       fHostname : String;
+      FDataChannelHost: string;
       // OpenSSL Autoloading/Autoinitialization flag
       // Added in TaurusTLS 1.1
       // Allows to simplify backward compatibility with 1.0
@@ -1786,11 +1776,9 @@ type
     destructor Destroy; override;
     /// <summary>
     /// Called by Indy (Internet Direct) to make an IOHandler for TIdFTP
-    /// data channel connection. The new IOHandler has similar properties
-    /// except that <see cref="TaurusTLS|TTaurusTLSOptions.VerifyHostname">
-    /// VerifyHostname</see> is false to prevent a certificate check that is
-    /// likely to fail with the FTP data channel because the FTP PASV/EPSV
-    /// command returns an IP address instead of a DNS hostname.
+    /// data channel connection. The new IOHandler inherits the control
+    /// connection's certificate policy and expected identity. The address
+    /// supplied by the FTP PASV/EPSV command is the transport endpoint.
     /// </summary>
     /// <returns>
     /// The TTaurusTLSIOHandlerSocket that was created.
@@ -1995,13 +1983,13 @@ type
     property OnSecurityLevel: TOnSecurityLevelEvent read fOnSecurityLevel
       write fOnSecurityLevel;
     /// <summary>
-    /// Occurs when there is a certificate validation error.
+    /// Occurs for each client certificate-verification error during the TLS handshake.
     /// </summary>
     /// <param name="ASender">
     /// The object that triggers the event.
     /// </param>
     /// <param name="ACertificate">
-    /// The certificate that raised the error
+    /// The chain certificate being checked when the error occurred.
     /// </param>
     /// <param name="AError">
     /// The validation error code.
@@ -2014,10 +2002,8 @@ type
     /// something such as a message-box.
     /// </param>
     /// <param name="VOk">
-    /// Set to True if you wish the certificate to pass validation or False if
-    /// you want it to fail validation. Its initial value is <see
-    /// cref="TaurusTLS|TTaurusTLSOptions.AcceptVerifyErrors">
-    /// SSLOptions.AcceptVerifyErrors</see>, which is False by default.
+    /// Starts at False for each reported error. Set it to True to accept
+    /// this error and continue checking the certificate chain.
     /// </param>
     property OnVerifyError: TOnVerifyErrorEvent read fOnVerifyError
       write fOnVerifyError;
@@ -2927,6 +2913,41 @@ begin
   end;
 end;
 
+function g_PeerVerifyCallback(const preverify_ok: TIdC_INT;
+  x509_ctx: PX509_STORE_CTX): TIdC_INT; cdecl;
+var
+  LErr: Integer;
+  LSSL: PSSL;
+  LSocket: TTaurusTLSSocket;
+begin
+  Result := 0;
+  LErr := GStack.WSGetLastError;
+  try
+    TTaurusTLSRuntime.FVerifyLock.Enter;
+    try
+      LSSL := X509_STORE_CTX_get_ex_data(x509_ctx,
+        SSL_get_ex_data_X509_STORE_CTX_idx());
+      if LSSL = nil then
+        Exit;
+      {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+      LSocket := TTaurusTLSSocket(SSL_get_app_data(LSSL));
+      {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
+      if LSocket = nil then
+        Exit;
+      try
+        Result := LSocket.VerifyPeerCertificate(preverify_ok, x509_ctx);
+      except
+        // Propagate the original exception after OpenSSL returns to Pascal.
+        LSocket.FVerifyException := TObject(AcquireExceptionObject);
+      end;
+    finally
+      TTaurusTLSRuntime.FVerifyLock.Leave;
+    end;
+  finally
+    GStack.WSSetLastError(LErr);
+  end;
+end;
+
 function g_SecurityLevelCallback(const s: PSSL; const ctx: PSSL_CTX;
   op: TIdC_INT; bits: TIdC_INT; nid: TIdC_INT; other: Pointer; ex: Pointer)  //FI:O804 //surpress method parameter is declared but never used.
   : TIdC_INT; cdecl;
@@ -3120,7 +3141,11 @@ begin
     TTaurusTLSRuntime.FVerifyLock.Enter;
     try
       {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-      if Supports(TTaurusTLSSocket(arg).Parent, ITaurusTLSCallbackHelper,
+      // TTaurusTLSContext.InitContext passes Self as the message callback
+      // argument. OpenSSL forwards that TTaurusTLSContext instance as arg.
+      // Casting arg to TTaurusTLSSocket only worked when the offsets of
+      // Parent in the two classes happened to match.
+      if Supports(TTaurusTLSContext(arg).Parent, ITaurusTLSCallbackHelper,
         IInterface(LHelper)) then
       {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
       begin
@@ -3408,7 +3433,6 @@ begin
   FSecurityLevel := DEF_SECURITY_LEVEL;
   fVerifyDepth := DEFAULT_VERIFY_DEPTH;
   fVerifyHostname := DEF_VERIFY_HOSTNAME;
-  fAcceptVerifyErrors := DEF_ACCEPT_VERIFY_ERRORS;
   fUseBidirectionalShutdown := DEF_USE_BIDIRECTIONAL_SHUTDOWN;
   fCipherServerPreference := DEF_CIPHER_SERVER_PREFERENCE;
 end;
@@ -3438,7 +3462,6 @@ begin
     LDest.VerifyMode := VerifyMode;
     LDest.VerifyDepth := VerifyDepth;
     LDest.VerifyHostname := VerifyHostname;
-    LDest.AcceptVerifyErrors := AcceptVerifyErrors;
     LDest.UseBidirectionalShutdown := UseBidirectionalShutdown;
     LDest.fUseSystemRootCACertificateStore := fUseSystemRootCACertificateStore;
     LDest.VerifyDirs := VerifyDirs;
@@ -3485,6 +3508,7 @@ end;
 
 destructor TTaurusTLSSocket.Destroy;
 begin
+  FVerifyException.Free;
   if fSession <> nil then
     SSL_SESSION_free(fSession);
   if fSSL <> nil then
@@ -3498,13 +3522,18 @@ begin
       end;
     }
     // SSL_set_shutdown(fSSL, SSL_SENT_SHUTDOWN);
-    //20260605 xjikka - optional bidirectional shutdown (see UseBidirectionalShutdown)
-    if (fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown then begin
-      // if SSL_shutdown() returns 0 a "close notify" was sent; call it again to
-      // receive the peer's "close notify" in response (bidirectional shutdown).
-      if SSL_shutdown(fSSL) = 0 then SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
-    end else begin
-      SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
+    // A failed negotiation can leave an SSL object without an established
+    // TLS connection. Free it without attempting a graceful shutdown.
+    if hfComplete in FHandshakeFlags then
+    begin
+      // Choose the shutdown mode before SSL_shutdown can invoke callbacks.
+      if (fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown then
+      begin
+        if SSL_shutdown(fSSL) = 0 then
+          SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
+      end
+      else
+        SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
     end;
     SSL_free(fSSL);
     fSSL := nil;
@@ -3592,7 +3621,96 @@ begin
     end;
   until LRetCode = 1;
 
+  Include(FHandshakeFlags, hfComplete);
   fSession := SSL_get1_session(fSSL);
+end;
+
+function TTaurusTLSSocket.VerifyPeerCertificate(APreverifyOK: TIdC_INT;
+  AStore: PX509_STORE_CTX): TIdC_INT;
+var
+  LError: TIdC_LONG;
+  LContinue: Boolean;
+  LCertificate: TTaurusTLSX509;
+  LNativeCertificate: PX509;
+  LHelper: ITaurusTLSCallbackHelper;
+  LPolicy: TTaurusTLSIOHandlerSocket;
+begin
+  Result := 0;
+  LPolicy := nil;
+  if Supports(Parent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
+    LPolicy := LHelper.GetIOHandlerSelf;
+  if LPolicy = nil then
+  begin
+    FRejectedVerifyError := X509_V_ERR_APPLICATION_VERIFICATION;
+    X509_STORE_CTX_set_error(AStore, FRejectedVerifyError);
+    Exit;
+  end;
+  LError := X509_STORE_CTX_get_error(AStore);
+  LNativeCertificate := X509_STORE_CTX_get_current_cert(AStore);
+  if LNativeCertificate = nil then
+  begin
+    FRejectedVerifyError := X509_V_ERR_APPLICATION_VERIFICATION;
+    Exit;
+  end;
+  LCertificate := TTaurusTLSX509.Create(LNativeCertificate, False);
+  try
+    LContinue := True;
+    if Assigned(LPolicy.OnVerifyCallback) then
+      LHelper.VerifyCallback(APreverifyOK, LCertificate,
+        X509_STORE_CTX_get_error_depth(AStore), LError,
+        AnsiStringToString(X509_verify_cert_error_string(LError)),
+        CertErrorToLongDescr(LError), LContinue);
+    if not LContinue then
+    begin
+      if APreverifyOK <> 0 then
+        LError := X509_V_ERR_APPLICATION_VERIFICATION;
+      FRejectedVerifyError := LError;
+      X509_STORE_CTX_set_error(AStore, LError);
+      Exit;
+    end;
+    if APreverifyOK = 0 then
+    begin
+      if not LHelper.VerifyError(LCertificate, LError) then
+      begin
+        FRejectedVerifyError := LError;
+        Exit;
+      end;
+      Include(FHandshakeFlags, hfVerificationErrorAccepted);
+    end;
+    Result := 1;
+  finally
+    LCertificate.Free;
+  end;
+end;
+
+function TTaurusTLSSocket.CanReuseSession(ASource: TTaurusTLSSocket;
+  APolicy: TTaurusTLSIOHandlerSocket; AVerifyPeer: Boolean;
+  const AIdentity: string): Boolean;
+begin
+  Result := False;
+  if (ASource = nil) or (ASource = Self) or
+    not (hfComplete in ASource.FHandshakeFlags) or
+    (AIdentity <> ASource.FSessionHost) or
+    (hfVerificationErrorAccepted in ASource.FHandshakeFlags) then
+    Exit;
+  if not AVerifyPeer then
+  begin
+    Result := True;
+    Exit;
+  end;
+  // A resumed handshake may not present a chain. Only reuse a clean result
+  // for the same identity and trust inputs. A callback may require fresh evidence.
+  Result := (hfCertificateVerified in ASource.FHandshakeFlags) and
+    (not fVerifyHostname or (hfHostnameChecked in ASource.FHandshakeFlags)) and
+    not Assigned(APolicy.OnVerifyCallback) and
+    not Assigned(fSSLContext.OnContextLoaderCustom) and
+    not Assigned(ASource.fSSLContext.OnContextLoaderCustom) and
+    (fSSLContext.VerifyDepth = ASource.fSSLContext.VerifyDepth) and
+    (fSSLContext.RootPublicKey = ASource.fSSLContext.RootPublicKey) and
+    (fSSLContext.VerifyDirs = ASource.fSSLContext.VerifyDirs) and
+    (fSSLContext.SecurityLevel = ASource.fSSLContext.SecurityLevel) and
+    (fSSLContext.UseSystemRootCACertificateStore =
+      ASource.fSSLContext.UseSystemRootCACertificateStore);
 end;
 
 procedure TTaurusTLSSocket.Connect(const pHandle: TIdStackSocketHandle);
@@ -3600,9 +3718,12 @@ var
   LRetCode: Integer;
   LParentIO: TTaurusTLSIOHandlerSocket;
   LHelper: ITaurusTLSCallbackHelper;
-  LVerifyResult: TIdC_LONG;
-  Lpeercert: PX509;
-  LCertificate: TTaurusTLSX509;   //PALOFF "Created and freed objects"
+  LVerifyPeer: Boolean;
+  LSessionSource: TTaurusTLSSocket;
+  LSession: PSSL_SESSION;
+  LVerifyException: TObject;
+  LIdentity: string;
+  LChar: Char;
   LHostname: TBytes;
 
 begin
@@ -3640,40 +3761,52 @@ begin
   begin
     ETaurusTLSFDSetError.RaiseException(fSSL, LRetCode, RSSSLFDSetError);
   end;
-  // RLebeau: if this socket's IOHandler was cloned, reuse the
-  // original IOHandler's active session ID...
-  if (LParentIO <> nil) and (LParentIO.SSLSocket <> nil) and
-    (LParentIO.SSLSocket <> Self) then
+  LVerifyPeer := fVerifyHostname or (sslvrfPeer in fSSLContext.VerifyMode);
+  if LVerifyPeer then
   begin
-    if SSL_copy_session_id(fSSL, LParentIO.SSLSocket.SSL) <> 1 then
+    if LParentIO = nil then
+      ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLClientVerificationHandlerRequired);
+    if fVerifyHostname and (fHostName = '') then
+      ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLExpectedHostRequired);
+    SSL_set_verify(fSSL, SSL_VERIFY_PEER, g_PeerVerifyCallback);
+    SSL_set_verify_depth(fSSL, fSSLContext.VerifyDepth);
+  end;
+
+  // Prepare the identity before considering session reuse. These ASCII
+  // characters are also the identity passed to OpenSSL for this connection.
+  if Pos(#0, fHostName) <> 0 then
+    ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLInvalidExpectedHost);
+  LIdentity := fHostName;
+  {$IFDEF WINDOWS}
+  if (LIdentity <> '') and Assigned(IdnToAscii) and not IsValidIP(LIdentity) then
+    LIdentity := IDNToPunnyCode(
+      {$IFDEF STRING_IS_UNICODE}
+      LIdentity
+      {$ELSE}
+      TIdUnicodeString(LIdentity)
+      {$ENDIF}
+    );
+  {$ENDIF}
+  if (fHostName <> '') and (LIdentity = '') then
+    ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLInvalidExpectedHost);
+  for LChar in LIdentity do
+    if (Ord(LChar) < 33) or (Ord(LChar) > 126) then
+      ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLInvalidExpectedHost);
+  LHostname := BytesOf(LIdentity + #0);
+
+  if LParentIO <> nil then
+  begin
+    LSessionSource := LParentIO.SSLSocket;
+    if CanReuseSession(LSessionSource, LParentIO, LVerifyPeer, LIdentity) then
     begin
-      ETaurusTLSSSLCopySessionId.RaiseWithMessage(RSOSSLCopySessionIdError);
+      LSession := SSL_get_session(LSessionSource.SSL);
+      if (LSession <> nil) and (SSL_set_session(fSSL, LSession) <> 1) then
+        ETaurusTLSSSLCopySessionId.RaiseWithMessage(RSOSSLCopySessionIdError);
     end;
   end;
-  {$IFNDEF WINDOWS}
-  LHostname := BytesOf(fHostName + #0);
-  {$ELSE}
-  {In Windows 8.1 or later, getaddrinfo will by default, resolve IDN hostnames
-  directly into IP Addresses.  We need to resolve Unicode IDN hostnames into
-  punnycode hostnames.
-  }
-  if Assigned(IdnToAscii) then
-  begin
-    LHostname := BytesOf(IDNToPunnyCode(
-      {$IFDEF STRING_IS_UNICODE}
-      fHostName
-      {$ELSE}
-      TIdUnicodeString(fHostName) // explicit convert to Unicode
-      {$ENDIF}) + #0);
-  end
-  else
-  begin
-    LHostname := BytesOf(fHostName + #0);
-  end;
-  {$ENDIF}
   // RFC 3546 states:
   // Literal IPv4 and IPv6 addresses are not permitted in "HostName".
-  if (fHostName <> '') and (not IsValidIP(fHostName)) then
+  if (LIdentity <> '') and (not IsValidIP(LIdentity)) then
   begin
     { Delphi appears to need the extra AnsiString coerction. Otherwise, only the
       first character to the hostname is passed }
@@ -3705,60 +3838,45 @@ begin
 
   repeat
     LRetCode := SSL_connect(fSSL);
+    if FVerifyException <> nil then
+    begin
+      LVerifyException := FVerifyException;
+      FVerifyException := nil;
+      ERR_clear_error;
+      raise LVerifyException;
+    end;
+    if FRejectedVerifyError <> X509_V_OK then
+    begin
+      ERR_clear_error;
+      ETaurusTLSCertValidationError.RaiseWithMessage(
+        AnsiStringToString(X509_verify_cert_error_string(FRejectedVerifyError)));
+    end;
     if LRetCode <= 0 then
     begin
       case GetSSLError(LRetCode) of
         SSL_ERROR_WANT_READ,
         SSL_ERROR_WANT_WRITE,
         SSL_ERROR_WANT_X509_LOOKUP:
-          begin
-             { Handshake in progress, wait and retry }
-             Continue;
-          end;
+          Continue;
       else
-        // TODO: if sslv23 is being used, but sslv23 is not being used on the
-        // remote side, SSL_connect() will fail. In that case, before giving up,
-        // try re-connecting using a version-specific method for each enabled
-        // version, maybe one will succeed...
         ETaurusTLSConnectError.RaiseException(fSSL, LRetCode, RSSSLConnectError);
       end;
     end;
   until LRetCode = 1;
 
-  fSession := SSL_get1_session(fSSL);
-  // TODO: even if SSL_connect() returns success, the connection might
-  // still be insecure if SSL_connect() detected that certificate validation
-  // actually failed, but ignored it because SSL_VERIFY_PEER was disabled!
-  // It would report such a failure via SSL_get_verify_result() instead of
-  // returning an error code, so we should call SSL_get_verify_result() here
-  // to make sure...
-
-  Lpeercert := SSL_get_peer_certificate(fSSL);
-  try
-    if fSSLContext.VerifyHostname then
-    begin
-      LVerifyResult := SSL_get_verify_result(fSSL);
-      if LVerifyResult <> X509_V_OK then
-      begin
-        if Supports(Parent, ITaurusTLSCallbackHelper, IInterface(LHelper)) then
-        begin
-          LCertificate := TTaurusTLSX509.Create(Lpeercert, False);
-          try
-            if not LHelper.VerifyError(LCertificate, LVerifyResult) then
-            begin
-              ETaurusTLSCertValidationError.RaiseWithMessage
-                (AnsiStringToString(X509_verify_cert_error_string
-                (LVerifyResult)));
-            end;
-          finally
-            FreeAndNil(LCertificate);
-          end;
-        end;
-      end;
-    end;
-  finally
-    X509_free(Lpeercert);
+  if LVerifyPeer then
+  begin
+    if SSL_get0_peer_certificate(fSSL) = nil then
+      ETaurusTLSCertValidationError.RaiseWithMessage(RSOSSLPeerCertificateRequired);
+    if not (hfVerificationErrorAccepted in FHandshakeFlags) and
+      (SSL_get_verify_result(fSSL) = X509_V_OK) then
+      Include(FHandshakeFlags, hfCertificateVerified);
   end;
+  FSessionHost := LIdentity;
+  if fVerifyHostname then
+    Include(FHandshakeFlags, hfHostnameChecked);
+  Include(FHandshakeFlags, hfComplete);
+  fSession := SSL_get1_session(fSSL);
 end;
 
 function TTaurusTLSSocket.Readable: TTaurusTLSReadStatus;
@@ -4795,8 +4913,6 @@ var
 *)
   LMode: TTaurusTLSSSLMode;
   LURI: TIdURI;  //PALOFF - Created and freed objects
-  // under ARC, convert a weak reference to a strong reference before working with it
-  LTransparentProxy, LNextTransparentProxy: TIdCustomTransparentProxy;
 begin
   // Once TLS is requested, neither callbacks nor error recovery may use plaintext.
   fPassThrough := False;
@@ -4812,10 +4928,8 @@ begin
       raise ETaurusTLSLoaderError.Create(RSOSSLContextNotReady);
     Assert(Binding <> nil);
     if not Assigned(fSSLSocket) then
-    begin
       fSSLSocket := TTaurusTLSSocket.Create(Self);
-      fSSLSocket.VerifyHostname := SSLOptions.VerifyHostname;
-    end;
+    fSSLSocket.VerifyHostname := fSSLContext.VerifyHostname;
     Assert(fSSLSocket.SSLContext = nil);
     fSSLSocket.SSLContext := fSSLContext;
     SetSocketTimeout(FReadTimeOut);
@@ -4847,6 +4961,8 @@ begin
     end;
     if LMode = sslmClient then
     begin
+      if FDataChannelHost <> '' then
+        fHostname := FDataChannelHost;
       if fHostname = '' then
       begin
         if URIToCheck <> '' then
@@ -4860,30 +4976,7 @@ begin
         end;
   
         if fHostname = '' then
-        begin
-           // RLebeau: not reading from the property as it will create a
-           // default Proxy object if one is not already assigned...
-           LTransparentProxy := FTransparentProxy;
-           if Assigned(LTransparentProxy) then
-           begin
-             if LTransparentProxy.Enabled then
-             begin
-               repeat
-                 LNextTransparentProxy := LTransparentProxy.ChainedProxy;
-                 if not Assigned(LNextTransparentProxy) then
-                   break;
-                 if not LNextTransparentProxy.Enabled then
-                   break;
-                LTransparentProxy := LNextTransparentProxy;
-               until False;  //PALOFF - Condition evaluates to constant value
-               fHostname := LTransparentProxy.Host;
-             end;
-          end;
-          if fHostname = '' then
-          begin
-            fHostname := Host;
-          end;
-        end;
+          fHostname := Host;
       end;
       fSSLSocket.HostName := fHostName;
       fSSLSocket.Connect(Binding.Handle);
@@ -4924,20 +5017,18 @@ begin
   LIO := TTaurusTLSIOHandlerSocket.Create(nil);
   try
     LIO.AutoLoad := AutoLoad;
-    LIO.fHostname := fHostname;
+    LIO.FDataChannelHost := fHostname;
     LIO.SSLOptions.Assign(SSLOptions);
     LIO.OnStatusInfo := FOnStatusInfo;
     LIO.OnDebugMessage := FOnDebugMessage;
     LIO.OnGetPassword := fOnGetPassword;
     LIO.OnSSLNegotiated := OnSSLNegotiated;
+    // Use the control connection's TLS identity for the data endpoint.
+    LIO.ClientCert.RootKey := ClientCert.RootKey;
+    LIO.OnContextLoaderCustom := OnContextLoaderCustom;
+    LIO.OnVerifyCallback := OnVerifyCallback;
+    LIO.OnVerifyError := OnVerifyError;
     LIO.fSSLSocket := TTaurusTLSSocket.Create(Self);
-    // For FTP Data channels, we do NOT want to Verify that the hostname
-    // matches what's in the certificate because an IP address is passed
-    // instead of a DNS hostname.  Such a check is likely to fail.
-    LIO.SSLOptions.VerifyHostname := False;
-    // We probably don't want to verify the certificate for the data channel
-    // connection since that's negotiated in an encrypted control connection.
-    LIO.OnVerifyError := nil;
   except
     LIO.Free;
     raise;
@@ -5030,7 +5121,7 @@ end;
 function TTaurusTLSIOHandlerSocket.VerifyError(ACertificate: TTaurusTLSX509;
   const AError: TIdC_LONG): Boolean;
 begin
-  Result := SSLOptions.AcceptVerifyErrors;
+  Result := False;
   if Assigned(fOnVerifyError) then
   begin
     fOnVerifyError(Self, ACertificate, AError,

@@ -711,6 +711,14 @@ connection. Unread plaintext input is rejected before TLS negotiation. A failed
 upgrade, including a negotiated callback failure, clears buffered input and closes
 the connection; do not continue the protocol in plaintext after that failure.
 
+### Client certificate verification
+
+When `SSLOptions.VerifyHostname` is true or `SSLOptions.VerifyMode` includes `sslvrfPeer`, the client rejects certificate errors during the TLS handshake. To trust a private server, configure the CA or server certificate your application trusts. If hostname verification is enabled, the certificate also needs to match the expected DNS name or IP address.
+
+Review any `OnVerifyError` handler. It receives `VOk=False` for each reported error and may be called more than once during the handshake. Set `VOk=True` only for an error your application has decided to accept. OpenSSL continues checking the remaining conditions. Returning from `OnVerifyCallback` without changing `VContinue` allows verification to proceed and leaves the error decision to `OnVerifyError`. Setting `VContinue=False` stops the handshake.
+
+A certificate rejected by this policy raises `ETaurusTLSCertValidationError`. Handle that exception if your application previously caught only handshake errors.
+
 ### Before you finish migrating
 
 - Choose library paths and provider settings before the first `Load`.
