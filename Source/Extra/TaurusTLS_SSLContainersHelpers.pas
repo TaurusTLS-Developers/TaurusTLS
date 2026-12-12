@@ -20,7 +20,10 @@ interface
 
 uses
   Classes, SysUtils,
-  IdGlobal, IdCTypes;
+  IdGlobal, IdCTypes
+  {$IFNDEF FPC}
+  , TaurusTLSHeaders_types
+  {$ENDIF};
 
 type
   ///  <summary>

@@ -7,6 +7,8 @@
 { * Portions of this software are Copyright (c) 1993 – 2018,                   * }
 { * Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  * }
 { ****************************************************************************** }
+{$I TaurusTLSCompilerDefines.inc}
+
 /// <summary>
 ///   This unit contains the TTaurusTLSUnicodeLog component. This component
 ///   triggers events when data is sent and received. The data is translated
@@ -18,8 +20,6 @@
 ///   the FTP control connection.
 /// </remarks>
 unit TaurusTLS_Unicode_Log;
-
-{$I TaurusTLSCompilerDefines.inc}
 
 interface
 

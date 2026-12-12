@@ -9,6 +9,7 @@
 {* Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  *}
 {******************************************************************************}
 {$I TaurusTLSCompilerDefines.inc}
+
 unit TaurusTLSConsts;
 
 {$I TaurusTLSLinkDefines.inc}

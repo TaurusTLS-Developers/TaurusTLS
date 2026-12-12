@@ -8,6 +8,7 @@
 { * Chad Z. Hower (Kudzu) and the Indy Pit Crew – http://www.IndyProject.org/  * }
 { ****************************************************************************** }
 {$I TaurusTLSCompilerDefines.inc}
+
 /// <summary>
 ///   Shared OpenSSL lifecycle, configuration, and provider action registration
 ///   for dynamic binding and static linking.

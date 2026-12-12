@@ -8,6 +8,7 @@
 { * Chad Z. Hower (Kudzu) and the Indy Pit Crew � http://www.IndyProject.org/  * }
 { ****************************************************************************** }
 {$I TaurusTLSCompilerDefines.inc}
+
 /// <summary>Installs OpenSSL-backed LM/NTLMv1 response callbacks for Indy.</summary>
 /// <remarks>
 /// Applications explicitly load OpenSSL and configure the algorithms they permit.

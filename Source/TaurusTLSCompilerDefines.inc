@@ -463,6 +463,7 @@
 // FPC (2+)
 
 {$IFDEF FPC}
+  {$MODE DELPHI}
   {$IFDEF UNIX}
     {$DEFINE USE_FPC_POSIX}
   {$ENDIF}
