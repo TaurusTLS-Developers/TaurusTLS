@@ -14,6 +14,14 @@
 /// Applications explicitly load OpenSSL and configure the algorithms they permit.
 /// This unit neither installs TaurusTLSIdFIPS nor links/activates a legacy provider.
 /// NT responses require MD4 and DES-ECB; LM responses require DES-ECB.
+/// Delphi uppercases LM passwords with TStringHelper.ToUpperInvariant on all targets.
+/// On Windows with Delphi, LM requires a lossless conversion to the system OEM code page
+/// and at most 14 encoded bytes. Otherwise the callback returns the NT response for the LM field.
+/// Other builds retain Indy platform-default encoding and truncate the result to 14 bytes.
+/// FPC retains its existing UpperCase conversion. The resulting LM response can differ
+/// from Windows even for characters that the Windows OEM code page can represent.
+/// The NT response uses the original password encoded as UTF-16LE, independent of LM casing
+/// and OEM conversion. Matching NT responses require the same decoded password and challenge.
 /// </remarks>
 unit TaurusTLSIdNTLM;
 
@@ -63,6 +71,9 @@ uses
   TaurusTLSHeaders_evp,
   TaurusTLSHeaders_err,
   TaurusTLSHeaders_types,
+{$IF Defined(DCC) and Defined(WINDOWS)}
+  Winapi.Windows,
+{$IFEND}
   SysUtils;
 
 {$IFNDEF UNITTEST}
@@ -208,6 +219,41 @@ begin
   end;
 end;
 
+{$IF Defined(DCC) and Defined(WINDOWS)}
+function TryEncodeLMPassword(const AUpper: string; out ABytes: TIdBytes): Boolean;
+var
+  LRoundTrip: string;
+  LCodePage: Cardinal;
+  LLength: Integer;
+begin
+  if AUpper = '' then
+    Exit(True);
+
+  LCodePage := GetOEMCP;
+  LLength := WideCharToMultiByte(LCodePage, 0, PWideChar(AUpper),
+    Length(AUpper), nil, 0, nil, nil);
+  if LLength = 0 then
+    RaiseLastOSError;
+  if LLength > 14 then
+    Exit(False);
+  SetLength(ABytes, LLength);
+  if WideCharToMultiByte(LCodePage, 0, PWideChar(AUpper), Length(AUpper),
+    PAnsiChar(@ABytes[0]), LLength, nil, nil) = 0 then
+    RaiseLastOSError;
+
+  // Reject substitutions and best-fit mappings, including on a UTF-8 OEM code page.
+  LLength := MultiByteToWideChar(LCodePage, 0, PAnsiChar(@ABytes[0]),
+    Length(ABytes), nil, 0);
+  if LLength = 0 then
+    RaiseLastOSError;
+  SetLength(LRoundTrip, LLength);
+  if MultiByteToWideChar(LCodePage, 0, PAnsiChar(@ABytes[0]),
+    Length(ABytes), PWideChar(LRoundTrip), LLength) = 0 then
+    RaiseLastOSError;
+  Result := LRoundTrip = AUpper;
+end;
+{$IFEND}
+
 function SetupLanManagerPassword(const APassword: string;
   const ANonce: TIdBytes): TIdBytes;
 const
@@ -223,10 +269,20 @@ begin
     FIPSAlgorithmNotAllowed('DES');
   CheckChallenge(ANonce);
   RequireNTLMReady;
-  // Retain the existing platform encoding and 14-byte truncation contract.
+{$IF Defined(DCC) and Defined(WINDOWS)}
+  // Indy uses this callback for plain NTLMv1. Send the NT response when LM is unavailable.
+  if not TryEncodeLMPassword(APassword.ToUpperInvariant, LPassword) then
+    Exit(CreateNTPassword(APassword, ANonce));
+{$ELSE}
+  // Retain the existing platform encoding and truncation on other targets.
 {$IFDEF FPC}{$PUSH}{$WARN 4104 off}{$ENDIF}
+{$IFDEF DCC}
+  LPassword := IndyTextEncoding_OSDefault.GetBytes(APassword.ToUpperInvariant);
+{$ELSE}
   LPassword := IndyTextEncoding_OSDefault.GetBytes(UpperCase(APassword));
+{$ENDIF}
 {$IFDEF FPC}{$POP}{$ENDIF}
+{$IFEND}
   FillChar(LPaddedPassword, SizeOf(LPaddedPassword), 0);
   LLen := Integer(IndyMin(Length(LPassword), SizeOf(LPaddedPassword)));
   if LLen > 0 then
