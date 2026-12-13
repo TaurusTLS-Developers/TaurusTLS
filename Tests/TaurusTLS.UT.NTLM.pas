@@ -63,7 +63,7 @@ type
     + 'Creates its own temporary non-FIPS config activating default and legacy, then explicitly loads/unloads OpenSSL. '
     + 'Requires a matching deployed legacy module (beside the configured library path or in OpenSSL search paths), '
     + 'or registered linked legacy code in archive builds. No external config file is required. '
-    + 'LM vectors use ASCII passwords; platform-default LM encoding and 14-byte truncation are retained.')]
+    + 'Windows LM uses OEM conversion with an NT response fallback.')]
   [Category('NTLM')]
   TOSSLNTLMFixture = class(TOsslBaseFixture)
   private
@@ -91,8 +91,17 @@ type
     [AutoNameTestCase('Password,0123456789ABCDEF,98DEF7B87F88AA5DAFE2DF779688A172DEF11C7D5CCDEF13')]
     [AutoNameTestCase(',0123456789ABCDEF,BADA4716C630D691180E163FBDD87CDE5F3231384D879388')]
     [AutoNameTestCase('12345678901234,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
+{$IFNDEF MSWINDOWS}
     [AutoNameTestCase('123456789012345678,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
+{$ENDIF}
     procedure LMResponse(APassword, AChallengeHex, AExpectedHex: string);
+{$IFDEF MSWINDOWS}
+    [TestCase('Overlength', '0')]
+    [TestCase('Unrepresentable', '1')]
+    procedure Type3LMFallback(const AUnicode: Integer);
+    [Test]
+    procedure AccentedOEMLMResponse;
+{$ENDIF}
 
     // Guards check writes around the 8-byte DES output, not input overreads.
     [AutoNameTestCase('1,1')]
@@ -114,6 +123,10 @@ implementation
 uses
   IdFIPS,
   IdNTLM,
+  IdCoderMIME,
+{$IFDEF MSWINDOWS}
+  Winapi.Windows,
+{$ENDIF}
   TaurusTLSHeaders_crypto,
   TaurusTLSHeaders_evp,
   TaurusTLSHeaders_types,
@@ -660,6 +673,10 @@ begin
     Loader.ConfigFile := CreateNTLMConfig;
     Assert.IsTrue(Load, 'Cannot load OpenSSL with the generated NTLM configuration');
     CheckAlgorithms;
+{$IFDEF MSWINDOWS}
+    // Initialize Indy's shared MIME encodings before per-test heap accounting.
+    TIdDecoderMIME.DecodeBytes(TIdEncoderMIME.EncodeBytes(HexBytes('00')));
+{$ENDIF}
   except
     // DUnitX does not call fixture teardown after setup fails.
     try
@@ -779,6 +796,59 @@ begin
   LActual := IdFIPS.NTLMGetLmChallengeResponse(APassword, LChallenge);
   AssertBytesEqual(HexBytes(AExpectedHex), LActual);
 end;
+
+{$IFDEF MSWINDOWS}
+procedure TOSSLNTLMFixture.AccentedOEMLMResponse;
+begin
+  if (GetOEMCP <> 437) and (GetOEMCP <> 850) then
+    Exit;
+  // Both code pages encode uppercase E with acute as byte $90.
+  LMResponse(Char($00E9), '0123456789ABCDEF',
+    'EAAF6D0BD37FD24A51EDCD767779502E5F3231384D879388');
+end;
+
+procedure TOSSLNTLMFixture.Type3LMFallback(const AUnicode: Integer);
+var
+  Password: string;
+  LChallenge, LMessage, LExpected: TIdBytes;
+
+  function ReadField(AHeaderOffset: Integer): TIdBytes;
+  var
+    LLength, LOffset: Integer;
+  begin
+    LLength := LMessage[AHeaderOffset] or (Integer(LMessage[AHeaderOffset + 1]) shl 8);
+    LOffset := LMessage[AHeaderOffset + 4] or
+      (Integer(LMessage[AHeaderOffset + 5]) shl 8) or
+      (Integer(LMessage[AHeaderOffset + 6]) shl 16) or
+      (Integer(LMessage[AHeaderOffset + 7]) shl 24);
+    Assert.AreEqual(24, LLength);
+    Assert.IsTrue((LOffset >= 64) and (LOffset <= Length(LMessage) - LLength));
+    Result := Copy(LMessage, LOffset, LLength);
+  end;
+
+begin
+  CheckLoaded;
+  CheckAlgorithms;
+  LChallenge := HexBytes('0123456789ABCDEF');
+  if AUnicode <> 0 then
+  begin
+    if (GetOEMCP <> 437) and (GetOEMCP <> 850) then
+      Exit;
+    Password := 'p' + Char($00E4) + 'ss' + Char($D83D) + Char($DE00);
+    LExpected := HexBytes('F95AA72D259232B97D39EC2BBF317ED1403B0FDF84B476D3');
+  end
+  else
+  begin
+    Password := '123456789012345678';
+    LExpected := CreateNTPassword(Password, LChallenge);
+  end;
+  LMessage := TIdDecoderMIME.DecodeBytes(
+    BuildType3Message('DOMAIN', 'HOST', 'User', Password, LChallenge));
+  Assert.IsTrue(Length(LMessage) >= 64);
+  AssertBytesEqual(LExpected, ReadField(12));
+  AssertBytesEqual(LExpected, ReadField(20));
+end;
+{$ENDIF}
 
 procedure TOSSLNTLMFixture.DESBoundary(ALeftGuard, ARightGuard: Integer);
 var
