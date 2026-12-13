@@ -29,6 +29,12 @@ uses
   TaurusTLSHeaders_x509v3,
   Classes;
 
+{$IFDEF FPC}
+/// <summary>Uppercases Unicode text using FPC's Unicode tables, independent of locale.</summary>
+/// <remarks>Pass decoded Unicode text. Invalid UTF-16 raises EArgumentException.</remarks>
+function UnicodeToUpperInvariant(const AValue: UnicodeString): UnicodeString;
+{$ENDIF}
+
 type
   /// <summary>
   /// Message Digest.
@@ -261,7 +267,18 @@ uses
   {$ENDIF}
   DateUtils,
   TaurusTLS_ResourceStrings, TaurusTLSHeaders_objects,
-  TaurusTLSHeaders_x509, TaurusTLSHeaders_x509_vfy, SysUtils;
+  TaurusTLSHeaders_x509, TaurusTLSHeaders_x509_vfy,
+{$IFDEF FPC}
+  Character,
+{$ENDIF}
+  SysUtils;
+
+{$IFDEF FPC}
+function UnicodeToUpperInvariant(const AValue: UnicodeString): UnicodeString;
+begin
+  Result := TCharacter.ToUpper(AValue);
+end;
+{$ENDIF}
 
 function IDNStrToUnicode(const AIDNStr : String) : String;
 {$IFDEF WINDOWS}
