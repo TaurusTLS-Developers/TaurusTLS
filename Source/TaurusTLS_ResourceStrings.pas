@@ -295,6 +295,10 @@ resourcestring
   RSOSSLUnsupportedComponentTarget = 'The current compiler target is not supported by TTaurusTLSLoader';
   RSOSSLDesignTimeLoad = 'OpenSSL cannot be loaded at design time';
   RSOSSLContextNotReady = 'OpenSSL must be loaded before initializing a TLS context';
+  RSOSSLClientVerificationHandlerRequired = 'TLS client verification requires an IOHandler callback target';
+  RSOSSLExpectedHostRequired = 'TLS hostname verification requires an expected host';
+  RSOSSLInvalidExpectedHost = 'The expected TLS host could not be represented as an ASCII name or IP address';
+  RSOSSLPeerCertificateRequired = 'TLS peer verification requires a server certificate';
   RSOSSLUnreadPlaintext = 'Cannot start TLS with unread plaintext in the input buffer';
   RSOSSLPlatformSettingsDesignOnly = 'Platform settings can only be edited at design time';
 
