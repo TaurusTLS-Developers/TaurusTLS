@@ -75,26 +75,26 @@ type
     [Test]
     procedure Client_ContextFailureRetry;
     // Real Indy entry points must reject TLS setup errors before transport startup.
-    [TestCase('ClientNotLoaded', 'False,False')]
-    [TestCase('ServerNotLoaded', 'True,False')]
-    [TestCase('ClientMisconfigured', 'False,True')]
-    [TestCase('ServerMisconfigured', 'True,True')]
+    [NamedTestCase('ClientNotLoaded', 'False,False')]
+    [NamedTestCase('ServerNotLoaded', 'True,False')]
+    [NamedTestCase('ClientMisconfigured', 'False,True')]
+    [NamedTestCase('ServerMisconfigured', 'True,True')]
     procedure IOHandler_StartupFailure(const AServer, ALoaded: Boolean);
     // Default and SNI contexts form one transaction; Shutdown permits a fresh Init.
-    [TestCase('Default', '1')]
-    [TestCase('FirstSNI', '2')]
-    [TestCase('LastSNI', '3')]
+    [NamedTestCase('Default', '1')]
+    [NamedTestCase('FirstSNI', '2')]
+    [NamedTestCase('LastSNI', '3')]
     procedure Server_ContextFailureRetry(const AFailAt: Integer);
     // AutoLoad is opt-in; an already initialized runtime works with either setting.
-    [TestCase('Disabled', 'False')]
-    [TestCase('Enabled', 'True')]
+    [NamedTestCase('Disabled', 'False')]
+    [NamedTestCase('Enabled', 'True')]
     procedure Client_AutoLoad(const AEnabled: Boolean);
-    [TestCase('Disabled', 'False')]
-    [TestCase('Enabled', 'True')]
+    [NamedTestCase('Disabled', 'False')]
+    [NamedTestCase('Enabled', 'True')]
     procedure Server_AutoLoad(const AEnabled: Boolean);
     // Clones and server-created handlers inherit the owner's loading policy.
-    [TestCase('Disabled', 'False')]
-    [TestCase('Enabled', 'True')]
+    [NamedTestCase('Disabled', 'False')]
+    [NamedTestCase('Enabled', 'True')]
     procedure IOHandler_AutoLoadCopies(const AEnabled: Boolean);
     // A failed automatic load leaves no server context and permits an explicit reset.
     [Test]
@@ -107,9 +107,9 @@ type
     [Test]
     procedure Facade_SharedLifecycle;
     // Round-trips a component through a stream and checks automatic, disabled and designer loading.
-    [TestCase('Automatic', '0')]
-    [TestCase('Disabled', '1')]
-    [TestCase('Designer', '2')]
+    [NamedTestCase('Automatic', '0')]
+    [NamedTestCase('Disabled', '1')]
+    [NamedTestCase('Designer', '2')]
     procedure Facade_Startup(const AKind: Integer);
     // Verifies automatic startup converts a blocked Load returning False into an exception.
     [Test]
@@ -125,34 +125,34 @@ type
     procedure Platform_StreamingAndAssign;
 
     // Reject required empty platform settings in the designer and after streaming.
-    [TestCase('EnableWithoutFile', '0')]
-    [TestCase('ClearRequiredFile', '1')]
-    [TestCase('InvalidStream', '2')]
+    [NamedTestCase('EnableWithoutFile', '0')]
+    [NamedTestCase('ClearRequiredFile', '1')]
+    [NamedTestCase('InvalidStream', '2')]
     procedure Platform_RequiredConfig(const AKind: Integer);
 
     // Rejects duplicate current or foreign targets before applying startup configuration.
-    [TestCase('Current', '0')]
-    [TestCase('OtherTarget', '1')]
+    [NamedTestCase('Current', '0')]
+    [NamedTestCase('OtherTarget', '1')]
     procedure Platform_DuplicateTargets(const AOther: Integer);
     // Allocates six distinct targets through all collection construction routes and rejects a seventh item.
-    [TestCase('Add', '0')]
-    [TestCase('BaseAdd', '1')]
-    [TestCase('Insert', '2')]
-    [TestCase('Constructor', '3')]
+    [NamedTestCase('Add', '0')]
+    [NamedTestCase('BaseAdd', '1')]
+    [NamedTestCase('Insert', '2')]
+    [NamedTestCase('Constructor', '3')]
     procedure Platform_UniqueAdditions(const AKind: Integer);
     // Rejects duplicate item assignment or collection movement before changing either collection.
-    [TestCase('Assign', '0')]
-    [TestCase('Move', '1')]
+    [NamedTestCase('Assign', '0')]
+    [NamedTestCase('Move', '1')]
     procedure Platform_DuplicateItemMutation(const AKind: Integer);
     // Rejects duplicate streamed targets, including omitted Win32 defaults, in every owner/runtime state.
-    [TestCase('RuntimeExplicit', 'False,0')]
-    [TestCase('RuntimeDefault', 'True,0')]
-    [TestCase('DesignerExplicit', 'False,1')]
-    [TestCase('DesignerDefault', 'True,1')]
-    [TestCase('ReadyExplicit', 'False,2')]
-    [TestCase('ReadyDefault', 'True,2')]
-    [TestCase('FailedExplicit', 'False,3')]
-    [TestCase('FailedDefault', 'True,3')]
+    [NamedTestCase('RuntimeExplicit', 'False,0')]
+    [NamedTestCase('RuntimeDefault', 'True,0')]
+    [NamedTestCase('DesignerExplicit', 'False,1')]
+    [NamedTestCase('DesignerDefault', 'True,1')]
+    [NamedTestCase('ReadyExplicit', 'False,2')]
+    [NamedTestCase('ReadyDefault', 'True,2')]
+    [NamedTestCase('FailedExplicit', 'False,3')]
+    [NamedTestCase('FailedDefault', 'True,3')]
     procedure Platform_DuplicateStreaming(const AOmitted: Boolean; const AState: Integer);
 
     // Verifies the stable target names, default suffix lists and minimum supported OpenSSL version.
@@ -161,53 +161,53 @@ type
     // Checks stored suffix settings for every platform group, without loading OpenSSL.
     // All groups are editable on any host; static builds ignore these values at runtime.
     // These cases do not establish dynamic-loading support for the selected platform.
-    [TestCase('Windows32', 'tlpWindows32,-4;-3;')]
+    [NamedTestCase('Windows32', 'tlpWindows32,-4;-3;')]
     {$IF DEFINED(WINDOWS) AND (DEFINED(CPUARM64) OR DEFINED(CPUAARCH64) OR DEFINED(ARM64EC))}
-    [TestCase('Windows64', 'tlpWindows64,-4-arm64;-3-arm64;')]
+    [NamedTestCase('Windows64', 'tlpWindows64,-4-arm64;-3-arm64;')]
     {$ELSE}
-    [TestCase('Windows64', 'tlpWindows64,-4-x64;-3-x64;')]
+    [NamedTestCase('Windows64', 'tlpWindows64,-4-x64;-3-x64;')]
     {$IFEND}
-    [TestCase('Linux', 'tlpLinux,.4:.3')]
-    [TestCase('MacOS', 'tlpMacOS,.4:.3')]
-    [TestCase('Android', 'tlpAndroid,.4:.3')]
-    [TestCase('iOS', 'tlpiOS,.4:.3')]
+    [NamedTestCase('Linux', 'tlpLinux,.4:.3')]
+    [NamedTestCase('MacOS', 'tlpMacOS,.4:.3')]
+    [NamedTestCase('Android', 'tlpAndroid,.4:.3')]
+    [NamedTestCase('iOS', 'tlpiOS,.4:.3')]
     procedure Platform_Versions(const ATargetName, AExpected: string);
     // Verifies changed runtime paths or versions are rejected while loaded without altering configuration.
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-    [TestCase('Path', '0')]
-    [TestCase('Versions', '1')]
+    [NamedTestCase('Path', '0')]
+    [NamedTestCase('Versions', '1')]
 {$ENDIF}
-    [TestCase('Config', '2')]
+    [NamedTestCase('Config', '2')]
     procedure Platform_ReadyMutation(const AKind: Integer);
     // Checks repeated Load shares readiness and failed loads require explicit Unload before retry.
     [Test]
     procedure Platform_DefaultReadyAndFailureReset;
     // Reads a second component from a stream and verifies ready or failed singleton state is preserved.
-    [TestCase('Ready', 'False')]
-    [TestCase('Failed', 'True')]
+    [NamedTestCase('Ready', 'False')]
+    [NamedTestCase('Failed', 'True')]
     procedure Platform_StreamingPreservesState(const AFailed: Boolean);
     // Streams empty or blank settings and verifies normal defaults replace inactive configuration.
-    [TestCase('Empty', 'False')]
-    [TestCase('BlankEntry', 'True')]
+    [NamedTestCase('Empty', 'False')]
+    [NamedTestCase('BlankEntry', 'True')]
     procedure Platform_StreamingDefaults(const AEntry: Boolean);
     // Rejects runtime collection and item edits without mutation, both inactive and ready.
-    [TestCase('Add', '0')]
-    [TestCase('Insert', '1')]
-    [TestCase('Delete', '2')]
-    [TestCase('Clear', '3')]
-    [TestCase('Assign', '4')]
-    [TestCase('ItemAssign', '5')]
-    [TestCase('Target', '6')]
-    [TestCase('Path', '7')]
-    [TestCase('Config', '8')]
-    [TestCase('CustomVersions', '10')]
-    [TestCase('ItemIndex', '18')]
-    [TestCase('Detach', '19')]
-    [TestCase('MoveToRuntime', '20')]
-    [TestCase('CollectionProperty', '21')]
-    [TestCase('ItemCreate', '23')]
-    [TestCase('BaseClear', '24')]
-    [TestCase('BaseDelete', '25')]
+    [NamedTestCase('Add', '0')]
+    [NamedTestCase('Insert', '1')]
+    [NamedTestCase('Delete', '2')]
+    [NamedTestCase('Clear', '3')]
+    [NamedTestCase('Assign', '4')]
+    [NamedTestCase('ItemAssign', '5')]
+    [NamedTestCase('Target', '6')]
+    [NamedTestCase('Path', '7')]
+    [NamedTestCase('Config', '8')]
+    [NamedTestCase('CustomVersions', '10')]
+    [NamedTestCase('ItemIndex', '18')]
+    [NamedTestCase('Detach', '19')]
+    [NamedTestCase('MoveToRuntime', '20')]
+    [NamedTestCase('CollectionProperty', '21')]
+    [NamedTestCase('ItemCreate', '23')]
+    [NamedTestCase('BaseClear', '24')]
+    [NamedTestCase('BaseDelete', '25')]
     procedure Platform_RuntimeMutation(const AOperation: Integer);
   end;
 
@@ -221,16 +221,16 @@ type
     procedure Config_Initial;
 
     // Missing optional explicit files are skipped; required files and invalid contents remain strict.
-    [TestCase('OptionalEmpty', 'False,0')]
-    [TestCase('RequiredEmpty', 'True,0')]
-    [TestCase('OptionalValid', 'False,1')]
-    [TestCase('RequiredValid', 'True,1')]
-    [TestCase('OptionalMissing', 'False,2')]
-    [TestCase('RequiredMissing', 'True,2')]
-    [TestCase('OptionalInvalid', 'False,3')]
-    [TestCase('RequiredInvalid', 'True,3')]
-    [TestCase('OptionalDirectory', 'False,4')]
-    [TestCase('RequiredDirectory', 'True,4')]
+    [NamedTestCase('OptionalEmpty', 'False,0')]
+    [NamedTestCase('RequiredEmpty', 'True,0')]
+    [NamedTestCase('OptionalValid', 'False,1')]
+    [NamedTestCase('RequiredValid', 'True,1')]
+    [NamedTestCase('OptionalMissing', 'False,2')]
+    [NamedTestCase('RequiredMissing', 'True,2')]
+    [NamedTestCase('OptionalInvalid', 'False,3')]
+    [NamedTestCase('RequiredInvalid', 'True,3')]
+    [NamedTestCase('OptionalDirectory', 'False,4')]
+    [NamedTestCase('RequiredDirectory', 'True,4')]
     procedure Config_RequiredPolicy(const ARequired: Boolean; const AKind: Integer);
 
     // A failed preflight requires explicit reset; ready settings cannot change.
@@ -244,20 +244,20 @@ type
 
     // Tests that ConfigFile rejects invalid platform path characters.
     // 'bad'#0'path.cnf'
-    [TestCase('EmbeddedNull', '620061006400000070006100740068002E0063006E006600')]
+    [NamedTestCase('EmbeddedNull', '620061006400000070006100740068002E0063006E006600')]
     {$IFDEF MSWINDOWS}
     // 'bad|path.cnf'
-    [TestCase('Pipe',         '6200610064007C0070006100740068002E0063006E006600')]
+    [NamedTestCase('Pipe',         '6200610064007C0070006100740068002E0063006E006600')]
     // 'bad<path.cnf'
-    [TestCase('LessAngle',    '6200610064003C0070006100740068002E0063006E006600')]
+    [NamedTestCase('LessAngle',    '6200610064003C0070006100740068002E0063006E006600')]
     // 'bad>path.cnf'
-    [TestCase('GreaterAngle', '6200610064003E0070006100740068002E0063006E006600')]
+    [NamedTestCase('GreaterAngle', '6200610064003E0070006100740068002E0063006E006600')]
     // 'bad?path.cnf'
-    [TestCase('QuestionMark', '6200610064003F0070006100740068002E0063006E006600')]
+    [NamedTestCase('QuestionMark', '6200610064003F0070006100740068002E0063006E006600')]
     // 'bad*path.cnf'
-    [TestCase('Asterisk',     '6200610064002A0070006100740068002E0063006E006600')]
+    [NamedTestCase('Asterisk',     '6200610064002A0070006100740068002E0063006E006600')]
     // 'bad"path.cnf'
-    [TestCase('DoubleQuote',  '620061006400220070006100740068002E0063006E006600')]
+    [NamedTestCase('DoubleQuote',  '620061006400220070006100740068002E0063006E006600')]
     {$ENDIF}
     procedure Config_InvalidChars(const AHexPath: string);
 
@@ -278,8 +278,8 @@ type
     procedure Config_InvalidSyntax;
 
     // Verifies recovery from missing-file and directory path failures.
-    [TestCase('MissingFile', '0')]
-    [TestCase('Directory', '1')]
+    [NamedTestCase('MissingFile', '0')]
+    [NamedTestCase('Directory', '1')]
     procedure Config_PathFailureRecovery(const APathKind: Integer);
 
     // Tests that Unload clears the active effective configuration filename.
@@ -287,13 +287,13 @@ type
     procedure Config_UnloadClears;
 
     // Tests that relative configuration paths expand to absolute paths on Load.
-    [TestCase('SubDir', 'sub/test.cnf')]
-    [TestCase('CurrentDir', './test.cnf')]
+    [NamedTestCase('SubDir', 'sub/test.cnf')]
+    [NamedTestCase('CurrentDir', './test.cnf')]
     procedure Config_RelativePath(const ARelPath: string);
 
     // Tests that configuration paths containing Unicode characters are supported.
-    [TestCase('Accents', 'Conf_éà_Üñîçødé.cnf')]
-    [TestCase('Cyrillic', 'Конфиг_Тест.cnf')]
+    [NamedTestCase('Accents', 'Conf_éà_Üñîçødé.cnf')]
+    [NamedTestCase('Cyrillic', 'Конфиг_Тест.cnf')]
     procedure Config_UnicodePath(const AUnicodeFileName: string);
   end;
 
@@ -321,40 +321,40 @@ type
     procedure Life_VersionNumber;
 
     // Verifies concurrent queries share one loader and concurrent action registrations are retained.
-    [TestCase('Queries', '0')]
-    [TestCase('Registrations', '1')]
+    [NamedTestCase('Queries', '0')]
+    [NamedTestCase('Registrations', '1')]
     procedure Life_ConcurrentSingleton(const ARegister: Integer);
 
     // Competing Load callers wait for one initialization and share its ready result.
-    [TestCase('Workers2', '2')]
-    [TestCase('Workers3', '3')]
-    [TestCase('Workers15', '15')]
-    [TestCase('Workers32', '32')]
+    [NamedTestCase('Workers2', '2')]
+    [NamedTestCase('Workers3', '3')]
+    [NamedTestCase('Workers15', '15')]
+    [NamedTestCase('Workers32', '32')]
     procedure Life_ConcurrentLoad(const AWorkerCount: Integer);
 
     {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
     // Each header's aliases raise while unloaded and work after loading/reloading.
-    [TestCase('Native', '0')]
-    [TestCase('ASN1', '1')]
-    [TestCase('Configuration', '2')]
-    [TestCase('CertificateTransparency', '3')]
-    [TestCase('PKCS7', '4')]
-    [TestCase('SSL', '5')]
-    [TestCase('X509', '6')]
-    [TestCase('X509Verification', '7')]
-    [TestCase('X509Extensions', '8')]
-    [TestCase('X509Policy', '9')]
+    [NamedTestCase('Native', '0')]
+    [NamedTestCase('ASN1', '1')]
+    [NamedTestCase('Configuration', '2')]
+    [NamedTestCase('CertificateTransparency', '3')]
+    [NamedTestCase('PKCS7', '4')]
+    [NamedTestCase('SSL', '5')]
+    [NamedTestCase('X509', '6')]
+    [NamedTestCase('X509Verification', '7')]
+    [NamedTestCase('X509Extensions', '8')]
+    [NamedTestCase('X509Policy', '9')]
     procedure Stack_AliasesLifecycle(const AHeader: Integer);
     // Restores native and legacy stack routines from nil or the unloaded stub.
-    [TestCase('NilBindings', 'False')]
-    [TestCase('UnboundStubBindings', 'True')]
+    [NamedTestCase('NilBindings', 'False')]
+    [NamedTestCase('UnboundStubBindings', 'True')]
     procedure Stack_Rebind(const AStartWithStub: Boolean);
     // A repeated binding pass preserves a caller's valid replacement routine.
     [Test]
     procedure Stack_PreservesExistingBindings;
     // Loaded values must describe the chosen installation and restore the original inputs.
-    [TestCase('AbsoluteDirectory', 'False')]
-    [TestCase('RelativeDirectory', 'True')]
+    [NamedTestCase('AbsoluteDirectory', 'False')]
+    [NamedTestCase('RelativeDirectory', 'True')]
     procedure Life_EffectiveLibrarySettings(const ARelative: Boolean);
     // A matching crypto library must not be paired with another suffix candidate.
     [Test]
@@ -397,10 +397,10 @@ type
     procedure Life_RejectConfigWhenLoaded;
 
     // Tests that property mutation while failed is accepted, but Load remains blocked.
-    [TestCase('ConfigFile', '0')]
+    [NamedTestCase('ConfigFile', '0')]
     {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
-    [TestCase('OpenSSLPath', '1')]
-    [TestCase('SSLLibVersions', '2')]
+    [NamedTestCase('OpenSSLPath', '1')]
+    [NamedTestCase('SSLLibVersions', '2')]
     {$ENDIF}
     procedure Life_MutateWhenFailed(const APropId: Integer);
   end;
@@ -444,54 +444,54 @@ type
     procedure CB_FailureRecovery;
 
     // Verifies recursive public lifecycle calls raise without altering the outer operation.
-    [TestCase('LoadDuringLoad', '1,0')]
-    [TestCase('UnloadDuringLoad', '1,1')]
-    [TestCase('RollbackDuringLoad', '1,2')]
-    [TestCase('LoadDuringUnload', '2,0')]
-    [TestCase('UnloadDuringUnload', '2,1')]
-    [TestCase('RollbackDuringUnload', '2,2')]
-    [TestCase('RegisterDuringLoad', '1,3')]
-    [TestCase('RegisterDuringUnload', '2,3')]
-    [TestCase('UnregisterDuringLoad', '1,4')]
-    [TestCase('UnregisterDuringUnload', '2,4')]
+    [NamedTestCase('LoadDuringLoad', '1,0')]
+    [NamedTestCase('UnloadDuringLoad', '1,1')]
+    [NamedTestCase('RollbackDuringLoad', '1,2')]
+    [NamedTestCase('LoadDuringUnload', '2,0')]
+    [NamedTestCase('UnloadDuringUnload', '2,1')]
+    [NamedTestCase('RollbackDuringUnload', '2,2')]
+    [NamedTestCase('RegisterDuringLoad', '1,3')]
+    [NamedTestCase('RegisterDuringUnload', '2,3')]
+    [NamedTestCase('UnregisterDuringLoad', '1,4')]
+    [NamedTestCase('UnregisterDuringUnload', '2,4')]
     procedure State_Recursive(const APhase, AOperation: Integer);
 
     // Ready registration runs immediately; failed registration queues until reset.
-    [TestCase('Ready', '0')]
-    [TestCase('Failed', '1')]
+    [NamedTestCase('Ready', '0')]
+    [NamedTestCase('Failed', '1')]
     procedure CB_RegistrationState(const AFailed: Integer);
-    [TestCase('Inactive', '0')]
-    [TestCase('Ready', '1')]
-    [TestCase('Failed', '2')]
+    [NamedTestCase('Inactive', '0')]
+    [NamedTestCase('Ready', '1')]
+    [NamedTestCase('Failed', '2')]
     procedure CB_Unregister(const AState: Integer);
     [Test]
     procedure CB_RegistrationIdentity;
-    [TestCase('Load', '0')]
-    [TestCase('Unload', '1')]
+    [NamedTestCase('Load', '0')]
+    [NamedTestCase('Unload', '1')]
     procedure CB_ImmediateFailure(const AUnload: Integer);
-    [TestCase('LoadDuringAdd', '0,0')]
-    [TestCase('UnloadDuringAdd', '0,1')]
-    [TestCase('RegisterDuringAdd', '0,2')]
-    [TestCase('UnregisterDuringAdd', '0,3')]
-    [TestCase('LoadDuringRemove', '1,0')]
-    [TestCase('UnloadDuringRemove', '1,1')]
-    [TestCase('RegisterDuringRemove', '1,2')]
-    [TestCase('UnregisterDuringRemove', '1,3')]
+    [NamedTestCase('LoadDuringAdd', '0,0')]
+    [NamedTestCase('UnloadDuringAdd', '0,1')]
+    [NamedTestCase('RegisterDuringAdd', '0,2')]
+    [NamedTestCase('UnregisterDuringAdd', '0,3')]
+    [NamedTestCase('LoadDuringRemove', '1,0')]
+    [NamedTestCase('UnloadDuringRemove', '1,1')]
+    [NamedTestCase('RegisterDuringRemove', '1,2')]
+    [NamedTestCase('UnregisterDuringRemove', '1,3')]
     procedure CB_ImmediateReentry(const AUnload, AOperation: Integer);
-    [TestCase('Register', '0')]
-    [TestCase('Unregister', '1')]
+    [NamedTestCase('Register', '0')]
+    [NamedTestCase('Unregister', '1')]
     procedure CB_ConcurrentMutation(const ARemove: Integer);
 
     // Concurrent workers register/remove distinct actions once without changing readiness.
     // Worker count and initial readiness are supplied by each test case; no stress loops.
-    [TestCase('Inactive2', '2,0')]
-    [TestCase('Ready2', '2,1')]
-    [TestCase('Inactive3', '3,0')]
-    [TestCase('Ready3', '3,1')]
-    [TestCase('Inactive15', '15,0')]
-    [TestCase('Ready15', '15,1')]
-    [TestCase('Inactive32', '32,0')]
-    [TestCase('Ready32', '32,1')]
+    [NamedTestCase('Inactive2', '2,0')]
+    [NamedTestCase('Ready2', '2,1')]
+    [NamedTestCase('Inactive3', '3,0')]
+    [NamedTestCase('Ready3', '3,1')]
+    [NamedTestCase('Inactive15', '15,0')]
+    [NamedTestCase('Ready15', '15,1')]
+    [NamedTestCase('Inactive32', '32,0')]
+    [NamedTestCase('Ready32', '32,1')]
     procedure CB_ConcurrentActions(const AWorkerCount, AReady: Integer);
 
     // Verifies an uncaught recursive-call error fails initialization and permits later recovery.
@@ -507,35 +507,35 @@ type
     procedure State_ReadDuringUnload;
 
     // Verifies changed values are rejected and repeated inputs are safe during callbacks.
-    [TestCase('LoadConfigChange', '1,0,0')]
-    [TestCase('UnloadConfigChange', '2,0,0')]
-    [TestCase('RollbackConfigChange', '3,0,0')]
-    [TestCase('LoadConfigRepeat', '1,0,1')]
-    [TestCase('UnloadConfigRepeat', '2,0,1')]
-    [TestCase('RollbackConfigRepeat', '3,0,1')]
-    [TestCase('LoadPathChange', '1,1,0')]
-    [TestCase('UnloadPathChange', '2,1,0')]
-    [TestCase('RollbackPathChange', '3,1,0')]
-    [TestCase('LoadPathRepeat', '1,1,1')]
-    [TestCase('UnloadPathRepeat', '2,1,1')]
-    [TestCase('RollbackPathRepeat', '3,1,1')]
-    [TestCase('LoadVersionsChange', '1,2,0')]
-    [TestCase('UnloadVersionsChange', '2,2,0')]
-    [TestCase('RollbackVersionsChange', '3,2,0')]
-    [TestCase('LoadVersionsRepeat', '1,2,1')]
-    [TestCase('UnloadVersionsRepeat', '2,2,1')]
-    [TestCase('RollbackVersionsRepeat', '3,2,1')]
-    [TestCase('LoadRequiredChange', '1,3,0')]
-    [TestCase('UnloadRequiredChange', '2,3,0')]
-    [TestCase('RollbackRequiredChange', '3,3,0')]
-    [TestCase('LoadRequiredRepeat', '1,3,1')]
-    [TestCase('UnloadRequiredRepeat', '2,3,1')]
-    [TestCase('RollbackRequiredRepeat', '3,3,1')]
+    [NamedTestCase('LoadConfigChange', '1,0,0')]
+    [NamedTestCase('UnloadConfigChange', '2,0,0')]
+    [NamedTestCase('RollbackConfigChange', '3,0,0')]
+    [NamedTestCase('LoadConfigRepeat', '1,0,1')]
+    [NamedTestCase('UnloadConfigRepeat', '2,0,1')]
+    [NamedTestCase('RollbackConfigRepeat', '3,0,1')]
+    [NamedTestCase('LoadPathChange', '1,1,0')]
+    [NamedTestCase('UnloadPathChange', '2,1,0')]
+    [NamedTestCase('RollbackPathChange', '3,1,0')]
+    [NamedTestCase('LoadPathRepeat', '1,1,1')]
+    [NamedTestCase('UnloadPathRepeat', '2,1,1')]
+    [NamedTestCase('RollbackPathRepeat', '3,1,1')]
+    [NamedTestCase('LoadVersionsChange', '1,2,0')]
+    [NamedTestCase('UnloadVersionsChange', '2,2,0')]
+    [NamedTestCase('RollbackVersionsChange', '3,2,0')]
+    [NamedTestCase('LoadVersionsRepeat', '1,2,1')]
+    [NamedTestCase('UnloadVersionsRepeat', '2,2,1')]
+    [NamedTestCase('RollbackVersionsRepeat', '3,2,1')]
+    [NamedTestCase('LoadRequiredChange', '1,3,0')]
+    [NamedTestCase('UnloadRequiredChange', '2,3,0')]
+    [NamedTestCase('RollbackRequiredChange', '3,3,0')]
+    [NamedTestCase('LoadRequiredRepeat', '1,3,1')]
+    [NamedTestCase('UnloadRequiredRepeat', '2,3,1')]
+    [NamedTestCase('RollbackRequiredRepeat', '3,3,1')]
     procedure Config_CallbackMutation(const APhase, AProperty, ARepeat: Integer);
 
     // Verifies effective filename publication follows successful readiness.
-    [TestCase('Absolute', '0')]
-    [TestCase('Relative', '1')]
+    [NamedTestCase('Absolute', '0')]
+    [NamedTestCase('Relative', '1')]
     procedure Config_Publication(const ARelative: Integer);
 
     // Verifies rollback retains configured input without publishing a ready filename.
@@ -551,9 +551,9 @@ type
     procedure Info_NativeValues;
 
     // Verifies configuration directories remain fixed after changing the working directory.
-    [TestCase('Absolute', '0')]
-    [TestCase('Relative', '1')]
-    [TestCase('UnicodeDirectory', '2')]
+    [NamedTestCase('Absolute', '0')]
+    [NamedTestCase('Relative', '1')]
+    [NamedTestCase('UnicodeDirectory', '2')]
     procedure Info_ConfigDirectory(const AKind: Integer);
 
     // Verifies direct and compatibility loads share TLS initialization and ownership.
@@ -566,26 +566,26 @@ type
 
     {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
     // Verifies unavailable native metadata is represented by empty values.
-    [TestCase('NullResult', '0')]
-    [TestCase('MissingSymbol', '1')]
+    [NamedTestCase('NullResult', '0')]
+    [NamedTestCase('MissingSymbol', '1')]
     procedure Info_Unavailable(const AKind: Integer);
 
     // Verifies empty and relative native discovery filenames have stable directory semantics.
-    [TestCase('Empty', '0')]
-    [TestCase('Relative', '1')]
-    [TestCase('Missing', '2')]
-    [TestCase('Malformed', '3')]
-    [TestCase('Directory', '4')]
+    [NamedTestCase('Empty', '0')]
+    [NamedTestCase('Relative', '1')]
+    [NamedTestCase('Missing', '2')]
+    [NamedTestCase('Malformed', '3')]
+    [NamedTestCase('Directory', '4')]
     procedure Info_Discovery(const AKind: Integer);
 
     // An explicit optional file must not invoke discovery, even if defaults exist.
-    [TestCase('ValidDefault', 'False')]
-    [TestCase('InvalidDefault', 'True')]
+    [NamedTestCase('ValidDefault', 'False')]
+    [NamedTestCase('InvalidDefault', 'True')]
     procedure Config_NoFallback(const AInvalidDefault: Boolean);
 
     // Verifies native crypto/SSL initialization failure occurs before runtime callbacks.
-    [TestCase('Crypto', '0')]
-    [TestCase('SSL', '1')]
+    [NamedTestCase('Crypto', '0')]
+    [NamedTestCase('SSL', '1')]
     procedure Runtime_InitFailure(const AKind: Integer);
     {$ENDIF}
 
@@ -595,8 +595,8 @@ type
 
     {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
     // Verifies all symbol resetters run and readiness fails when cleanup raises.
-    [TestCase('SingleFailure', '0')]
-    [TestCase('MultipleFailures', '1')]
+    [NamedTestCase('SingleFailure', '0')]
+    [NamedTestCase('MultipleFailures', '1')]
     procedure Life_UnloaderFailure(const ASecondFailure: Integer);
 
     // Verifies a load exception survives a subsequent header-cleanup exception.

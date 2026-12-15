@@ -40,8 +40,8 @@ type
     [Test]
     procedure Manual_Exception;
     /// <summary>Repeated Load does not acquire fixture reference counts.</summary>
-    [TestCase('OneLoad', '1')]
-    [TestCase('ThreeLoads', '3')]
+    [NamedTestCase('OneLoad', '1')]
+    [NamedTestCase('ThreeLoads', '3')]
     procedure Manual_Repeated(const ACount: Integer);
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
     /// <summary>A missing dynamic library returns False without hiding the result.</summary>

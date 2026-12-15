@@ -10,7 +10,7 @@ that every target, compiler version or OpenSSL distribution has been validated.
 - Delphi with the SDK/toolchain for the selected target. The sources use Delphi
   namespaces and System.IOUtils; project files contain target-specific settings.
 - A source version of [DUnitX](https://github.com/VSoftTechnologies/DUnitX)
-  supporting the test attributes used here, including AutoNameTestCase.
+  2.0 or later (the tests use NamedTestCase, which older versions lack).
   DUnitX is an external dependency, not a TaurusTLS submodule. Obtain a separate
   source checkout and configure its Source directory through the DUNITX path
   macro used by the test project (or the compiler search path).

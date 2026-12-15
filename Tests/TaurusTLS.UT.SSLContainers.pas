@@ -38,51 +38,51 @@ type
   [Category('Bytes')]
   TBytesFixture = class(TCustomBytesFixture)
   public
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure BytesSame(AHexStr: string); overload;
-    [AutoNameTestCase('0')]
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('0')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure BytesSame(ASize: NativeUInt); overload;
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure BytesCopy(AHexStr: string); overload;
-    [AutoNameTestCase('0')]
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('0')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure BytesCopy(ASize: NativeUInt); overload;
     [Test]
     procedure BioNull(ASize: NativeUInt); overload;
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure BioSame(AHexStr: string); overload;
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure BioSame(ASize: NativeUInt); overload;
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure BioCopy(AHexStr: string); overload;
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure BioCopy(ASize: NativeUInt); overload;
-    [AutoNameTestCase('383, 1')]
-    [AutoNameTestCase('383, 15')]
+    [TestCase('383, 1')]
+    [TestCase('383, 15')]
     procedure BioRepeat(ASize, ACount: NativeUInt);
-    [AutoNameTestCase('383, 1')]
-    [AutoNameTestCase('383, 15')]
+    [TestCase('383, 1')]
+    [TestCase('383, 15')]
     procedure BioRepeatOneLock(ASize, ACount: NativeUInt);
   end;
 
@@ -96,24 +96,24 @@ type
     procedure TestWipeBytes;
     procedure TestWipeBio;
   public
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure WipeBytes(AHexStr: string); overload;
-    [AutoNameTestCase('0')]
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('0')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure WipeBytes(ASize: NativeUInt); overload;
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure WipeBio(AHexStr: string); overload;
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure WipeBio(ASize: NativeUInt); overload;
   end;
 
@@ -127,29 +127,29 @@ type
     class function NewBytes(ABytes: TBytes): ITaurusTLS_Bytes; overload;
     class function NewBytes(AHexStr: string): ITaurusTLS_Bytes; overload;
   public
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure Bytes(AHexStr: string); overload;
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure Bytes(ASize: NativeUInt); overload;
-    [AutoNameTestCase('e2')]
-    [AutoNameTestCase('026ca6b4d0761ebfcd933a3f7b379e')]
-    [AutoNameTestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
+    [TestCase('e2')]
+    [TestCase('026ca6b4d0761ebfcd933a3f7b379e')]
+    [TestCase('941833f8ffd98ea2861d8c9f718d3f4d'+
       '7ca37f0214e733d1bd1426bfa03fa2c0')]
     procedure Bio(AHexStr: string); overload;
-    [AutoNameTestCase('1024')]
-    [AutoNameTestCase('177')]
-    [AutoNameTestCase('383')]
+    [TestCase('1024')]
+    [TestCase('177')]
+    [TestCase('383')]
     procedure Bio(ASize: NativeUInt); overload;
-    [AutoNameTestCase('383, 1')]
-    [AutoNameTestCase('383, 15')]
+    [TestCase('383, 1')]
+    [TestCase('383, 15')]
     procedure BioRepeat(ASize, ACount: NativeUInt);
-    [AutoNameTestCase('383, 1')]
-    [AutoNameTestCase('383, 15')]
+    [TestCase('383, 1')]
+    [TestCase('383, 15')]
     procedure BioRepeatOneLock(ASize, ACount: NativeUInt);
   end;
 
@@ -160,21 +160,21 @@ type
     procedure CheckPassphrase(AVault: ITaurusTLS_PassphraseVault;
       const APassStr: UTF8String);
   public
-    [TestCase('''Empty String''', '')]
-    [TestCase('''Cyrillic''', '1A043804400438043B04380446043004')]
-    [TestCase('''The Book (German)''',
+    [NamedTestCase('''Empty String''', '')]
+    [NamedTestCase('''Cyrillic''', '1A043804400438043B04380446043004')]
+    [NamedTestCase('''The Book (German)''',
       '64006900650020004200FC006300680065007200')]
     procedure UnicodePassphrase(AHexStr: string);
-    [TestCase('''Empty String''', '')]
-    [TestCase('''Test String''', '5465737420537472696E67')]
+    [NamedTestCase('''Empty String''', '')]
+    [NamedTestCase('''Test String''', '5465737420537472696E67')]
     procedure RawBytePassphrase(AHexStr: string);
-    [TestCase('''Empty String''', '')]
-    [TestCase('''Test String''', '5465737420537472696E67')]
+    [NamedTestCase('''Empty String''', '')]
+    [NamedTestCase('''Test String''', '5465737420537472696E67')]
     procedure AnsiPassphrase(AHexStr: string);
-    [TestCase('''Empty String''', '')]
-    [TestCase('''Test String''', '5465737420537472696E67')]
-    [TestCase('Cyrillic', 'D09AD0B8D180D0B8D0BBD0B8D186D0B0')]
-    [TestCase('''The Book (German)''', '6469652042C3BC63686572')]
+    [NamedTestCase('''Empty String''', '')]
+    [NamedTestCase('''Test String''', '5465737420537472696E67')]
+    [NamedTestCase('Cyrillic', 'D09AD0B8D180D0B8D0BBD0B8D186D0B0')]
+    [NamedTestCase('''The Book (German)''', '6469652042C3BC63686572')]
     procedure UTF8Passphrase(AHexStr: string);
   end;
 

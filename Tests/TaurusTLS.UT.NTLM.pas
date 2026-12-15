@@ -30,17 +30,17 @@ type
     procedure Status_NotLoaded;
     [Test]
     procedure Status_Failed;
-    [TestCase('SingleCycle', '1')]
-    [TestCase('RepeatedCycle', '2')]
+    [NamedTestCase('SingleCycle', '1')]
+    [NamedTestCase('RepeatedCycle', '2')]
     procedure Status_LoadUnload(const ACycles: Integer);
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Ready', '1')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Ready', '1')]
     procedure Hooks_Static(const AReady: Integer);
-    [TestCase('SingleCycle', '1')]
-    [TestCase('RepeatedCycle', '2')]
+    [NamedTestCase('SingleCycle', '1')]
+    [NamedTestCase('RepeatedCycle', '2')]
     procedure Hooks_KeepForeignAssignments(const ACycles: Integer);
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Ready', '1')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Ready', '1')]
     procedure Hooks_PreserveHashAndFIPS(const AReady: Integer);
     [Test]
     procedure Hooks_PreserveMD4Policy;
@@ -48,12 +48,12 @@ type
     procedure Funcs_ReflectNativeAlgorithms;
     [Test]
     procedure Funcs_RejectNativePolicy;
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Failed', '1')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Failed', '1')]
     procedure Responses_NotReady(const AFailed: Integer);
-    [TestCase('Empty', '0')]
-    [TestCase('Short', '7')]
-    [TestCase('Long', '9')]
+    [NamedTestCase('Empty', '0')]
+    [NamedTestCase('Short', '7')]
+    [NamedTestCase('Long', '9')]
     procedure Responses_InvalidChallenge(const ALength: Integer);
   end;
 
@@ -84,31 +84,31 @@ type
     [TearDownFixture]
     procedure TearDownFixture;
     // Independent NTLMv1 known-answer vector (password Password, challenge below).
-    [AutoNameTestCase('Password,0123456789ABCDEF,67C43011F30298A2AD35ECE64F16331C44BDBED927841F94')]
-    [AutoNameTestCase(',0123456789ABCDEF,3A2EB2B1B13B01B8491AB00C070DD7E1DA0B98040B02C03F')]
+    [TestCase('Password,0123456789ABCDEF,67C43011F30298A2AD35ECE64F16331C44BDBED927841F94')]
+    [TestCase(',0123456789ABCDEF,3A2EB2B1B13B01B8491AB00C070DD7E1DA0B98040B02C03F')]
     procedure NTLMResponse(APassword, AChallengeHex, AExpectedHex: string);
 
-    [AutoNameTestCase('Password,0123456789ABCDEF,98DEF7B87F88AA5DAFE2DF779688A172DEF11C7D5CCDEF13')]
-    [AutoNameTestCase(',0123456789ABCDEF,BADA4716C630D691180E163FBDD87CDE5F3231384D879388')]
-    [AutoNameTestCase('12345678901234,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
+    [TestCase('Password,0123456789ABCDEF,98DEF7B87F88AA5DAFE2DF779688A172DEF11C7D5CCDEF13')]
+    [TestCase(',0123456789ABCDEF,BADA4716C630D691180E163FBDD87CDE5F3231384D879388')]
+    [TestCase('12345678901234,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
 {$IFNDEF MSWINDOWS}
-    [AutoNameTestCase('123456789012345678,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
+    [TestCase('123456789012345678,0123456789ABCDEF,38168116ACE3F33E09EF1267EB1EDE5938DD83CC3D9CCA19')]
 {$ENDIF}
     procedure LMResponse(APassword, AChallengeHex, AExpectedHex: string);
 {$IFDEF MSWINDOWS}
-    [TestCase('Overlength', '0')]
-    [TestCase('Unrepresentable', '1')]
+    [NamedTestCase('Overlength', '0')]
+    [NamedTestCase('Unrepresentable', '1')]
     procedure Type3LMFallback(const AUnicode: Integer);
     [Test]
     procedure AccentedOEMLMResponse;
 {$ENDIF}
 
     // Guards check writes around the 8-byte DES output, not input overreads.
-    [AutoNameTestCase('1,1')]
-    [AutoNameTestCase('4,4')]
-    [AutoNameTestCase('16,16')]
-    [AutoNameTestCase('1,16')]
-    [AutoNameTestCase('16,1')]
+    [TestCase('1,1')]
+    [TestCase('4,4')]
+    [TestCase('16,16')]
+    [TestCase('1,16')]
+    [TestCase('16,1')]
     procedure DESBoundary(ALeftGuard, ARightGuard: Integer);
     [Test]
     procedure ResponseBoundary;

@@ -37,28 +37,28 @@ type
     [Test]
     [IgnoreMemoryLeaks]
     procedure NewRandomNegative;
-    [AutoNameTestCase('5')]
+    [TestCase('5')]
     procedure NewRandomPositive(Iterations: NativeUInt);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomMemory(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomBytes(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomBoundary(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomByte(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomInt(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomInt64(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomExtended(Source: TRandomSrc; Items, Size: TIdC_SIZET);
   end;
 
@@ -72,28 +72,28 @@ type
     [Test]
     [IgnoreMemoryLeaks]
     procedure NewRandomNegative;
-    [AutoNameTestCase('5')]
+    [TestCase('5')]
     procedure NewRandomPositive(Iterations: NativeUInt);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomMemory(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomBytes(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomBoundary(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomByte(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomInt(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomInt64(Source: TRandomSrc; Items, Size: TIdC_SIZET);
-    [AutoNameTestCase('rsPrivate,5,1024')]
-    [AutoNameTestCase('rsPublic,5,1024')]
+    [TestCase('rsPrivate,5,1024')]
+    [TestCase('rsPublic,5,1024')]
     procedure RandomExtended(Source: TRandomSrc; Items, Size: TIdC_SIZET);
   end;
 
