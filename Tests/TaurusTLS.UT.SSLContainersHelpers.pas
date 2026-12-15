@@ -337,8 +337,8 @@ type
     [TestCase('English_WithTwoTermNulls_ReadAll', cTestString+',0,0,2')]
     [TestCase('English_WithoutTermNull_Read_2_6', cTestString+',2,6,0')]
     [TestCase('English_WithTwoTermNulls_Read_1_8', cTestString+',1,8,2')]
-    [TestCase('Latin_WithoutTermNull_Read_8_64', cLatinChars+',0,8,64')]
-    [TestCase('Latin_WithOneTermNull_Read_16_32', cLatinChars+',1,16,32')]
+    [TestCase('Latin_WithoutTermNull_Read_8_64', cLatinChars+',8,64,0')]
+    [TestCase('Latin_WithOneTermNull_Read_16_32', cLatinChars+',16,32,1')]
     // Verifies TBytesFactory.Create method with TStream parameter
     procedure CreateFromStream(AHexStr: UnicodeString; AOffset, ACount: Int64;
       AAddTrailingNulls: TTrailingNulls);
@@ -358,8 +358,8 @@ type
     [TestCase('English_WithTwoTermNulls_ReadAll', cTestString+',0,0,2')]
     [TestCase('English_WithoutTermNull_Read_2_6', cTestString+',2,6,0')]
     [TestCase('English_WithTwoTermNulls_Read_1_8', cTestString+',1,8,2')]
-    [TestCase('Latin_WithoutTermNull_Read_8_64', cLatinChars+',0,8,64')]
-    [TestCase('Latin_WithOneTermNull_Read_16_32', cLatinChars+',1,16,32')]
+    [TestCase('Latin_WithoutTermNull_Read_8_64', cLatinChars+',8,64,0')]
+    [TestCase('Latin_WithOneTermNull_Read_16_32', cLatinChars+',16,32,1')]
     // Verifies TBytesFactory.CreateAndWipeMemBuf method
     procedure CreateFromStreamAndWipe(AHexStr: UnicodeString;
       AOffset, ACount: Int64; AAddTrailingNulls: TTrailingNulls);
