@@ -2758,6 +2758,7 @@ type
     class var FLevelLock: TIdCriticalSection;
     class var FPasswordLock: TIdCriticalSection;
     class var FVerifyLock: TIdCriticalSection;
+    class var FMsgLock: TIdCriticalSection;
     class var FSNILock: TIdCriticalSection;
     class procedure ReleaseResources; static;
   public
@@ -3145,7 +3146,7 @@ begin
   }
   LErr := GStack.WSGetLastError;
   try
-    TTaurusTLSRuntime.FVerifyLock.Enter;
+    TTaurusTLSRuntime.FMsgLock.Enter;
     try
       {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
       // TTaurusTLSContext.InitContext passes Self as the message callback
@@ -3192,7 +3193,7 @@ begin
         LHelper := nil;
       end;
     finally
-      TTaurusTLSRuntime.FVerifyLock.Leave;
+      TTaurusTLSRuntime.FMsgLock.Leave;
     end;
   finally
     GStack.WSSetLastError(LErr);
@@ -3297,6 +3298,7 @@ begin
     FLevelLock := TIdCriticalSection.Create;
     FPasswordLock := TIdCriticalSection.Create;
     FVerifyLock := TIdCriticalSection.Create;
+    FMsgLock := TIdCriticalSection.Create;
     FSNILock := TIdCriticalSection.Create;
   except
     // A failed class constructor must release any locks already created.
@@ -3308,6 +3310,7 @@ end;
 class procedure TTaurusTLSRuntime.ReleaseResources;
 begin
   FreeAndNil(FSNILock);
+  FreeAndNil(FMsgLock);
   FreeAndNil(FVerifyLock);
   FreeAndNil(FPasswordLock);
   FreeAndNil(FLevelLock);
