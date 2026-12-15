@@ -1985,6 +1985,12 @@ type
     /// <summary>
     /// Occurs for each client certificate-verification error during the TLS handshake.
     /// </summary>
+    /// <remarks>
+    /// This event runs on the thread performing the TLS handshake. Different
+    /// connections can call the same handler concurrently. TaurusTLS does not
+    /// serialize these calls. The application must synchronize access to
+    /// shared resources used by the handler.
+    /// </remarks>
     /// <param name="ASender">
     /// The object that triggers the event.
     /// </param>
@@ -2012,6 +2018,12 @@ type
     /// Use this event to inspect the intermediate result and current certificate
     /// and decide whether verification should continue.
     /// </summary>
+    /// <remarks>
+    /// This event runs on the thread performing the TLS handshake. Different
+    /// connections can call the same handler concurrently. TaurusTLS does not
+    /// serialize these calls. The application must synchronize access to
+    /// shared resources used by the handler.
+    /// </remarks>
     /// <param name="ASender">
     /// The object that triggers the event.
     /// </param>
@@ -2923,25 +2935,20 @@ begin
   Result := 0;
   LErr := GStack.WSGetLastError;
   try
-    TTaurusTLSRuntime.FVerifyLock.Enter;
+    LSSL := X509_STORE_CTX_get_ex_data(x509_ctx,
+      SSL_get_ex_data_X509_STORE_CTX_idx());
+    if LSSL = nil then
+      Exit;
+    {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+    LSocket := TTaurusTLSSocket(SSL_get_app_data(LSSL));
+    {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
+    if LSocket = nil then
+      Exit;
     try
-      LSSL := X509_STORE_CTX_get_ex_data(x509_ctx,
-        SSL_get_ex_data_X509_STORE_CTX_idx());
-      if LSSL = nil then
-        Exit;
-      {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-      LSocket := TTaurusTLSSocket(SSL_get_app_data(LSSL));
-      {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-      if LSocket = nil then
-        Exit;
-      try
-        Result := LSocket.VerifyPeerCertificate(preverify_ok, x509_ctx);
-      except
-        // Propagate the original exception after OpenSSL returns to Pascal.
-        LSocket.FVerifyException := TObject(AcquireExceptionObject);
-      end;
-    finally
-      TTaurusTLSRuntime.FVerifyLock.Leave;
+      Result := LSocket.VerifyPeerCertificate(preverify_ok, x509_ctx);
+    except
+      // Propagate the original exception after OpenSSL returns to Pascal.
+      LSocket.FVerifyException := TObject(AcquireExceptionObject);
     end;
   finally
     GStack.WSSetLastError(LErr);
