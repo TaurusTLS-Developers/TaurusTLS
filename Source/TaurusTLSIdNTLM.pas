@@ -254,51 +254,6 @@ begin
 end;
 {$IFEND}
 
-function SetupLanManagerPassword(const APassword: string;
-  const ANonce: TIdBytes): TIdBytes;
-const
-  Magic: DES_cblock = ($4B, $47, $53, $21, $40, $23, $24, $25);
-var
-  LPassword: TIdBytes;
-  LPaddedPassword: array [0 .. 13] of Byte;
-  LHash: array [0 .. 20] of Byte;
-  LKey: DES_cblock;
-  LLen: Integer;
-begin
-  if GetFIPSMode() then
-    FIPSAlgorithmNotAllowed('DES');
-  CheckChallenge(ANonce);
-  RequireNTLMReady;
-{$IF Defined(DCC) and Defined(WINDOWS)}
-  // Indy uses this callback for plain NTLMv1. Send the NT response when LM is unavailable.
-  if not TryEncodeLMPassword(APassword.ToUpperInvariant, LPassword) then
-    Exit(CreateNTPassword(APassword, ANonce));
-{$ELSE}
-  // Retain the existing platform encoding and truncation on other targets.
-{$IFDEF FPC}{$PUSH}{$WARN 4104 off}{$ENDIF}
-{$IFDEF DCC}
-  LPassword := IndyTextEncoding_OSDefault.GetBytes(APassword.ToUpperInvariant);
-{$ELSE}
-  LPassword := IndyTextEncoding_OSDefault.GetBytes(UpperCase(APassword));
-{$ENDIF}
-{$IFDEF FPC}{$POP}{$ENDIF}
-{$IFEND}
-  FillChar(LPaddedPassword, SizeOf(LPaddedPassword), 0);
-  LLen := Integer(IndyMin(Length(LPassword), SizeOf(LPaddedPassword)));
-  if LLen > 0 then
-    Move(LPassword[0], LPaddedPassword[0], LLen);
-  FillChar(LHash, SizeOf(LHash), 0);
-  FillChar(LKey, SizeOf(LKey), 0);
-  Move(LPaddedPassword[0], LKey[0], 7);
-  Encrypt_DES(LKey, @LHash[0], @Magic[0]);
-  Move(LPaddedPassword[7], LKey[0], 7);
-  Encrypt_DES(LKey, @LHash[8], @Magic[0]);
-{$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
-  SetLength(Result, 24);
-{$IFDEF FPC}{$POP}{$ENDIF}
-  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
-end;
-
 function CreateNTPassword(const APassword: string;
   const ANonce: TIdBytes): TIdBytes;
 var
@@ -342,6 +297,51 @@ begin
   finally
     EVP_MD_free(LMD);
   end;
+{$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
+  SetLength(Result, 24);
+{$IFDEF FPC}{$POP}{$ENDIF}
+  calc_resp(PDES_cblock(@LHash[0]), ANonce, @Result[0]); // PALOFF REDU23-Typecasts that possibly can be omitted
+end;
+
+function SetupLanManagerPassword(const APassword: string;
+  const ANonce: TIdBytes): TIdBytes;
+const
+  Magic: DES_cblock = ($4B, $47, $53, $21, $40, $23, $24, $25);
+var
+  LPassword: TIdBytes;
+  LPaddedPassword: array [0 .. 13] of Byte;
+  LHash: array [0 .. 20] of Byte;
+  LKey: DES_cblock;
+  LLen: Integer;
+begin
+  if GetFIPSMode() then
+    FIPSAlgorithmNotAllowed('DES');
+  CheckChallenge(ANonce);
+  RequireNTLMReady;
+{$IF Defined(DCC) and Defined(WINDOWS)}
+  // Indy uses this callback for plain NTLMv1. Send the NT response when LM is unavailable.
+  if not TryEncodeLMPassword(APassword.ToUpperInvariant, LPassword) then
+    Exit(CreateNTPassword(APassword, ANonce));
+{$ELSE}
+  // Retain the existing platform encoding and truncation on other targets.
+{$IFDEF FPC}{$PUSH}{$WARN 4104 off}{$ENDIF}
+{$IFDEF DCC}
+  LPassword := IndyTextEncoding_OSDefault.GetBytes(APassword.ToUpperInvariant);
+{$ELSE}
+  LPassword := IndyTextEncoding_OSDefault.GetBytes(UpperCase(APassword));
+{$ENDIF}
+{$IFDEF FPC}{$POP}{$ENDIF}
+{$IFEND}
+  FillChar(LPaddedPassword, SizeOf(LPaddedPassword), 0);
+  LLen := Integer(IndyMin(Length(LPassword), SizeOf(LPaddedPassword)));
+  if LLen > 0 then
+    Move(LPassword[0], LPaddedPassword[0], LLen);
+  FillChar(LHash, SizeOf(LHash), 0);
+  FillChar(LKey, SizeOf(LKey), 0);
+  Move(LPaddedPassword[0], LKey[0], 7);
+  Encrypt_DES(LKey, @LHash[0], @Magic[0]);
+  Move(LPaddedPassword[7], LKey[0], 7);
+  Encrypt_DES(LKey, @LHash[8], @Magic[0]);
 {$IFDEF FPC}{$PUSH}{$WARN 5093 off}{$ENDIF}
   SetLength(Result, 24);
 {$IFDEF FPC}{$POP}{$ENDIF}
