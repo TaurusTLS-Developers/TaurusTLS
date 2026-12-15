@@ -14,8 +14,6 @@ unit TaurusTLS_Dsn_ResourceStrings;
 interface
 
 resourcestring
-  RSTaurusTLS = 'TaurusTLS';
-  RSAAboutMenuItemName = '&About TaurusTLS ';
   RSTaurusTLSVersion = '%s%s%s';
   RSTaurusTLSVersionPrefix = 'Version ';
   RSTaurusTLSDescription =
@@ -25,7 +23,6 @@ resourcestring
   RSLicense = 'TaurusTLS is dual licensed. You can review which license ' +
     'better suits your needs, and use that license.  See LICENSE.md ' +
     'for details.';
-  RSCopyright = 'Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.';
   RSOk = '&OK';
 
   // Indy licensing acknowlegement
