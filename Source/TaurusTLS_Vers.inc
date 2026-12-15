@@ -17,3 +17,8 @@ const
   gsTaurusTLSVersion = '1.1.0.61'; {do not localize}
   gsTaurusTLSProductName = 'TaurusTLS';  {do not localize}
   gsTaurusTLSProductVersion = '1.1.0.61'; {do not localize}
+
+resourcestring
+  RSCopyright = 'Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.';
+  RSTaurusTLS = 'TaurusTLS';
+  RSAAboutMenuItemName = '&About TaurusTLS ';
