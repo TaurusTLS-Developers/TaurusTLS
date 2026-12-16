@@ -1985,6 +1985,12 @@ type
     /// <summary>
     /// Occurs for each client certificate-verification error during the TLS handshake.
     /// </summary>
+    /// <remarks>
+    /// This event runs on the thread performing the TLS handshake. Different
+    /// connections can call the same handler concurrently. TaurusTLS does not
+    /// serialize these calls. The application must synchronize access to
+    /// shared resources used by the handler.
+    /// </remarks>
     /// <param name="ASender">
     /// The object that triggers the event.
     /// </param>
@@ -2012,6 +2018,12 @@ type
     /// Use this event to inspect the intermediate result and current certificate
     /// and decide whether verification should continue.
     /// </summary>
+    /// <remarks>
+    /// This event runs on the thread performing the TLS handshake. Different
+    /// connections can call the same handler concurrently. TaurusTLS does not
+    /// serialize these calls. The application must synchronize access to
+    /// shared resources used by the handler.
+    /// </remarks>
     /// <param name="ASender">
     /// The object that triggers the event.
     /// </param>
@@ -2746,6 +2758,7 @@ type
     class var FLevelLock: TIdCriticalSection;
     class var FPasswordLock: TIdCriticalSection;
     class var FVerifyLock: TIdCriticalSection;
+    class var FMsgLock: TIdCriticalSection;
     class var FSNILock: TIdCriticalSection;
     class procedure ReleaseResources; static;
   public
@@ -2923,25 +2936,20 @@ begin
   Result := 0;
   LErr := GStack.WSGetLastError;
   try
-    TTaurusTLSRuntime.FVerifyLock.Enter;
+    LSSL := X509_STORE_CTX_get_ex_data(x509_ctx,
+      SSL_get_ex_data_X509_STORE_CTX_idx());
+    if LSSL = nil then
+      Exit;
+    {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
+    LSocket := TTaurusTLSSocket(SSL_get_app_data(LSSL));
+    {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
+    if LSocket = nil then
+      Exit;
     try
-      LSSL := X509_STORE_CTX_get_ex_data(x509_ctx,
-        SSL_get_ex_data_X509_STORE_CTX_idx());
-      if LSSL = nil then
-        Exit;
-      {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
-      LSocket := TTaurusTLSSocket(SSL_get_app_data(LSSL));
-      {$IFDEF DCC}{$WARN UNSAFE_CAST DEFAULT}{$ENDIF}
-      if LSocket = nil then
-        Exit;
-      try
-        Result := LSocket.VerifyPeerCertificate(preverify_ok, x509_ctx);
-      except
-        // Propagate the original exception after OpenSSL returns to Pascal.
-        LSocket.FVerifyException := TObject(AcquireExceptionObject);
-      end;
-    finally
-      TTaurusTLSRuntime.FVerifyLock.Leave;
+      Result := LSocket.VerifyPeerCertificate(preverify_ok, x509_ctx);
+    except
+      // Propagate the original exception after OpenSSL returns to Pascal.
+      LSocket.FVerifyException := TObject(AcquireExceptionObject);
     end;
   finally
     GStack.WSSetLastError(LErr);
@@ -3138,7 +3146,7 @@ begin
   }
   LErr := GStack.WSGetLastError;
   try
-    TTaurusTLSRuntime.FVerifyLock.Enter;
+    TTaurusTLSRuntime.FMsgLock.Enter;
     try
       {$IFDEF DCC}{$WARN UNSAFE_CAST OFF}{$ENDIF}
       // TTaurusTLSContext.InitContext passes Self as the message callback
@@ -3185,7 +3193,7 @@ begin
         LHelper := nil;
       end;
     finally
-      TTaurusTLSRuntime.FVerifyLock.Leave;
+      TTaurusTLSRuntime.FMsgLock.Leave;
     end;
   finally
     GStack.WSSetLastError(LErr);
@@ -3290,6 +3298,7 @@ begin
     FLevelLock := TIdCriticalSection.Create;
     FPasswordLock := TIdCriticalSection.Create;
     FVerifyLock := TIdCriticalSection.Create;
+    FMsgLock := TIdCriticalSection.Create;
     FSNILock := TIdCriticalSection.Create;
   except
     // A failed class constructor must release any locks already created.
@@ -3301,6 +3310,7 @@ end;
 class procedure TTaurusTLSRuntime.ReleaseResources;
 begin
   FreeAndNil(FSNILock);
+  FreeAndNil(FMsgLock);
   FreeAndNil(FVerifyLock);
   FreeAndNil(FPasswordLock);
   FreeAndNil(FLevelLock);
