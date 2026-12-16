@@ -64,9 +64,8 @@ type
     'Checks TLS negotiation and client reconnect with minimum TLS 1.2/1.3 and a trusted test certificate. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Handshake')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
+  // Keep per-test leak checks disabled for all five loopback fixtures pending
+  // investigation of intermittent DUnitX reports. FastMM still checks at shutdown.
   [IgnoreMemoryLeaks]
   TIOHandshake = class(TIOFixture)
   public
@@ -85,9 +84,6 @@ type
     'Checks bidirectional UTF-8 text and binary payloads, including empty text and 64 KiB frames, with minimum TLS 1.2/1.3. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Transfer')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIOTransfer = class(TIOFixture)
   public
@@ -107,9 +103,6 @@ type
     'Checks untrusted-certificate rejection and successful negotiation with mixed TLS 1.2/1.3 minima. Expected TLS exceptions must reach the test handlers when debugging. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Rejection')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIORejection = class(TIOFixture)
   public
@@ -130,9 +123,6 @@ type
 // These tests exchange plaintext before requesting TLS on the same TCP connection.
   [TestFixture]
   [Category('Integration,IOHandlers,Integration.STARTTLS')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIOStartTLS = class(TIOFixture)
   public
@@ -158,9 +148,8 @@ type
     + 'with expired, self-signed, wrong-host and valid server certificates. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Certificate')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
+  // DUnitX intermittently reports per-test leaks on Win32 and Win64.
+  // FastMM reported no outstanding leaks at shutdown in isolated fixture runs.
   [IgnoreMemoryLeaks]
   TIOVerifyError = class(TIOFixture)
   strict private
