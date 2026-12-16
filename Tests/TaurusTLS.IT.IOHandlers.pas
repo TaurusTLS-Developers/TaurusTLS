@@ -69,6 +69,8 @@ type
   // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIOHandshake = class(TIOFixture)
+  private
+    procedure ConnectedSilent(AContext: TIdContext);
   public
     /// <summary>Both peers negotiate within the configured minimum and TLS 1.3 maximum.</summary>
     [TestCase('MinTLS12', '12')]
@@ -79,6 +81,9 @@ type
     [TestCase('MinTLS13', '13')]
     [Category('Integration,IOHandlers,Integration.Handshake,Integration.Reconnect')]
     procedure Reconnect(AVersion: Integer);
+    /// <summary>A TLS 1.3 session ticket is not application data: checking for data must not block on it.</summary>
+    [Test]
+    procedure SessionTicketIsNotData;
   end;
 
   [TestFixture('',
@@ -964,6 +969,28 @@ begin
   FClientIO.PassThrough := False;
   Connect;
   Exchange('Second session');
+end;
+
+procedure TIOHandshake.ConnectedSilent(AContext: TIdContext);
+begin
+  // Completes the handshake, which sends the session tickets, and no greeting.
+  AContext.Connection.IOHandler.ReadTimeout := cWait;
+  AContext.Connection.IOHandler.DefStringEncoding := IndyTextEncoding_UTF8;
+  TTaurusTLSIOHandlerSocket(AContext.Connection.IOHandler).PassThrough := False;
+end;
+
+procedure TIOHandshake.SessionTicketIsNotData;
+begin
+  Start(13, 13);
+  FServer.OnConnect := ConnectedSilent;
+  FClient.Connect;
+  Assert.IsTrue(FClientIO.Binding.Readable(cWait), 'No session ticket arrived');
+  Assert.IsFalse(FClientIO.Readable(0), 'A session ticket was reported as data');
+  CheckWorker;
+  Exchange('Still connected');
+  StopGuard;
+  FClient.Disconnect;
+  CheckWorker;
 end;
 
 procedure TIOTransfer.Text(AVersion: Integer);

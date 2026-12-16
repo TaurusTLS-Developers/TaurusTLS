@@ -3884,6 +3884,7 @@ function TTaurusTLSSocket.Readable: TTaurusTLSReadStatus;
 var
   buf : byte;   //PALOFF - Variables that are set, but never referenced
   Lr: integer;
+  LAutoRetry: Boolean;
 
 begin
   Result := sslNoData;
@@ -3892,7 +3893,17 @@ begin
 
   {Confirm that there is application data to be read from the OpenSSL decoded
    buffer, or in the wire buffer }
-  Lr := SSL_peek(fSSL, buf, 1);
+  // With SSL_MODE_AUTO_RETRY on, SSL_peek processes a record that carries no
+  // application data (a TLS 1.3 session ticket) and then blocks for the next one.
+  LAutoRetry := (SSL_get_mode(fSSL) and SSL_MODE_AUTO_RETRY) <> 0;
+  if LAutoRetry then
+    SSL_clear_mode(fSSL, SSL_MODE_AUTO_RETRY);  //PALOFF - Functions called as procedures
+  try
+    Lr := SSL_peek(fSSL, buf, 1);
+  finally
+    if LAutoRetry then
+      SSL_set_mode(fSSL, SSL_MODE_AUTO_RETRY);  //PALOFF - Functions called as procedures
+  end;
   if Lr > 0 then
     Result := sslDataAvailable
   else
