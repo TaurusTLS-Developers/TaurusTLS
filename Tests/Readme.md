@@ -10,7 +10,7 @@ that every target, compiler version or OpenSSL distribution has been validated.
 - Delphi with the SDK/toolchain for the selected target. The sources use Delphi
   namespaces and System.IOUtils; project files contain target-specific settings.
 - A source version of [DUnitX](https://github.com/VSoftTechnologies/DUnitX)
-  supporting the test attributes used here, including AutoNameTestCase.
+  2.0 or later (the tests use NamedTestCase, which older versions lack).
   DUnitX is an external dependency, not a TaurusTLS submodule. Obtain a separate
   source checkout and configure its Source directory through the DUNITX path
   macro used by the test project (or the compiler search path).
@@ -28,7 +28,20 @@ configuration, providers and deployment. These Delphi tests are distinct from
 ## Projects and build settings
 
 Open `TaurusTLS.UT.dproj` in RAD Studio and select the platform and configuration.
-Check its search paths for TaurusTLS, Indy, DUnitX and optional FastMM5 sources.
+Configure the RAD Studio environment variables used by the unit search path.
+The examples assume a dependency directory at `C:\deps`.
+
+| Project macro | Example value |
+| --- | --- |
+| `$(INDY)` | `C:\deps\Indy\Lib\Core;C:\deps\Indy\Lib\Protocols;C:\deps\Indy\Lib\System` |
+| `$(DUNITX)` | `C:\deps\DUnitX\v2.0.1\Source` |
+| `$(FASTMM5)` | `C:\deps\FastMM5` |
+
+If the IDE already provides compatible Indy units, a separate Indy checkout
+is optional. Point `$(DUNITX)` at the intended source version and check that
+older units do not take precedence. Set `$(FASTMM5)` for Windows configurations
+that enable FastMM5.
+
 Rebuild after changes to compiler defines or linking mode so the tests and
 library units use the same configuration. The project uses UNITTEST for test-only
 loader reset/hooks; do not enable this define in production builds.
@@ -46,7 +59,25 @@ The repository also contains focused lifecycle/isolation programs such as
 `TaurusTLS.Loader.Shutdown.dpr` and `TaurusTLS.FIPS.Isolation.dpr`. They are not
 additional fixtures automatically run by the ordinary executable.
 
+### Migration validation
+
+On 2026-12-15 the ordinary suite passed with DUnitX 2.0.1 and Delphi 37.0.
+These counts record the migration baseline and will change as coverage evolves.
+
+| Debug target | Passed / executed |
+| --- | ---: |
+| Win32 | 738 / 738 |
+| Win64 | 738 / 738 |
+| Linux64 | 723 / 723 |
+| macOS64 | 671 / 671 |
+
 ## Running the ordinary suite
+
+The ordinary, provider and framework test console runners set
+`TDUnitX.Options.MaxDegreeOfParallelism := 1` after parsing the command line,
+overriding `--mdop`. Windows and Linux fixtures load and unload the shared
+OpenSSL libraries in dynamic builds. Tests can also change process-wide
+loader state in statically linked builds.
 
 Run from the IDE or invoke the newly built executable. For example, from `Tests`:
 
@@ -66,6 +97,20 @@ The ordinary runner installs an NUnit XML logger. Inspect the reported failures,
 errors and leak results; do not use process exit status as the only diagnostic,
 since its outer exception handler prints unexpected exceptions without assigning
 an explicit failure exit code. TestInsight builds use a separate runner path.
+
+### Filtering and XML reports
+
+In DUnitX 2.x, use complete dot-separated name segments with `--run`.
+Method categories supplement fixture categories. For example,
+`--include:Integration.Rejection` also selects mixed-version negotiation cases.
+Use a distinct `--xmlfile` for each invocation in scripts and check the selected
+case names and counts in the XML. These filters apply to the ordinary runner.
+The provider runner uses `-scenario` instead.
+
+```powershell
+.\Win64\Debug\TaurusTLS.UT.exe -osp:".\test-assets\openssl-x64" --run:TaurusTLS.IT.IOHandlers.TIOVerifyError --xmlfile:verify.xml --exitbehavior:Continue
+.\Win64\Debug\TaurusTLS.UT.exe -osp:".\test-assets\openssl-x64" --include:Integration.Rejection --xmlfile:rejection.xml --exitbehavior:Continue
+```
 
 ### Ordinary-suite configuration options
 
@@ -118,6 +163,23 @@ Use existing readable helpers and meaningful failure/ownership assertions.
 Tests that mutate global loader state must restore it at their owning boundary;
 registration callbacks must be removed before their owners are destroyed.
 
+### Parameterized tests in DUnitX 2.x
+
+Use `NamedTestCase` for an explicit case name and `TestCase` for a name
+generated from the input values.
+
+```pascal
+[NamedTestCase('VerifiedControl', '0')]
+[TestCase('1')]
+procedure CloneSessionPolicy(ACertificate: Integer);
+```
+
+In the two-string form of `TestCase`, the second argument is the separator.
+The legacy spelling `[TestCase('VerifiedControl', '0')]` can cause a runtime
+error. Other legacy inputs can silently supply incorrect test data.
+Replace legacy `AutoNameTestCase` attributes with `TestCase` and check the
+generated names in filtered runs and XML reports.
+
 ## Windows memory diagnostics
 
 `TaurusTLSUTCompilerDefines.inc` controls optional FastMM5 integration:
@@ -132,6 +194,22 @@ sources/DLLs. Keep FastMM5 first in the program uses list, as the entry point do
 The fixture class constructor warms process-wide resource caches before test
 snapshots. Retained caches and asynchronous teardown still require ownership
 analysis; a functional pass does not prove the absence of invalid memory access.
+
+### Per-test checks and IOHandler suppressions
+
+DUnitX 2.0.1 measures net heap growth across setup, test execution and
+teardown, adjusting for allocations measured during runner and logger activity.
+FastMM measures the process-wide heap, so worker activity can overlap these
+measurements even when fixtures run serially.
+
+The loopback fixtures `TIOHandshake`, `TIOTransfer`, `TIORejection`,
+`TIOStartTLS` and `TIOVerifyError` use `[IgnoreMemoryLeaks]` pending investigation
+of intermittent DUnitX reports. The tests and assertions still run. The
+attribute suppresses DUnitX per-test leak checks for these fixtures only.
+FastMM shutdown reporting remains independent. A clean shutdown does not
+establish when individual allocations were released.
+
+### FastMM options and snapshots
 
 When the FastMM helper is active, its registered options include:
 
@@ -163,12 +241,15 @@ plus a follow-up after the run. Test numbers follow execution order. Compare
 allocation numbers within one process. A snapshot marked `complete=FALSE` may
 omit blocks. FastMM can count pending frees as live until it processes them.
 
-The post-teardown section compares a whole-test heap delta with DUnitX's sum of
-the separate setup, test and teardown deltas. These use separate samples and
-are diagnostic measurements. Allocations or frees between DUnitX phases can
-affect the comparison, and an allocation still live at teardown may be freed
-before shutdown. Snapshot mode leaves the ordinary per-test reporting rule in
-place.
+Snapshot mode keeps independent allocation counters for each monitor instance.
+Only the phase monitor writes per-test snapshots. Repeated samples from the
+whole-test monitor produce no extra snapshot records.
+
+The post-teardown section compares the raw whole-test heap delta with the
+sum of the setup, test and teardown deltas. Allocations and frees between
+phases can make these numbers differ. Neither number is the final DUnitX
+leak calculation, which also accounts for runner activity. An allocation
+still live at teardown may be freed before shutdown.
 
 ## Design references
 

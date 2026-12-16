@@ -18,9 +18,9 @@ type
     procedure CheckUnavailable;
   public
     /// <summary>Availability queries leave inactive and failed loader states untouched.</summary>
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Failed', '1')]
-    [TestCase('Unloaded', '2')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Failed', '1')]
+    [NamedTestCase('Unloaded', '2')]
     procedure Hash_NotReady(const AState: Integer);
     /// <summary>Ready queries follow configured native algorithms across reloads.</summary>
     [Test]
@@ -29,18 +29,18 @@ type
     [Test]
     procedure Hash_Transitions;
     /// <summary>Loader initialization and unload preserve a selected foreign hash backend.</summary>
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Ready', '1')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Ready', '1')]
     procedure Hash_PreservesBackend(const AReady: Integer);
     /// <summary>Loader initialization and unload preserve independently owned NTLM callbacks.</summary>
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Ready', '1')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Ready', '1')]
     procedure Hash_PreservesNTLM(const AReady: Integer);
     [Test]
     procedure Hooks_StableAcrossLifecycle;
-    [TestCase('NotLoaded', '0')]
-    [TestCase('Failed', '1')]
-    [TestCase('Unloaded', '2')]
+    [NamedTestCase('NotLoaded', '0')]
+    [NamedTestCase('Failed', '1')]
+    [NamedTestCase('Unloaded', '2')]
     procedure Operations_NotReady(const AState: Integer);
     [Test]
     procedure Mode_ConfigOwned;
@@ -48,12 +48,12 @@ type
     procedure Mode_SelectedWithoutProvider;
     [Test]
     procedure Hash_SHA256Vector;
-    [TestCase('MD5', '0,5CCEC34EA9656392457FA1AC27F08FBC')]
-    [TestCase('SHA1', '1,B617318655057264E28BC0B6FB378C8EF146BE00')]
-    [TestCase('SHA224', '2,896FB1128ABBDF196832107CD49DF33F47B4B1169912BA4F53684B22')]
-    [TestCase('SHA256', '3,B0344C61D8DB38535CA8AFCEAF0BF12B881DC200C9833DA726E9376C2E32CFF7')]
-    [TestCase('SHA384', '4,AFD03944D84895626B0825F4AB46907F15F9DADBE4101EC682AA034C7CEBC59CFAEA9EA9076EDE7F4AF152E8B2FA9CB6')]
-    [TestCase('SHA512', '5,87AA7CDEA5EF619D4FF0B4241A1D6CB02379F4E2CE4EC2787AD0B30545E17CDEDAA833B7D6B8A702038B274EAEA3F4E4BE9D914EEB61F1702E696C203A126854')]
+    [NamedTestCase('MD5', '0,5CCEC34EA9656392457FA1AC27F08FBC')]
+    [NamedTestCase('SHA1', '1,B617318655057264E28BC0B6FB378C8EF146BE00')]
+    [NamedTestCase('SHA224', '2,896FB1128ABBDF196832107CD49DF33F47B4B1169912BA4F53684B22')]
+    [NamedTestCase('SHA256', '3,B0344C61D8DB38535CA8AFCEAF0BF12B881DC200C9833DA726E9376C2E32CFF7')]
+    [NamedTestCase('SHA384', '4,AFD03944D84895626B0825F4AB46907F15F9DADBE4101EC682AA034C7CEBC59CFAEA9EA9076EDE7F4AF152E8B2FA9CB6')]
+    [NamedTestCase('SHA512', '5,87AA7CDEA5EF619D4FF0B4241A1D6CB02379F4E2CE4EC2787AD0B30545E17CDEDAA833B7D6B8A702038B274EAEA3F4E4BE9D914EEB61F1702E696C203A126854')]
     procedure HMAC_Vectors(const AAlgorithm: Integer; const AExpected: string);
     [Test]
     procedure HMAC_EmptyKeyAndInput;
@@ -61,10 +61,10 @@ type
     procedure Probes_PreserveErrors;
 {$IFNDEF OPENSSL_STATIC_LINK_MODEL}
 {$IFDEF UNITTEST}
-    [TestCase('DigestInit', '0')]
-    [TestCase('HMACInit', '1')]
-    [TestCase('DigestFinal', '2')]
-    [TestCase('HMACFinal', '3')]
+    [NamedTestCase('DigestInit', '0')]
+    [NamedTestCase('HMACInit', '1')]
+    [NamedTestCase('DigestFinal', '2')]
+    [NamedTestCase('HMACFinal', '3')]
     procedure Operations_CleanupOnFailure(const AOperation: Integer);
 {$ENDIF}
 {$ENDIF}

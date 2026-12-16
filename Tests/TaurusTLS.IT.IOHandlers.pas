@@ -64,19 +64,18 @@ type
     'Checks TLS negotiation and client reconnect with minimum TLS 1.2/1.3 and a trusted test certificate. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Handshake')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
+  // Keep per-test leak checks disabled for all five loopback fixtures pending
+  // investigation of intermittent DUnitX reports. FastMM still checks at shutdown.
   [IgnoreMemoryLeaks]
   TIOHandshake = class(TIOFixture)
   public
     /// <summary>Both peers negotiate within the configured minimum and TLS 1.3 maximum.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Handshake(AVersion: Integer);
     /// <summary>A fresh TLS session works after reusing the client and handlers.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     [Category('Integration,IOHandlers,Integration.Handshake,Integration.Reconnect')]
     procedure Reconnect(AVersion: Integer);
   end;
@@ -85,21 +84,18 @@ type
     'Checks bidirectional UTF-8 text and binary payloads, including empty text and 64 KiB frames, with minimum TLS 1.2/1.3. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Transfer')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIOTransfer = class(TIOFixture)
   public
     /// <summary>UTF-8 requests and distinct server responses survive TLS framing.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Text(AVersion: Integer);
     /// <summary>Length-framed binary data includes nulls and spans TLS records.</summary>
-    [TestCase('MinTLS12Small', '12,256')]
-    [TestCase('MinTLS13Small', '13,256')]
-    [TestCase('MinTLS12Large', '12,65536')]
-    [TestCase('MinTLS13Large', '13,65536')]
+    [NamedTestCase('MinTLS12Small', '12,256')]
+    [NamedTestCase('MinTLS13Small', '13,256')]
+    [NamedTestCase('MinTLS12Large', '12,65536')]
+    [NamedTestCase('MinTLS13Large', '13,65536')]
     procedure Bytes(AVersion, ASize: Integer);
   end;
 
@@ -107,22 +103,19 @@ type
     'Checks untrusted-certificate rejection and successful negotiation with mixed TLS 1.2/1.3 minima. Expected TLS exceptions must reach the test handlers when debugging. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Rejection')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIORejection = class(TIOFixture)
   public
     /// <summary>Peer verification rejects the untrusted self-signed certificate.</summary>
-    [TestCase('BothMinTLS12', '12,12')]
-    [TestCase('BothMinTLS13', '13,13')]
-    [TestCase('ClientMin12ServerMin13', '12,13')]
-    [TestCase('ClientMin13ServerMin12', '13,12')]
+    [NamedTestCase('BothMinTLS12', '12,12')]
+    [NamedTestCase('BothMinTLS13', '13,13')]
+    [NamedTestCase('ClientMin12ServerMin13', '12,13')]
+    [NamedTestCase('ClientMin13ServerMin12', '13,12')]
     [Category('Integration,IOHandlers,Integration.Rejection,Integration.Certificate')]
     procedure Untrusted(AClientVer, AServerVer: Integer);
     /// <summary>Different minimum versions overlap and negotiate TLS 1.3.</summary>
-    [TestCase('ClientMin12ServerMin13', '12,13')]
-    [TestCase('ClientMin13ServerMin12', '13,12')]
+    [NamedTestCase('ClientMin12ServerMin13', '12,13')]
+    [NamedTestCase('ClientMin13ServerMin12', '13,12')]
     [Category('Integration,IOHandlers,Integration.Negotiation')]
     procedure Versions(AClientVer, AServerVer: Integer);
   end;
@@ -130,20 +123,17 @@ type
 // These tests exchange plaintext before requesting TLS on the same TCP connection.
   [TestFixture]
   [Category('Integration,IOHandlers,Integration.STARTTLS')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
   [IgnoreMemoryLeaks]
   TIOStartTLS = class(TIOFixture)
   public
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Upgrade(AVersion: Integer);
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Untrusted(AVersion: Integer);
-    [TestCase('Disconnect', '1')]
-    [TestCase('InvalidTLS', '2')]
+    [NamedTestCase('Disconnect', '1')]
+    [NamedTestCase('InvalidTLS', '2')]
     procedure PeerFailure(AAction: Integer);
     [Test]
     procedure NegotiatedCallbackFailure;
@@ -158,9 +148,8 @@ type
     + 'with expired, self-signed, wrong-host and valid server certificates. '
     + 'Requires OpenSSL 3.x/4.x through the base fixture, IPv4 loopback, and a writable temporary directory; PEM assets are embedded.')]
   [Category('Integration,IOHandlers,Integration.Certificate')]
-  // To disable false-positive intermittent memory leak reports
-  // RCA displays that the DUnitX may incorreclty calculate
-  // memory allocation and release in bytes
+  // DUnitX intermittently reports per-test leaks on Win32 and Win64.
+  // FastMM reported no outstanding leaks at shutdown in isolated fixture runs.
   [IgnoreMemoryLeaks]
   TIOVerifyError = class(TIOFixture)
   strict private
@@ -183,57 +172,57 @@ type
       const AError: TIdC_LONG; const AMsg, ADescr: string; var VOk: Boolean);
   public
     /// <summary>Default options reject a certificate that fails verification.</summary>
-    [TestCase('Expired', '1')]
-    [TestCase('SelfSigned', '2')]
-    [TestCase('WrongHost', '3')]
+    [NamedTestCase('Expired', '1')]
+    [NamedTestCase('SelfSigned', '2')]
+    [NamedTestCase('WrongHost', '3')]
     procedure Rejected(ACertificate: Integer);
-    [TestCase('ChainOnly', '0')]
-    [TestCase('ChainAndHostname', '1')]
+    [NamedTestCase('ChainOnly', '0')]
+    [NamedTestCase('ChainAndHostname', '1')]
     procedure PeerRejectsUntrustedSelfSigned(AVerifyHostname: Integer);
     /// <summary>A handler that sets VOk to True accepts the certificate.</summary>
-    [TestCase('ExpiredHostnameOnly', '1,1,0')]
-    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
-    [TestCase('WrongHostHostnameOnly', '3,1,0')]
-    [TestCase('SelfSignedPeerOnly', '2,0,1')]
-    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    [NamedTestCase('ExpiredHostnameOnly', '1,1,0')]
+    [NamedTestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [NamedTestCase('WrongHostHostnameOnly', '3,1,0')]
+    [NamedTestCase('SelfSignedPeerOnly', '2,0,1')]
+    [NamedTestCase('SelfSignedPeerAndHostname', '2,1,1')]
     procedure HandlerAccepts(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A handler that leaves VOk unchanged rejects the certificate.</summary>
-    [TestCase('ExpiredHostnameOnly', '1,1,0')]
-    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
-    [TestCase('WrongHostHostnameOnly', '3,1,0')]
-    [TestCase('SelfSignedPeerOnly', '2,0,1')]
-    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    [NamedTestCase('ExpiredHostnameOnly', '1,1,0')]
+    [NamedTestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [NamedTestCase('WrongHostHostnameOnly', '3,1,0')]
+    [NamedTestCase('SelfSignedPeerOnly', '2,0,1')]
+    [NamedTestCase('SelfSignedPeerAndHostname', '2,1,1')]
     procedure HandlerKeepsDefault(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A trusted certificate for the connected address is accepted without calling OnVerifyError.</summary>
     [Test]
     procedure ValidChain;
-    [TestCase('HostnameOnly', '1,0')]
-    [TestCase('PeerAndHostname', '1,1')]
-    [TestCase('PeerOnly', '0,1')]
-    [TestCase('VerificationDisabled', '0,0')]
+    [NamedTestCase('HostnameOnly', '1,0')]
+    [NamedTestCase('PeerAndHostname', '1,1')]
+    [NamedTestCase('PeerOnly', '0,1')]
+    [NamedTestCase('VerificationDisabled', '0,0')]
     procedure VerificationModes(AVerifyHostname, AVerifyPeer: Integer);
     [Test]
     procedure AllowedHostnameErrorStillChecksExpiry;
     [Test]
     procedure HandlerExplicitlyRejects;
-    [TestCase('ValidWithNoCallback', '0,1,0')]
-    [TestCase('ValidWithCallback', '0,1,1')]
-    [TestCase('WrongHostWithNoCallback', '3,1,0')]
-    [TestCase('WrongHostWithCallback', '3,1,1')]
-    [TestCase('PeerOnlyAllowsValidChainForOtherHost', '3,0,0')]
+    [NamedTestCase('ValidWithNoCallback', '0,1,0')]
+    [NamedTestCase('ValidWithCallback', '0,1,1')]
+    [NamedTestCase('WrongHostWithNoCallback', '3,1,0')]
+    [NamedTestCase('WrongHostWithCallback', '3,1,1')]
+    [NamedTestCase('PeerOnlyAllowsValidChainForOtherHost', '3,0,0')]
     procedure VerifiedPeerIdentity(ACertificate, AVerifyHostname, ACallback: Integer);
     [Test]
     procedure InspectionStopsBeforeErrorDecision;
-    [TestCase('Inspection', '1')]
-    [TestCase('ErrorDecision', '0')]
+    [NamedTestCase('Inspection', '1')]
+    [NamedTestCase('ErrorDecision', '0')]
     procedure VerificationExceptionClosesConnection(AInspection: Integer);
     [Test]
     procedure RejectsEmbeddedNullInExpectedHost;
-    [TestCase('TLS12', '12')]
-    [TestCase('TLS13', '13')]
+    [NamedTestCase('TLS12', '12')]
+    [NamedTestCase('TLS13', '13')]
     procedure StartTLSHostnameRejectionAndReconnect(AVersion: Integer);
-    [TestCase('VerifiedControl', '0')]
-    [TestCase('ControlAcceptedExpiry', '1')]
+    [NamedTestCase('VerifiedControl', '0')]
+    [NamedTestCase('ControlAcceptedExpiry', '1')]
     procedure CloneSessionPolicy(ACertificate: Integer);
   end;
 

@@ -19,6 +19,8 @@ var
 begin
   try
     TDUnitX.CheckCommandLine;
+    // Fixtures share mutable OpenSSL loader state even with static linking.
+    TDUnitX.Options.MaxDegreeOfParallelism := 1;
     if not SelectProviderScenario then
       Exit;
     Runner := TDUnitX.CreateRunner;

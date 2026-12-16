@@ -206,13 +206,16 @@ type
 
   TSnapshotMonitor = class(TInterfacedObject, IMemoryLeakMonitor)
   private
-    FMonitor: IMemoryLeakMonitor;
+    // Each DUnitX resolution owns its samples. The whole-test monitor
+    // calls PostTest repeatedly against the same PreTest baseline.
+    FSetupStart, FTestStart, FTearDownStart: Int64;
+    FSetupBytes, FTestBytes, FTearDownBytes: Int64;
     FFileName: string;
     FTestNumber: Integer;
     FStartAllocation: Cardinal;
     FStartHeapBytes: Int64;
   public
-    constructor Create(const AMonitor: IMemoryLeakMonitor; const AFileName: string);
+    constructor Create(const AFileName: string);
     procedure PreSetup;
     procedure PostSetup;
     procedure PreTest;
@@ -302,11 +305,9 @@ begin
   end;
 end;
 
-constructor TSnapshotMonitor.Create(const AMonitor: IMemoryLeakMonitor;
-  const AFileName: string);
+constructor TSnapshotMonitor.Create(const AFileName: string);
 begin
   inherited Create;
-  FMonitor := AMonitor;
   FFileName := AFileName;
 end;
 
@@ -318,59 +319,61 @@ begin
   if FTestNumber = 1 then
     TFastMMDebugLog.FRunStartAllocation := FStartAllocation;
   FStartHeapBytes := FastMM_GetUsageSummary.AllocatedBytes;
-  FMonitor.PreSetup;
+  FSetupStart := FastMM_GetUsageSummary.AllocatedBytes;
 end;
 
 procedure TSnapshotMonitor.PostSetup;
 begin
-  FMonitor.PostSetup;
+  FSetupBytes := Int64(FastMM_GetUsageSummary.AllocatedBytes) - FSetupStart;
   WriteSnapshot(FFileName, 'post-setup', FTestNumber, FStartAllocation);
 end;
 
 procedure TSnapshotMonitor.PreTest;
 begin
-  FMonitor.PreTest;
+  FTestStart := FastMM_GetUsageSummary.AllocatedBytes;
 end;
 
 procedure TSnapshotMonitor.PostTest;
 begin
-  FMonitor.PostTest;
-  WriteSnapshot(FFileName, 'post-test', FTestNumber, FStartAllocation);
+  FTestBytes := Int64(FastMM_GetUsageSummary.AllocatedBytes) - FTestStart;
+  if FTestNumber <> 0 then
+    WriteSnapshot(FFileName, 'post-test', FTestNumber, FStartAllocation);
 end;
 
 procedure TSnapshotMonitor.PreTearDown;
 begin
-  FMonitor.PreTearDown;
+  FTearDownStart := FastMM_GetUsageSummary.AllocatedBytes;
 end;
 
 procedure TSnapshotMonitor.PostTearDown;
 begin
-  FMonitor.PostTearDown;
+  FTearDownBytes := Int64(FastMM_GetUsageSummary.AllocatedBytes) - FTearDownStart;
+  if FTestNumber = 0 then
+    Exit;
   WriteSnapshot(FFileName, 'post-teardown', FTestNumber, FStartAllocation,
-    True, FStartHeapBytes, FMonitor.SetUpMemoryAllocated +
-    FMonitor.TestMemoryAllocated + FMonitor.TearDownMemoryAllocated);
+    True, FStartHeapBytes, FSetupBytes +
+    FTestBytes + FTearDownBytes);
 end;
 
 function TSnapshotMonitor.SetUpMemoryAllocated: Int64;
 begin
-  Result := FMonitor.SetUpMemoryAllocated;
+  Result := FSetupBytes;
 end;
 
 function TSnapshotMonitor.TestMemoryAllocated: Int64;
 begin
-  Result := FMonitor.TestMemoryAllocated;
+  Result := FTestBytes;
 end;
 
 function TSnapshotMonitor.TearDownMemoryAllocated: Int64;
 begin
-  Result := FMonitor.TearDownMemoryAllocated;
+  Result := FTearDownBytes;
 end;
 {$ENDIF}
 
 class procedure TFastMMDebugLog.Configure;
 {$IFDEF MEMLEAK_CHECK}
 var
-  LMonitor: IMemoryLeakMonitor;
   LFactory: TActivatorDelegate<IMemoryLeakMonitor>;
   LFile: TextFile;
 {$ENDIF}
@@ -392,11 +395,12 @@ begin
   finally
     CloseFile(LFile);
   end;
-  LMonitor := TDUnitXServiceLocator.DefaultContainer.Resolve<IMemoryLeakMonitor>;
+  if FastMM_GetInstallationState <> mmisInstalled then
+    raise Exception.Create('FastMM5 must be installed before enabling snapshots');
   LFactory :=
     function: IMemoryLeakMonitor
     begin
-      Result := TSnapshotMonitor.Create(LMonitor, TFastMMDebugLog.FSnapshotFile);
+      Result := TSnapshotMonitor.Create(TFastMMDebugLog.FSnapshotFile);
     end;
   TDUnitXServiceLocator.DefaultContainer.RegisterType<IMemoryLeakMonitor>(LFactory);
 {$ELSE}

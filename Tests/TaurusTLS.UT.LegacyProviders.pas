@@ -34,8 +34,8 @@ type
   public
     [Test]
     procedure TestIsLegacyProviderLoaded;
-    [TestCase('Legacy Providers', 'legacy')]
-    [TestCase('Default Providers', 'default')]
+    [NamedTestCase('Legacy Providers', 'legacy')]
+    [NamedTestCase('Default Providers', 'default')]
     procedure TestProvidersAvailability(AProviderName: string);
 {$IFDEF STATICLOAD_OPENSSL}
     [Test]
@@ -62,23 +62,23 @@ type
   [Category('LegacyProviders,Providers.Configuration')]
   TTaurusTLSHashes = class(TProviderConfigFixture)
   public
-    [TestCase('Provider.Legacy (MD4): ''''', 'MD4,,31d6cfe0d16ae931b73c59d7e0c089c0')]
-    [TestCase('Provider.Legacy (MD4): ''abcd''', 'MD4,61626364,41decd8f579255c5200f86a4bb3ba740')]
+    [NamedTestCase('Provider.Legacy (MD4): ''''', 'MD4,,31d6cfe0d16ae931b73c59d7e0c089c0')]
+    [NamedTestCase('Provider.Legacy (MD4): ''abcd''', 'MD4,61626364,41decd8f579255c5200f86a4bb3ba740')]
 
-    [TestCase('Provider.Legacy (ripemd160): ''''', 'RIPEMD160,,9c1185a5c5e9fc54612808977ee8f548b2258d31')]
-    [TestCase('Provider.Legacy (ripemd160): ''abcd''', 'RIPEMD160,61626364,2e7e536fd487deaa943fda5522d917bdb9011b7a')]
+    [NamedTestCase('Provider.Legacy (ripemd160): ''''', 'RIPEMD160,,9c1185a5c5e9fc54612808977ee8f548b2258d31')]
+    [NamedTestCase('Provider.Legacy (ripemd160): ''abcd''', 'RIPEMD160,61626364,2e7e536fd487deaa943fda5522d917bdb9011b7a')]
 
-    [TestCase('Provider.Legacy (whirlpool): ''''', 'WHIRLPOOL,,'+
+    [NamedTestCase('Provider.Legacy (whirlpool): ''''', 'WHIRLPOOL,,'+
       '19fa61d75522a4669b44e39c1d2e1726c530232130d407f89afee0964997f7a73e83be698b288febcf88e3e03c4f0757ea8964e59b63d93708b138cc42a66eb3')]
-    [TestCase('Provider.Legacy (whirlpool): ''abcd''', 'WHIRLPOOL,61626364,'+
+    [NamedTestCase('Provider.Legacy (whirlpool): ''abcd''', 'WHIRLPOOL,61626364,'+
       'bda164f0b930c43a1bacb5df880b205d15ac847add35145bf25d991ae74f0b72b1ac794f8aacda5fcb3c47038c954742b1857b5856519de4d1e54bfa2fa4eac5')]
 
-    [TestCase('Provider.Default (SHA1): ''''', 'SHA1,,da39a3ee5e6b4b0d3255bfef95601890afd80709')]
-    [TestCase('Provider.Default (SHA1): ''abcd''', 'SHA1,61626364,81fe8bfe87576c3ecb22426f8e57847382917acf')]
+    [NamedTestCase('Provider.Default (SHA1): ''''', 'SHA1,,da39a3ee5e6b4b0d3255bfef95601890afd80709')]
+    [NamedTestCase('Provider.Default (SHA1): ''abcd''', 'SHA1,61626364,81fe8bfe87576c3ecb22426f8e57847382917acf')]
 
-    [TestCase('Provider.Default (SHA256): ''''', 'SHA256,,'+
+    [NamedTestCase('Provider.Default (SHA256): ''''', 'SHA256,,'+
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')]
-    [TestCase('Provider.Default (SHA256): ''abcd''', 'SHA256,61626364,'+
+    [NamedTestCase('Provider.Default (SHA256): ''abcd''', 'SHA256,61626364,'+
       '88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589')]
     procedure HashTestHex(const AHashName, AData, AResult: string);
   end;
