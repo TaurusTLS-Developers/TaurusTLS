@@ -71,6 +71,8 @@ begin
     TFastMMDebugLog.InitializeOptions;
 {$ENDIF}
     TDUnitX.CheckCommandLine;
+    // Fixtures share mutable OpenSSL loader state even with static linking.
+    TDUnitX.Options.MaxDegreeOfParallelism := 1;
 {$IFDEF USE_FASTMM5}
     TFastMMDebugLog.Configure;
 {$ENDIF}

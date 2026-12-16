@@ -52,6 +52,7 @@ begin
   try
     //Check command line options, will exit if invalid
     TDUnitX.CheckCommandLine;
+    TDUnitX.Options.MaxDegreeOfParallelism := 1;
     //Create the test runner
     runner := TDUnitX.CreateRunner;
     //Tell the runner to use RTTI to find Fixtures
