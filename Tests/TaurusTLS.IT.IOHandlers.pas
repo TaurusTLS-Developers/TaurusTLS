@@ -183,57 +183,57 @@ type
       const AError: TIdC_LONG; const AMsg, ADescr: string; var VOk: Boolean);
   public
     /// <summary>Default options reject a certificate that fails verification.</summary>
-    [TestCase('Expired', '1')]
-    [TestCase('SelfSigned', '2')]
-    [TestCase('WrongHost', '3')]
+    [NamedTestCase('Expired', '1')]
+    [NamedTestCase('SelfSigned', '2')]
+    [NamedTestCase('WrongHost', '3')]
     procedure Rejected(ACertificate: Integer);
-    [TestCase('ChainOnly', '0')]
-    [TestCase('ChainAndHostname', '1')]
+    [NamedTestCase('ChainOnly', '0')]
+    [NamedTestCase('ChainAndHostname', '1')]
     procedure PeerRejectsUntrustedSelfSigned(AVerifyHostname: Integer);
     /// <summary>A handler that sets VOk to True accepts the certificate.</summary>
-    [TestCase('ExpiredHostnameOnly', '1,1,0')]
-    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
-    [TestCase('WrongHostHostnameOnly', '3,1,0')]
-    [TestCase('SelfSignedPeerOnly', '2,0,1')]
-    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    [NamedTestCase('ExpiredHostnameOnly', '1,1,0')]
+    [NamedTestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [NamedTestCase('WrongHostHostnameOnly', '3,1,0')]
+    [NamedTestCase('SelfSignedPeerOnly', '2,0,1')]
+    [NamedTestCase('SelfSignedPeerAndHostname', '2,1,1')]
     procedure HandlerAccepts(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A handler that leaves VOk unchanged rejects the certificate.</summary>
-    [TestCase('ExpiredHostnameOnly', '1,1,0')]
-    [TestCase('SelfSignedHostnameOnly', '2,1,0')]
-    [TestCase('WrongHostHostnameOnly', '3,1,0')]
-    [TestCase('SelfSignedPeerOnly', '2,0,1')]
-    [TestCase('SelfSignedPeerAndHostname', '2,1,1')]
+    [NamedTestCase('ExpiredHostnameOnly', '1,1,0')]
+    [NamedTestCase('SelfSignedHostnameOnly', '2,1,0')]
+    [NamedTestCase('WrongHostHostnameOnly', '3,1,0')]
+    [NamedTestCase('SelfSignedPeerOnly', '2,0,1')]
+    [NamedTestCase('SelfSignedPeerAndHostname', '2,1,1')]
     procedure HandlerKeepsDefault(ACertificate, AVerifyHostname, AVerifyPeer: Integer);
     /// <summary>A trusted certificate for the connected address is accepted without calling OnVerifyError.</summary>
     [Test]
     procedure ValidChain;
-    [TestCase('HostnameOnly', '1,0')]
-    [TestCase('PeerAndHostname', '1,1')]
-    [TestCase('PeerOnly', '0,1')]
-    [TestCase('VerificationDisabled', '0,0')]
+    [NamedTestCase('HostnameOnly', '1,0')]
+    [NamedTestCase('PeerAndHostname', '1,1')]
+    [NamedTestCase('PeerOnly', '0,1')]
+    [NamedTestCase('VerificationDisabled', '0,0')]
     procedure VerificationModes(AVerifyHostname, AVerifyPeer: Integer);
     [Test]
     procedure AllowedHostnameErrorStillChecksExpiry;
     [Test]
     procedure HandlerExplicitlyRejects;
-    [TestCase('ValidWithNoCallback', '0,1,0')]
-    [TestCase('ValidWithCallback', '0,1,1')]
-    [TestCase('WrongHostWithNoCallback', '3,1,0')]
-    [TestCase('WrongHostWithCallback', '3,1,1')]
-    [TestCase('PeerOnlyAllowsValidChainForOtherHost', '3,0,0')]
+    [NamedTestCase('ValidWithNoCallback', '0,1,0')]
+    [NamedTestCase('ValidWithCallback', '0,1,1')]
+    [NamedTestCase('WrongHostWithNoCallback', '3,1,0')]
+    [NamedTestCase('WrongHostWithCallback', '3,1,1')]
+    [NamedTestCase('PeerOnlyAllowsValidChainForOtherHost', '3,0,0')]
     procedure VerifiedPeerIdentity(ACertificate, AVerifyHostname, ACallback: Integer);
     [Test]
     procedure InspectionStopsBeforeErrorDecision;
-    [TestCase('Inspection', '1')]
-    [TestCase('ErrorDecision', '0')]
+    [NamedTestCase('Inspection', '1')]
+    [NamedTestCase('ErrorDecision', '0')]
     procedure VerificationExceptionClosesConnection(AInspection: Integer);
     [Test]
     procedure RejectsEmbeddedNullInExpectedHost;
-    [TestCase('TLS12', '12')]
-    [TestCase('TLS13', '13')]
+    [NamedTestCase('TLS12', '12')]
+    [NamedTestCase('TLS13', '13')]
     procedure StartTLSHostnameRejectionAndReconnect(AVersion: Integer);
-    [TestCase('VerifiedControl', '0')]
-    [TestCase('ControlAcceptedExpiry', '1')]
+    [NamedTestCase('VerifiedControl', '0')]
+    [NamedTestCase('ControlAcceptedExpiry', '1')]
     procedure CloneSessionPolicy(ACertificate: Integer);
   end;
 
