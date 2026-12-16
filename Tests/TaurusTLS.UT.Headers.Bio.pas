@@ -58,6 +58,14 @@ type
       APriority: BIO_hostserv_priorities);
   end;
 
+  [TestFixture]
+  [Category('BIO')]
+  TBioCallbackFixture = class(TOsslAutoloadFixture)
+  public
+    [Test]
+    procedure CallbackArg_ReturnsWhatWasSet;
+  end;
+
 implementation
 
 uses
@@ -365,7 +373,28 @@ begin
   end;
 end;
 
+{ TBioCallbackFixture }
+
+procedure TBioCallbackFixture.CallbackArg_ReturnsWhatWasSet;
+var
+  lBio: PBIO;
+  lArg: PIdAnsiChar;
+
+begin
+  lArg:=PIdAnsiChar(Self);
+  lBio:=BIO_new(BIO_s_mem());
+  Assert.IsNotNull(lBio, 'lBio is ''nil''');
+  try
+    BIO_set_callback_arg(lBio, lArg);
+    Assert.AreEqual<pointer>(lArg, BIO_get_callback_arg(lBio),
+      'BIO_get_callback_arg');
+  finally
+    BIO_free(lBio);
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TBioReadWriteFixture);
+  TDUnitX.RegisterTestFixture(TBioCallbackFixture);
 
 end.
