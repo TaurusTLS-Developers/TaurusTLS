@@ -9,6 +9,16 @@ resourcestring
     'instance. No OpenSSL Cipher provided.';
   REVP_Encryptor_Encrypt_Error = 'Error in Encrypting data.';
   REVP_Encryptor_Decrypt_Error = 'Error in Decrypting data.';
+  REVP_Encryptor_InvalidKeyLen = 'Invalid encryption key length. Expected %d '+
+    'bytes, got %d bytes.';
+  REVP_Encryptor_EmptyIV = 'The initialization vector must not be empty.';
+  REVP_Encryptor_InvalidTagLen = 'Invalid authentication tag length. '+
+    'Expected %d bytes, got %d bytes.';
+  REVP_Encryptor_DataTooShort = 'Encrypted data is too short. Expected at '+
+    'least %d bytes, got %d bytes.';
+  REVP_Encryptor_AuthenticationFailed = 'Encrypted data failed authentication. '+
+    'The data, the tag, the additional authenticated data or the key does '+
+    'not match.';
   RSOSSLCertificateDoesNotMatch = 'SSL certificate does not match host name';
 
   // TaurusTLS_SSLContainersHelpers messages
