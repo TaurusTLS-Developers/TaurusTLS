@@ -20,15 +20,15 @@ type
 {$IFDEF UNITTEST}
     [Test]
     procedure LoadedLibraryExposesPropertyAPIs;
-    [TestCase('Enable pointer missing', 'True')]
-    [TestCase('Query pointer missing', 'False')]
+    [NamedTestCase('Enable pointer missing', 'True')]
+    [NamedTestCase('Query pointer missing', 'False')]
     procedure MissingPointerIsUnavailable(AEnableMissing: Boolean);
-    [TestCase('Enable exception stub', 'True')]
-    [TestCase('Query exception stub', 'False')]
+    [NamedTestCase('Enable exception stub', 'True')]
+    [NamedTestCase('Query exception stub', 'False')]
     procedure ExceptionStubIsUnavailable(AEnableMissing: Boolean);
-    [TestCase('OpenSSL 1.1.1', '269488128,False')]
-    [TestCase('OpenSSL 3.0', '805306368,True')]
-    [TestCase('OpenSSL 4.0', '1073741824,True')]
+    [NamedTestCase('OpenSSL 1.1.1', '269488128,False')]
+    [NamedTestCase('OpenSSL 3.0', '805306368,True')]
+    [NamedTestCase('OpenSSL 4.0', '1073741824,True')]
     procedure VersionSelectsPropertyAPIs(AVersion: Cardinal; AExpected: Boolean);
     [Test]
     procedure MissingVersionIsUnavailable;

@@ -71,12 +71,12 @@ type
   TIOHandshake = class(TIOFixture)
   public
     /// <summary>Both peers negotiate within the configured minimum and TLS 1.3 maximum.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Handshake(AVersion: Integer);
     /// <summary>A fresh TLS session works after reusing the client and handlers.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     [Category('Integration,IOHandlers,Integration.Handshake,Integration.Reconnect')]
     procedure Reconnect(AVersion: Integer);
   end;
@@ -92,14 +92,14 @@ type
   TIOTransfer = class(TIOFixture)
   public
     /// <summary>UTF-8 requests and distinct server responses survive TLS framing.</summary>
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Text(AVersion: Integer);
     /// <summary>Length-framed binary data includes nulls and spans TLS records.</summary>
-    [TestCase('MinTLS12Small', '12,256')]
-    [TestCase('MinTLS13Small', '13,256')]
-    [TestCase('MinTLS12Large', '12,65536')]
-    [TestCase('MinTLS13Large', '13,65536')]
+    [NamedTestCase('MinTLS12Small', '12,256')]
+    [NamedTestCase('MinTLS13Small', '13,256')]
+    [NamedTestCase('MinTLS12Large', '12,65536')]
+    [NamedTestCase('MinTLS13Large', '13,65536')]
     procedure Bytes(AVersion, ASize: Integer);
   end;
 
@@ -114,15 +114,15 @@ type
   TIORejection = class(TIOFixture)
   public
     /// <summary>Peer verification rejects the untrusted self-signed certificate.</summary>
-    [TestCase('BothMinTLS12', '12,12')]
-    [TestCase('BothMinTLS13', '13,13')]
-    [TestCase('ClientMin12ServerMin13', '12,13')]
-    [TestCase('ClientMin13ServerMin12', '13,12')]
+    [NamedTestCase('BothMinTLS12', '12,12')]
+    [NamedTestCase('BothMinTLS13', '13,13')]
+    [NamedTestCase('ClientMin12ServerMin13', '12,13')]
+    [NamedTestCase('ClientMin13ServerMin12', '13,12')]
     [Category('Integration,IOHandlers,Integration.Rejection,Integration.Certificate')]
     procedure Untrusted(AClientVer, AServerVer: Integer);
     /// <summary>Different minimum versions overlap and negotiate TLS 1.3.</summary>
-    [TestCase('ClientMin12ServerMin13', '12,13')]
-    [TestCase('ClientMin13ServerMin12', '13,12')]
+    [NamedTestCase('ClientMin12ServerMin13', '12,13')]
+    [NamedTestCase('ClientMin13ServerMin12', '13,12')]
     [Category('Integration,IOHandlers,Integration.Negotiation')]
     procedure Versions(AClientVer, AServerVer: Integer);
   end;
@@ -136,14 +136,14 @@ type
   [IgnoreMemoryLeaks]
   TIOStartTLS = class(TIOFixture)
   public
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Upgrade(AVersion: Integer);
-    [TestCase('MinTLS12', '12')]
-    [TestCase('MinTLS13', '13')]
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
     procedure Untrusted(AVersion: Integer);
-    [TestCase('Disconnect', '1')]
-    [TestCase('InvalidTLS', '2')]
+    [NamedTestCase('Disconnect', '1')]
+    [NamedTestCase('InvalidTLS', '2')]
     procedure PeerFailure(AAction: Integer);
     [Test]
     procedure NegotiatedCallbackFailure;

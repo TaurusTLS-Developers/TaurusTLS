@@ -38,14 +38,14 @@ type
     procedure CheckUnavailableFIPS(const ASelected: Boolean);
     procedure CheckInstalledConfigUnchanged;
   public
-    [TestCase('AvailableNotSelected', 'False')]
-    [TestCase('Selected', 'True')]
+    [NamedTestCase('AvailableNotSelected', 'False')]
+    [NamedTestCase('Selected', 'True')]
     procedure Mode_ReflectsSelection(const ASelected: Boolean);
     [Test]
     procedure Digest_UsesFIPS;
-    [TestCase('SHA256', '0,B0344C61D8DB38535CA8AFCEAF0BF12B881DC200C9833DA726E9376C2E32CFF7')]
-    [TestCase('SHA384', '1,AFD03944D84895626B0825F4AB46907F15F9DADBE4101EC682AA034C7CEBC59CFAEA9EA9076EDE7F4AF152E8B2FA9CB6')]
-    [TestCase('SHA512', '2,87AA7CDEA5EF619D4FF0B4241A1D6CB02379F4E2CE4EC2787AD0B30545E17CDEDAA833B7D6B8A702038B274EAEA3F4E4BE9D914EEB61F1702E696C203A126854')]
+    [NamedTestCase('SHA256', '0,B0344C61D8DB38535CA8AFCEAF0BF12B881DC200C9833DA726E9376C2E32CFF7')]
+    [NamedTestCase('SHA384', '1,AFD03944D84895626B0825F4AB46907F15F9DADBE4101EC682AA034C7CEBC59CFAEA9EA9076EDE7F4AF152E8B2FA9CB6')]
+    [NamedTestCase('SHA512', '2,87AA7CDEA5EF619D4FF0B4241A1D6CB02379F4E2CE4EC2787AD0B30545E17CDEDAA833B7D6B8A702038B274EAEA3F4E4BE9D914EEB61F1702E696C203A126854')]
     procedure HMAC_UsesFIPS(const AAlgorithm: Integer; const AExpected: string);
     [Test]
     procedure Policy_RejectsLegacyNTLM;
@@ -53,14 +53,14 @@ type
     procedure Provider_SelfTest;
     [Test]
     procedure Lifecycle_Reload;
-    [TestCase('OrdinarySelection', 'False')]
-    [TestCase('FIPSSelection', 'True')]
+    [NamedTestCase('OrdinarySelection', 'False')]
+    [NamedTestCase('FIPSSelection', 'True')]
     procedure Provider_NotActivated(const ASelected: Boolean);
-    [TestCase('WrongSection', '0')]
-    [TestCase('MissingModuleMAC', '1')]
-    [TestCase('InvalidModuleMAC', '2')]
-    [TestCase('MissingInclude', '3')]
-    [TestCase('MalformedInclude', '4')]
+    [NamedTestCase('WrongSection', '0')]
+    [NamedTestCase('MissingModuleMAC', '1')]
+    [NamedTestCase('InvalidModuleMAC', '2')]
+    [NamedTestCase('MissingInclude', '3')]
+    [NamedTestCase('MalformedInclude', '4')]
     procedure Config_InvalidFIPS(const ACase: Integer);
   end;
 {$ENDIF}

@@ -34,51 +34,51 @@ type
 
     [Teardown]
     procedure Teardown;
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure GetCipherByNameAnsiPositive(const ACipherName: RawByteString);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure GetCipherByNameUnicodePositive(const ACipherName: string);
-    [TestCase('aes-wrong-name', 'aes-wrong-name')]
+    [NamedTestCase('aes-wrong-name', 'aes-wrong-name')]
     procedure GetCipherByNameUnicodeNegative(const ACipherName: string);
-    [TestCase('aes-wrong-name', 'aes-wrong-name')]
+    [NamedTestCase('aes-wrong-name', 'aes-wrong-name')]
     procedure GetCipherByNameAnsiNegative(const ACipherName: RawByteString);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure NewKey(const ACipherName: string);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure NewIV(const ACipherName: string);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure KeyLen(const ACipherName: string);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure IVLen(const ACipherName: string);
-    [AutoNameTestCase('DES3')]
-    [AutoNameTestCase('ChaCha20')]
-    [AutoNameTestCase('AES-128-CBC-CTS')]
-    [AutoNameTestCase('ARIA-256-GCM')]
-    [AutoNameTestCase('CAMELLIA-256-CFB')]
+    [TestCase('DES3')]
+    [TestCase('ChaCha20')]
+    [TestCase('AES-128-CBC-CTS')]
+    [TestCase('ARIA-256-GCM')]
+    [TestCase('CAMELLIA-256-CFB')]
     procedure BlockSize(const ACipherName: string);
   end;
 
@@ -105,18 +105,18 @@ type
     [Teardown]
     procedure Teardown;
 
-    [AutoNameTestCase('CBC,1')]
-    [AutoNameTestCase('CBC,1024')]
-    [AutoNameTestCase('CBC,383')]
-    [AutoNameTestCase('CFB,1')]
-    [AutoNameTestCase('CFB,1024')]
-    [AutoNameTestCase('CFB,383')]
-    [AutoNameTestCase('CFB,1')]
-    [AutoNameTestCase('CFB,1024')]
-    [AutoNameTestCase('CFB,383')]
-    [AutoNameTestCase('CTR,1')]
-    [AutoNameTestCase('CTR,1024')]
-    [AutoNameTestCase('CTR,383')]
+    [TestCase('CBC,1')]
+    [TestCase('CBC,1024')]
+    [TestCase('CBC,383')]
+    [TestCase('CFB,1')]
+    [TestCase('CFB,1024')]
+    [TestCase('CFB,383')]
+    [TestCase('CFB,1')]
+    [TestCase('CFB,1024')]
+    [TestCase('CFB,383')]
+    [TestCase('CTR,1')]
+    [TestCase('CTR,1024')]
+    [TestCase('CTR,383')]
     procedure TestEncryptor(AEncoderMode: string; ADataSize: NativeUInt);
   end;
 
@@ -128,18 +128,18 @@ type
     procedure KeySizeNameAll;
     [Test]
     procedure EncodeModeNameAll;
-    [AutoNameTestCase('128,CBC')]
-    [AutoNameTestCase('192,CFB')]
-    [AutoNameTestCase('256,OFB')]
+    [TestCase('128,CBC')]
+    [TestCase('192,CFB')]
+    [TestCase('256,OFB')]
     procedure NewEncryptor(AKeySizeName, AEncodeMode: string);
     [IgnoreMemoryLeaks] // The singleton intsantiates first time.
-    [AutoNameTestCase('128,OFB')]
-    [AutoNameTestCase('192,CBC')]
-    [AutoNameTestCase('256,CFB')]
+    [TestCase('128,OFB')]
+    [TestCase('192,CBC')]
+    [TestCase('256,CFB')]
     procedure SetDefaultCipher(AKeySizeName, AEncodeMode: string);
-    [AutoNameTestCase('128,OFB')]
-    [AutoNameTestCase('192,CBC')]
-    [AutoNameTestCase('256,CFB')]
+    [TestCase('128,OFB')]
+    [TestCase('192,CBC')]
+    [TestCase('256,CFB')]
     procedure NewEncyptorDefault(AKeySizeName, AEncodeMode: string);
   end;
 
