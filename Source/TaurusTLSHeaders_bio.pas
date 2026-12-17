@@ -686,7 +686,7 @@ var
   {$EXTERNALSYM BIO_get_callback_arg}
   BIO_get_callback_arg: function (const b: PBIO): PIdAnsiChar; cdecl = nil;
   {$EXTERNALSYM BIO_set_callback_arg}
-  BIO_set_callback_arg: procedure (var b: PBIO; arg: PIdAnsiChar); cdecl = nil;
+  BIO_set_callback_arg: procedure (b: PBIO; arg: PIdAnsiChar); cdecl = nil;
 
   {$EXTERNALSYM BIO_method_name}
   BIO_method_name: function (const b: PBIO): PIdAnsiChar; cdecl = nil;
@@ -1223,7 +1223,7 @@ var
   {$EXTERNALSYM BIO_get_callback_arg}
   function BIO_get_callback_arg(const b: PBIO): PIdAnsiChar cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_set_callback_arg}
-  procedure BIO_set_callback_arg(var b: PBIO; arg: PIdAnsiChar) cdecl; external CLibCrypto;
+  procedure BIO_set_callback_arg(b: PBIO; arg: PIdAnsiChar) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM BIO_method_name}
   function BIO_method_name(const b: PBIO): PIdAnsiChar cdecl; external CLibCrypto;
@@ -2601,7 +2601,7 @@ begin
 end;
 
 
-procedure  ERR_BIO_set_callback_arg(var b: PBIO; arg: PIdAnsiChar); cdecl;
+procedure  ERR_BIO_set_callback_arg(b: PBIO; arg: PIdAnsiChar); cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_set_callback_arg_procname);
 end;
