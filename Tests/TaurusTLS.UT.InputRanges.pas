@@ -154,7 +154,7 @@ var
   LX509: PX509;
 begin
   LBytes := TEncoding.ASCII.GetBytes(APem);
-  LBio := BIO_new_mem_buf(LBytes[0], Length(LBytes));
+  LBio := BIO_new_mem_buf(@LBytes[0], Length(LBytes));
   Assert.IsNotNull(LBio, 'could not wrap the test certificate');
   try
     LX509 := PEM_read_bio_X509(LBio, nil, nil, nil);

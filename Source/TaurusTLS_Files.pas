@@ -222,7 +222,7 @@ begin
     Exit;
   end;
   { In range, so the narrowing cannot lose anything. }
-  Result := BIO_new_mem_buf(ABuffer, TIdC_INT(ASize)); // PALOFF STWA6-Possible bad typecast
+  Result := BIO_new_mem_buf(@ABuffer, TIdC_INT(ASize)); // PALOFF STWA6-Possible bad typecast
 end;
 
 // ** General certificate loading **//

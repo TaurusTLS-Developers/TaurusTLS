@@ -693,7 +693,7 @@ end;
 function TTaurusTLS_Bytes.TBio.GetBio: PBIO;
 begin
   if not Assigned(FBio) and (Length(FBytes) > 0) then
-    FBIO:=BIO_new_mem_buf(FBytes[0], Length(FBytes));
+    FBIO:=BIO_new_mem_buf(@FBytes[0], Length(FBytes));
   Result:=FBIO;
 end;
 

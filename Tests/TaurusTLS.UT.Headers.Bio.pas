@@ -87,7 +87,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_SIZET>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lPos:=1;
     lRemainLen:=lLen;
@@ -134,7 +134,6 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_SIZET>(0, lLen, 'Lenght(AValue) = 0');
   try
-//    lBio:=BIO_new_mem_buf(AValue, lLen);
     lBio:=BIO_new(BIO_s_mem());
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lPos:=0;
@@ -168,7 +167,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_INT>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lDataLen:=BIO_get_mem_data(lBio, lData);
     Assert.AreEqual<TIdC_INT>(lLen, lDataLen, 'BIO_get_mem_data(lBio, lData) <> 1');
@@ -189,7 +188,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_INT>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lBioLen:=BIO_get_mem_data(lBio, lBioData);
     Assert.AreEqual<TIdC_INT>(lLen, lBioLen,

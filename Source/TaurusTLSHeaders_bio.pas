@@ -983,9 +983,8 @@ var
   {$EXTERNALSYM BIO_s_secmem}
   BIO_s_secmem: function : PBIO_METHOD; cdecl = nil; {introduced 1.1.0}
   // WAS DECLARED AS:
-  // BIO_new_mem_buf: function (const buf: Pointer; len: TIdC_INT): PBIO; cdecl = nil;
   {$EXTERNALSYM BIO_new_mem_buf}
-  BIO_new_mem_buf: function (const buf; len: TIdC_INT): PBIO; cdecl = nil;
+  BIO_new_mem_buf: function (const buf: Pointer; len: TIdC_INT): PBIO; cdecl = nil;
 
   {$EXTERNALSYM BIO_set_send_flags}
   BIO_set_send_flags: function(b : PBIO; flags : TIdC_INT): TIdC_LONG; cdecl = nil;  {introduced in OpenSSL 4.0.0}
@@ -1513,7 +1512,7 @@ var
   {$EXTERNALSYM BIO_s_secmem}
   function BIO_s_secmem: PBIO_METHOD cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_new_mem_buf}
-  function BIO_new_mem_buf(const buf; len: TIdC_INT): PBIO cdecl; external CLibCrypto;
+  function BIO_new_mem_buf(const buf: Pointer; len: TIdC_INT): PBIO cdecl; external CLibCrypto;
 
   {$EXTERNALSYM BIO_set_send_flags}
   function BIO_set_send_flags(b : PBIO; flags : TIdC_INT): TIdC_LONG cdecl; external CLibCrypto; {introduced 4.0.0}
@@ -3127,7 +3126,7 @@ begin
 end;
 
  {introduced 1.1.0}
-function  ERR_BIO_new_mem_buf(const buf; len: TIdC_INT): PBIO; cdecl;
+function  ERR_BIO_new_mem_buf(const buf: Pointer; len: TIdC_INT): PBIO; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_new_mem_buf_procname);
 end;
