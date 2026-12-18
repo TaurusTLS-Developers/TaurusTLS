@@ -902,14 +902,10 @@ var
   BIO_vfree: procedure (a: PBIO); cdecl = nil;
   {$EXTERNALSYM BIO_up_ref}
   BIO_up_ref: function (a: PBIO): TIdC_INT; cdecl = nil; {introduced 1.1.0}
-  // WAS DECLARED AS:
-  // BIO_read: function (b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_read}
-  BIO_read: function (b: PBIO; var data; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_read_ex: function (b: PBIO; data: Pointer; dlen: TIdC_SIZET; readbytes: PIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_read: function (b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_read_ex}
-  BIO_read_ex: function (b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_read_ex: function (b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
   {$EXTERNALSYM BIO_recvmmsg}
   BIO_recvmmsg: function (b : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
@@ -1439,9 +1435,9 @@ var
   {$EXTERNALSYM BIO_up_ref}
   function BIO_up_ref(a: PBIO): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_read}
-  function BIO_read(b: PBIO; var data; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function BIO_read(b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_read_ex}
-  function BIO_read_ex(b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
+  function BIO_read_ex(b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_recvmmsg}
   function BIO_recvmmsg(b : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
@@ -2913,13 +2909,13 @@ begin
 end;
 
  {introduced 1.1.0}
-function  ERR_BIO_read(b: PBIO; var data; dlen: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_BIO_read(b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_read_procname);
 end;
 
 
-function  ERR_BIO_read_ex(b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl;
+function  ERR_BIO_read_ex(b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_read_ex_procname);
 end;

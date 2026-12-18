@@ -207,7 +207,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      Result:=BIO_read(ABio, AData, AChunkLen);
+      Result:=BIO_read(ABio, @AData, AChunkLen);
     end
   );
 end;
@@ -219,7 +219,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      Result:=BIO_read(ABio, AData, AChunkLen);
+      Result:=BIO_read(ABio, @AData, AChunkLen);
     end
   );
 end;
@@ -231,7 +231,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      BIO_read_ex(ABio, AData, AChunkLen, Result);
+      BIO_read_ex(ABio, @AData, AChunkLen, Result);
     end
   );
 end;
@@ -243,7 +243,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      BIO_read_ex(ABio, AData, AChunkLen, Result);
+      BIO_read_ex(ABio, @AData, AChunkLen, Result);
     end
   );
 end;

@@ -261,7 +261,7 @@ begin
   LBio := TaurusTLS_BIO_new_mem_buf(cText, SizeOf(cText));
   Assert.IsNotNull(LBio);
   try
-    LCount := BIO_read(LBio, LRead[0], Length(LRead));
+    LCount := BIO_read(LBio, @LRead[0], Length(LRead));
     Assert.AreEqual(5, LCount, 'the BIO must hold exactly the given length');
     Assert.AreEqual('hello', TEncoding.ASCII.GetString(LRead, 0, LCount), False);
   finally
