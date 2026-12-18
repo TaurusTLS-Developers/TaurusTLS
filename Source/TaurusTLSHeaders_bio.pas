@@ -912,14 +912,10 @@ var
     msgs_processed : PIdC_SIZET): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_gets}
   BIO_gets: function ( bp: PBIO; buf: PIdAnsiChar; size: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_write: function (b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_write}
-  BIO_write: function (b: PBIO; const data; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_write_ex: function (b: PBIO; const data: Pointer; dlen: TIdC_SIZET; written: PIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_write: function (b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_write_ex}
-  BIO_write_ex: function (b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_write_ex: function (b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
   {$EXTERNALSYM BIO_sendmmsg}
   BIO_sendmmsg : function (b0 : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
@@ -1445,9 +1441,9 @@ var
   {$EXTERNALSYM BIO_gets}
   function BIO_gets( bp: PBIO; buf: PIdAnsiChar; size: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_write}
-  function BIO_write(b: PBIO; const data; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function BIO_write(b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_write_ex}
-  function BIO_write_ex(b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
+  function BIO_write_ex(b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
 
   {$EXTERNALSYM BIO_sendmmsg}
   function BIO_sendmmsg(b0 : PBIO; msg : PBIO_MSG;
@@ -2935,13 +2931,13 @@ begin
 end;
 
 
-function  ERR_BIO_write(b: PBIO; const data; dlen: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_BIO_write(b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_write_procname);
 end;
 
 
-function  ERR_BIO_write_ex(b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl;
+function  ERR_BIO_write_ex(b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_write_ex_procname);
 end;

@@ -257,7 +257,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write(ABio, AData, AChunkLen);
+      lResult:=BIO_write(ABio, @AData, AChunkLen);
       if lResult < 0 then
         ETaurusTLSAPICryptoError.RaiseException;
       Result:=lResult;
@@ -274,7 +274,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write_ex(ABio, AData, AChunkLen, Result);
+      lResult:=BIO_write_ex(ABio, @AData, AChunkLen, Result);
       Assert.AreEqual<TIdC_SSIZET>(1, lResult, 'BIO_write_ex');
     end
   );
@@ -289,7 +289,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write(ABio, AData, AChunkLen);
+      lResult:=BIO_write(ABio, @AData, AChunkLen);
       if lResult < 0 then
         ETaurusTLSAPICryptoError.RaiseException;
       Result:=lResult;
@@ -306,7 +306,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write_ex(ABio, AData, AChunkLen, Result);
+      lResult:=BIO_write_ex(ABio, @AData, AChunkLen, Result);
       Assert.AreEqual<TIdC_SSIZET>(1, lResult, 'BIO_write_ex');
     end
   );
