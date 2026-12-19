@@ -178,12 +178,12 @@ begin
       ETaurusTLSEVPEncryptInitEx2Failed.RaiseIfError(
         EVP_CIPHER_CTX_set_padding(LContext, 0), RSNTLMSetPaddingFailed);
       ETaurusTLSEVPEncryptUpdateFailed.RaiseIfError(
-        EVP_EncryptUpdate(LContext, LBlock[0], LOutLen, AIn^,
+        EVP_EncryptUpdate(LContext, @LBlock[0], LOutLen, PByte(AIn),
           SizeOf(DES_cblock)), RSMsg_DES_EVP_EncryptUpdate);
       if (LOutLen < 0) or (LOutLen > SizeOf(DES_cblock)) then
         raise ETaurusTLSEVPEncryptUpdateFailed.Create(RSNTLMUnexpectedOutputLength);
       ETaurusTLSEVPEncryptFinalExFailed.RaiseIfError(
-        EVP_EncryptFinal_ex(LContext, LBlock[LOutLen], LFinalLen),
+        EVP_EncryptFinal_ex(LContext, @LBlock[LOutLen], LFinalLen),
         RSMsg_DES_EVP_EncryptFinalEx);
       if LOutLen + LFinalLen <> SizeOf(DES_cblock) then
         raise ETaurusTLSEVPEncryptFinalExFailed.Create(RSNTLMUnexpectedOutputLength);

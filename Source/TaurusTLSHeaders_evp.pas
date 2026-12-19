@@ -621,8 +621,8 @@ type
   EVP_CIPHER_meth_init = function(ctx: PEVP_CIPHER_CTX; const key: PByte;
     const iv: PByte; enc: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM EVP_CIPHER_meth_do_cipher}
-  EVP_CIPHER_meth_do_cipher = function(ctx: PEVP_CIPHER_CTX; var out_;
-    const in_; inl: TIdC_SIZET): TIdC_INT; cdecl;
+  EVP_CIPHER_meth_do_cipher = function(ctx: PEVP_CIPHER_CTX; out_: PByte;
+    const in_: PByte; inl: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM EVP_CIPHER_meth_cleanup}
   EVP_CIPHER_meth_cleanup = function(v1: PEVP_CIPHER_CTX): TIdC_INT; cdecl;
   {$EXTERNALSYM EVP_CIPHER_meth_set_asn1_params}
@@ -1220,33 +1220,33 @@ var
   {$EXTERNALSYM EVP_EncryptInit_ex2}
   EVP_EncryptInit_ex2: function(ctx: PEVP_CIPHER_CTX; _type : PEVP_CIPHER; key, iv : PByte; const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_EncryptUpdate}
-  EVP_EncryptUpdate: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_EncryptUpdate: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_EncryptFinal_ex}
-  EVP_EncryptFinal_ex: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_EncryptFinal_ex: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_EncryptFinal}
-  EVP_EncryptFinal: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_EncryptFinal: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_DecryptInit}
-  EVP_DecryptInit: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecryptInit: function (ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; const key: PByte; const iv: PByte): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecryptInit_ex}
   EVP_DecryptInit_ex: function (ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; impl: PENGINE; const key: PByte; const iv: PByte): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecryptUpdate}
-  EVP_DecryptUpdate: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecryptUpdate: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecryptFinal}
-  EVP_DecryptFinal: function (ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecryptFinal: function (ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecryptFinal_ex}
-  EVP_DecryptFinal_ex: function (ctx: PEVP_MD_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecryptFinal_ex: function (ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_CipherInit}
   EVP_CipherInit: function (ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; const key: PByte; const iv: PByte; enc: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_CipherInit_ex}
   EVP_CipherInit_ex: function (ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; impl: PENGINE; const key: PByte; const iv: PByte; enc: TidC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_CipherUpdate}
-  EVP_CipherUpdate: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_CipherUpdate: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_CipherFinal}
-  EVP_CipherFinal: function (ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_CipherFinal: function (ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_CipherFinal_ex}
-  EVP_CipherFinal_ex: function (ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_CipherFinal_ex: function (ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_SignFinal}
   EVP_SignFinal: function (ctx: PEVP_MD_CTX; md: PByte; s: PIdC_UINT; pkey: PEVP_PKEY): TIdC_INT; cdecl = nil;
@@ -1273,12 +1273,12 @@ var
   {$EXTERNALSYM EVP_OpenInit}
   EVP_OpenInit: function (ctx: PEVP_CIPHER_CTX; const type_: PEVP_CIPHER; const ek: PByte; ek1: TIdC_INT; const iv: PByte; priv: PEVP_PKEY): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_OpenFinal}
-  EVP_OpenFinal: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_OpenFinal: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_SealInit}
   EVP_SealInit: function (ctx: PEVP_CIPHER_CTX; const type_: PEVP_CIPHER; ek: PPByte; ek1: PIdC_INT; iv: PByte; pubk: PPEVP_PKEY; npubk: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_SealFinal}
-  EVP_SealFinal: function (ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_SealFinal: function (ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_ENCODE_CTX_new}
   EVP_ENCODE_CTX_new: function : PEVP_ENCODE_CTX; cdecl = nil; {introduced 1.1.0}
@@ -2506,33 +2506,33 @@ var
   {$EXTERNALSYM EVP_EncryptInit_ex2}
   function EVP_EncryptInit_ex2(ctx: PEVP_CIPHER_CTX; _type : PEVP_CIPHER; key, iv : PByte; const  params : POSSL_PARAM_ARRAY) : TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncryptUpdate}
-  function EVP_EncryptUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_EncryptUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncryptFinal_ex}
-  function EVP_EncryptFinal_ex(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_EncryptFinal_ex(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncryptFinal}
-  function EVP_EncryptFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_EncryptFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_DecryptInit}
-  function EVP_DecryptInit(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecryptInit(ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; const key: PByte; const iv: PByte): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecryptInit_ex}
   function EVP_DecryptInit_ex(ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; impl: PENGINE; const key: PByte; const iv: PByte): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecryptUpdate}
-  function EVP_DecryptUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecryptUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecryptFinal}
-  function EVP_DecryptFinal(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecryptFinal(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecryptFinal_ex}
-  function EVP_DecryptFinal_ex(ctx: PEVP_MD_CTX; var outm; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecryptFinal_ex(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_CipherInit}
   function EVP_CipherInit(ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; const key: PByte; const iv: PByte; enc: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_CipherInit_ex}
   function EVP_CipherInit_ex(ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; impl: PENGINE; const key: PByte; const iv: PByte; enc: TidC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_CipherUpdate}
-  function EVP_CipherUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_CipherUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_CipherFinal}
-  function EVP_CipherFinal(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_CipherFinal(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_CipherFinal_ex}
-  function EVP_CipherFinal_ex(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_CipherFinal_ex(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_SignFinal}
   function EVP_SignFinal(ctx: PEVP_MD_CTX; md: PByte; s: PIdC_UINT; pkey: PEVP_PKEY): TIdC_INT cdecl; external CLibCrypto;
@@ -2559,12 +2559,12 @@ var
   {$EXTERNALSYM EVP_OpenInit}
   function EVP_OpenInit(ctx: PEVP_CIPHER_CTX; const type_: PEVP_CIPHER; const ek: PByte; ek1: TIdC_INT; const iv: PByte; priv: PEVP_PKEY): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_OpenFinal}
-  function EVP_OpenFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_OpenFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_SealInit}
   function EVP_SealInit(ctx: PEVP_CIPHER_CTX; const type_: PEVP_CIPHER; ek: PPByte; ek1: PIdC_INT; iv: PByte; pubk: PPEVP_PKEY; npubk: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_SealFinal}
-  function EVP_SealFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_SealFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_ENCODE_CTX_new}
   function EVP_ENCODE_CTX_new: PEVP_ENCODE_CTX cdecl; external CLibCrypto; {introduced 1.1.0}
@@ -5924,26 +5924,26 @@ begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncryptInit_ex2_procname);
 end;
 
-function  ERR_EVP_EncryptUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_EncryptUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncryptUpdate_procname);
 end;
 
 
-function  ERR_EVP_EncryptFinal_ex(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_EncryptFinal_ex(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncryptFinal_ex_procname);
 end;
 
 
-function  ERR_EVP_EncryptFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_EncryptFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncryptFinal_procname);
 end;
 
 
 
-function  ERR_EVP_DecryptInit(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecryptInit(ctx: PEVP_CIPHER_CTX; const cipher: PEVP_CIPHER; const key: PByte; const iv: PByte): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecryptInit_procname);
 end;
@@ -5955,19 +5955,19 @@ begin
 end;
 
 
-function  ERR_EVP_DecryptUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in_1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecryptUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in_1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecryptUpdate_procname);
 end;
 
 
-function  ERR_EVP_DecryptFinal(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecryptFinal(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecryptFinal_procname);
 end;
 
 
-function  ERR_EVP_DecryptFinal_ex(ctx: PEVP_MD_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecryptFinal_ex(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecryptFinal_ex_procname);
 end;
@@ -5986,19 +5986,19 @@ begin
 end;
 
 
-function  ERR_EVP_CipherUpdate(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_CipherUpdate(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_CipherUpdate_procname);
 end;
 
 
-function  ERR_EVP_CipherFinal(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_CipherFinal(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_CipherFinal_procname);
 end;
 
 
-function  ERR_EVP_CipherFinal_ex(ctx: PEVP_CIPHER_CTX; var outm; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_CipherFinal_ex(ctx: PEVP_CIPHER_CTX; outm: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_CipherFinal_ex_procname);
 end;
@@ -6065,7 +6065,7 @@ begin
 end;
 
 
-function  ERR_EVP_OpenFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_OpenFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_OpenFinal_procname);
 end;
@@ -6078,7 +6078,7 @@ begin
 end;
 
 
-function  ERR_EVP_SealFinal(ctx: PEVP_CIPHER_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_SealFinal(ctx: PEVP_CIPHER_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_SealFinal_procname);
 end;
