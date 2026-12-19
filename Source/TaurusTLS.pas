@@ -3902,7 +3902,7 @@ begin
 
   {Confirm that there is application data to be read from the OpenSSL decoded
    buffer, or in the wire buffer }
-  Lr := SSL_peek(fSSL, buf, 1);
+  Lr := SSL_peek(fSSL, @buf, 1);
   if Lr > 0 then
     Result := sslDataAvailable
   else
@@ -3938,7 +3938,7 @@ begin
   ERR_clear_error;
   // OpenSSL 1.1.1+ use SSL_MODE_AUTO_RETRY by default.
   // We do not need use loop. OpenSSL does it for us.
-  Lret := SSL_read_ex(fSSL, VBuffer[0], Length(VBuffer), Result);
+  Lret := SSL_read_ex(fSSL, @VBuffer[0], Length(VBuffer), Result);
   if Lret <= 0 then
   begin
     LErr := GetSSLError(Lret);
@@ -3999,7 +3999,7 @@ begin
     //The line below isn't needed but I want to avoid PAL warning about
     //unset variables.
     LWritten := 0;
-    Lret := SSL_write_ex(fSSL, ABuffer[LOffset], LLength, LWritten);
+    Lret := SSL_write_ex(fSSL, @ABuffer[LOffset], LLength, LWritten);
     if Lret > 0 then
     begin
       Result := Result + LWritten;
