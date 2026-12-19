@@ -1291,18 +1291,18 @@ var
   {$EXTERNALSYM EVP_EncodeInit}
   EVP_EncodeInit: procedure (ctx: PEVP_ENCODE_CTX); cdecl = nil;
   {$EXTERNALSYM EVP_EncodeUpdate}
-  EVP_EncodeUpdate: function (ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_EncodeUpdate: function (ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_EncodeFinal}
-  EVP_EncodeFinal: procedure (ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT); cdecl = nil;
+  EVP_EncodeFinal: procedure (ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT); cdecl = nil;
   {$EXTERNALSYM EVP_EncodeBlock}
   EVP_EncodeBlock: function (t: PByte; const f: PByte; n: TIdC_INT): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM EVP_DecodeInit}
   EVP_DecodeInit: procedure (ctx: PEVP_ENCODE_CTX); cdecl = nil;
   {$EXTERNALSYM EVP_DecodeUpdate}
-  EVP_DecodeUpdate: function (ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecodeUpdate: function (ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecodeFinal}
-  EVP_DecodeFinal: function (ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
+  EVP_DecodeFinal: function (ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_DecodeBlock}
   EVP_DecodeBlock: function (t: PByte; const f: PByte; n: TIdC_INT): TIdC_INT; cdecl = nil;
 
@@ -2577,18 +2577,18 @@ var
   {$EXTERNALSYM EVP_EncodeInit}
   procedure EVP_EncodeInit(ctx: PEVP_ENCODE_CTX) cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncodeUpdate}
-  function EVP_EncodeUpdate(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_EncodeUpdate(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncodeFinal}
-  procedure EVP_EncodeFinal(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT) cdecl; external CLibCrypto;
+  procedure EVP_EncodeFinal(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT) cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_EncodeBlock}
   function EVP_EncodeBlock(t: PByte; const f: PByte; n: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_DecodeInit}
   procedure EVP_DecodeInit(ctx: PEVP_ENCODE_CTX) cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecodeUpdate}
-  function EVP_DecodeUpdate(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecodeUpdate(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecodeFinal}
-  function EVP_DecodeFinal(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_DecodeFinal(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_DecodeBlock}
   function EVP_DecodeBlock(t: PByte; const f: PByte; n: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
 
@@ -6115,13 +6115,13 @@ begin
 end;
 
 
-function  ERR_EVP_EncodeUpdate(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_EncodeUpdate(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncodeUpdate_procname);
 end;
 
 
-procedure  ERR_EVP_EncodeFinal(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT); cdecl;
+procedure  ERR_EVP_EncodeFinal(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT); cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_EncodeFinal_procname);
 end;
@@ -6140,13 +6140,13 @@ begin
 end;
 
 
-function  ERR_EVP_DecodeUpdate(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT; const in_; in1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecodeUpdate(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT; const in_: PByte; in1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecodeUpdate_procname);
 end;
 
 
-function  ERR_EVP_DecodeFinal(ctx: PEVP_ENCODE_CTX; var out_; var out1: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_EVP_DecodeFinal(ctx: PEVP_ENCODE_CTX; out_: PByte; var out1: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_DecodeFinal_procname);
 end;
