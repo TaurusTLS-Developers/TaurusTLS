@@ -756,7 +756,7 @@ type
   {$EXTERNALSYM PEVP_PKEY_meth_sign_init}
   PEVP_PKEY_meth_sign_init = ^EVP_PKEY_meth_sign_init;
   {$EXTERNALSYM EVP_PKEY_meth_sign}
-  EVP_PKEY_meth_sign = function(ctx: PEVP_PKEY_CTX; sig: PByte; siglen: TIdC_SIZET;
+  EVP_PKEY_meth_sign = function(ctx: PEVP_PKEY_CTX; sig: PByte; siglen: PIdC_SIZET;
     const tbs: PByte; tbslen: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_sign}
   PEVP_PKEY_meth_sign = ^EVP_PKEY_meth_sign;
@@ -775,16 +775,16 @@ type
   PEVP_PKEY_meth_verify_recover_init = ^EVP_PKEY_meth_verify_recover_init;
   {$EXTERNALSYM EVP_PKEY_meth_verify_recover}
   EVP_PKEY_meth_verify_recover = function(ctx: PEVP_PKEY_CTX; sig: PByte;
-    siglen: TIdC_SIZET; const tbs: PByte; tbslen: TIdC_SIZET): TIdC_INT; cdecl;
+    siglen: PIdC_SIZET; const tbs: PByte; tbslen: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_verify_recover}
   PEVP_PKEY_meth_verify_recover = ^EVP_PKEY_meth_verify_recover;
   {$EXTERNALSYM EVP_PKEY_meth_signctx_init}
-  EVP_PKEY_meth_signctx_init = function(ctx: PEVP_PKEY_CTX): TIdC_INT; cdecl;
+  EVP_PKEY_meth_signctx_init = function(ctx: PEVP_PKEY_CTX; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_signctx_init}
   PEVP_PKEY_meth_signctx_init = ^EVP_PKEY_meth_signctx_init;
   {$EXTERNALSYM EVP_PKEY_meth_signctx}
   EVP_PKEY_meth_signctx = function(ctx: PEVP_PKEY_CTX; sig: Pbyte;
-    siglen: TIdC_SIZET; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
+    siglen: PIdC_SIZET; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_signctx}
   PEVP_PKEY_meth_signctx = ^EVP_PKEY_meth_signctx;
   {$EXTERNALSYM EVP_PKEY_meth_verifyctx_init}
@@ -1727,7 +1727,7 @@ var
   {$EXTERNALSYM EVP_PKEY_size}
   EVP_PKEY_size: function (const pkey: PEVP_PKEY): TIdC_INT; cdecl = nil; {removed 3.0.0}
   {$EXTERNALSYM EVP_PKEY_set_type}
-  EVP_PKEY_set_type: function (pkey: PEVP_PKEY): TIdC_INT; cdecl = nil;
+  EVP_PKEY_set_type: function (pkey: PEVP_PKEY; type_: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_set_type_str}
   EVP_PKEY_set_type_str: function (pkey: PEVP_PKEY; const _str: PIdAnsiChar; len: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_set_alias_type}
@@ -1790,7 +1790,7 @@ var
   i2d_PublicKey: function (a: PEVP_PKEY; pp: PPByte): TIdC_INT; cdecl = nil;
 
   {$EXTERNALSYM d2i_PrivateKey}
-  d2i_PrivateKey: function (type_: TIdC_INT; a: PEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY; cdecl = nil;
+  d2i_PrivateKey: function (type_: TIdC_INT; a: PPEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY; cdecl = nil;
   {$EXTERNALSYM d2i_AutoPrivateKey}
   d2i_AutoPrivateKey: function (a: PPEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY; cdecl = nil;
   {$EXTERNALSYM d2i_AutoPrivateKey_ex}
@@ -2088,7 +2088,7 @@ var
   {$EXTERNALSYM EVP_PKEY_meth_set_verify}
   EVP_PKEY_meth_set_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify_init); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_verify_recover}
-  EVP_PKEY_meth_set_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover_init); cdecl = nil;
+  EVP_PKEY_meth_set_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_signctx}
   EVP_PKEY_meth_set_signctx: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_signctx_init: EVP_PKEY_meth_signctx_init; AEVP_PKEY_meth_signctx: EVP_PKEY_meth_signctx); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_verifyctx}
@@ -2128,7 +2128,7 @@ var
   {$EXTERNALSYM EVP_PKEY_meth_get_verify}
   EVP_PKEY_meth_get_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify_init); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_verify_recover}
-  EVP_PKEY_meth_get_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover_init); cdecl = nil;
+  EVP_PKEY_meth_get_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_signctx}
   EVP_PKEY_meth_get_signctx: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_signctx_init: PEVP_PKEY_meth_signctx_init; AEVP_PKEY_meth_signctx: PEVP_PKEY_meth_signctx); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_verifyctx}
@@ -2205,21 +2205,21 @@ var
   {$EXTERNALSYM EVP_Q_mac}
   EVP_Q_mac : function(libctx : POSSL_LIB_CTX; const name, propq, subalg : PIdAnsiChar;
     const params : POSSL_PARAM; const key : Pointer; keylen : TIdC_SIZET;
-    const data : PIdAnsiChar; datalen : TIdC_SIZET; _out : PIdAnsiChar;
-    outsize : TIdC_SIZET;  var outlen : TIdC_SIZET) : PIdAnsiChar; cdecl = nil;
+    const data : PByte; datalen : TIdC_SIZET; _out : PByte;
+    outsize : TIdC_SIZET;  var outlen : TIdC_SIZET) : PByte; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_init}
-  EVP_MAC_init: function(ctx : PEVP_MAC_CTX; const key : PIdAnsiChar; keylen : TIdC_SIZET;
+  EVP_MAC_init: function(ctx : PEVP_MAC_CTX; const key : PByte; keylen : TIdC_SIZET;
      const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_init_SKEY}
   EVP_MAC_init_SKEY : function(ctx : PEVP_MAC_CTX;  skey : PEVP_SKEY; const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_update}
-  EVP_MAC_update : function(ctx : PEVP_MAC_CTX; const data : PIdAnsiChar;
+  EVP_MAC_update : function(ctx : PEVP_MAC_CTX; const data : PByte;
     datalen : TIdC_SIZET) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_final}
   EVP_MAC_final : function(ctx : PEVP_MAC_CTX;
-    _out : PIdAnsiChar; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl = nil;
+    _out : PByte; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_finalXOF}
-  EVP_MAC_finalXOF : function(ctx : PEVP_MAC_CTX; _out : PIdAnsiChar; outsize : TIdC_SIZET) : TIdC_INT; cdecl = nil;
+  EVP_MAC_finalXOF : function(ctx : PEVP_MAC_CTX; _out : PByte; outsize : TIdC_SIZET) : TIdC_INT; cdecl = nil;
   {$EXTERNALSYM EVP_MAC_do_all_provided}
   EVP_MAC_do_all_provided : procedure(libctx : POSSL_LIB_CTX;
                              fn : EVP_MAC_do_all_provided_fn;
@@ -3019,7 +3019,7 @@ var
   {$EXTERNALSYM EVP_PKEY_size}
   function EVP_PKEY_size(const pkey: PEVP_PKEY): TIdC_INT cdecl; external CLibCrypto name 'EVP_PKEY_get_size'; {removed 3.0.0}
   {$EXTERNALSYM EVP_PKEY_set_type}
-  function EVP_PKEY_set_type(pkey: PEVP_PKEY): TIdC_INT cdecl; external CLibCrypto;
+  function EVP_PKEY_set_type(pkey: PEVP_PKEY; type_: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_PKEY_set_type_str}
   function EVP_PKEY_set_type_str(pkey: PEVP_PKEY; const _str: PIdAnsiChar; len: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_PKEY_set_alias_type}
@@ -3082,7 +3082,7 @@ var
   function i2d_PublicKey(a: PEVP_PKEY; pp: PPByte): TIdC_INT cdecl; external CLibCrypto;
 
   {$EXTERNALSYM d2i_PrivateKey}
-  function d2i_PrivateKey(type_: TIdC_INT; a: PEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY cdecl; external CLibCrypto;
+  function d2i_PrivateKey(type_: TIdC_INT; a: PPEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY cdecl; external CLibCrypto;
   {$EXTERNALSYM d2i_AutoPrivateKey}
   function d2i_AutoPrivateKey(a: PPEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY cdecl; external CLibCrypto;
   {$EXTERNALSYM d2i_AutoPrivateKey_ex}
@@ -3377,7 +3377,7 @@ var
   procedure EVP_PKEY_meth_set_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify_init) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_verify_recover}
-  procedure EVP_PKEY_meth_set_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover_init) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_set_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_signctx}
   procedure EVP_PKEY_meth_set_signctx(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_signctx_init: EVP_PKEY_meth_signctx_init; AEVP_PKEY_meth_signctx: EVP_PKEY_meth_signctx) cdecl; external CLibCrypto;
@@ -3437,7 +3437,7 @@ var
   procedure EVP_PKEY_meth_get_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify_init) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_verify_recover}
-  procedure EVP_PKEY_meth_get_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover_init) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_get_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_signctx}
   procedure EVP_PKEY_meth_get_signctx(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_signctx_init: PEVP_PKEY_meth_signctx_init; AEVP_PKEY_meth_signctx: PEVP_PKEY_meth_signctx) cdecl; external CLibCrypto;
@@ -3552,23 +3552,23 @@ function EVP_PKEY_assign_POLY1305(pkey: PEVP_PKEY; polykey: Pointer): TIdC_INT; 
   function EVP_Q_mac(libctx : POSSL_LIB_CTX;
     const name, propq, subalg : PIdAnsiChar; const params : POSSL_PARAM;
     const key : Pointer; keylen : TIdC_SIZET;
-    const data : PIdAnsiChar; datalen : TIdC_SIZET;
-    _out : PIdAnsiChar; outsize : TIdC_SIZET;
-    var outlen : TIdC_SIZET) : PIdAnsiChar; cdecl; external CLibCrypto;
+    const data : PByte; datalen : TIdC_SIZET;
+    _out : PByte; outsize : TIdC_SIZET;
+    var outlen : TIdC_SIZET) : PByte; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_MAC_init}
-  function EVP_MAC_init(ctx : PEVP_MAC_CTX; const key : PIdAnsiChar; keylen : TIdC_SIZET;
+  function EVP_MAC_init(ctx : PEVP_MAC_CTX; const key : PByte; keylen : TIdC_SIZET;
                  const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_MAC_init_SKEY}
   function EVP_MAC_init_SKEY(ctx : PEVP_MAC_CTX;  skey : PEVP_SKEY; const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_MAC_update}
-  function EVP_MAC_update(ctx : PEVP_MAC_CTX; const data : PIdAnsiChar;
+  function EVP_MAC_update(ctx : PEVP_MAC_CTX; const data : PByte;
     datalen : TIdC_SIZET) : TIdC_INT; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_MAC_final}
   function EVP_MAC_final(ctx : PEVP_MAC_CTX;
-    _out : PIdAnsiChar; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl; external CLibCrypto;
+    _out : PByte; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl; external CLibCrypto;
   {$EXTERNALSYM EVP_MAC_finalXOF}
-  function EVP_MAC_finalXOF(ctx : PEVP_MAC_CTX; _out : PIdAnsiChar; outsize : TIdC_SIZET) : TIdC_INT; cdecl; external CLibCrypto;
+  function EVP_MAC_finalXOF(ctx : PEVP_MAC_CTX; _out : PByte; outsize : TIdC_SIZET) : TIdC_INT; cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_MAC_gettable_params}
   function EVP_MAC_gettable_params(const mac : PEVP_MAC) : POSSL_PARAM;  cdecl; external CLibCrypto;
@@ -7321,7 +7321,7 @@ begin
 end;
 
 
-function  ERR_EVP_PKEY_set_type(pkey: PEVP_PKEY): TIdC_INT;  cdecl;
+function  ERR_EVP_PKEY_set_type(pkey: PEVP_PKEY; type_: TIdC_INT): TIdC_INT;  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_set_type_procname);
 end;
@@ -7492,7 +7492,7 @@ end;
 
 
 
-function  ERR_d2i_PrivateKey(type_: TIdC_INT; a: PEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY;  cdecl;
+function  ERR_d2i_PrivateKey(type_: TIdC_INT; a: PPEVP_PKEY; const pp: PPByte; _length: TIdC_LONG): PEVP_PKEY;  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(d2i_PrivateKey_procname);
 end;
@@ -8292,7 +8292,7 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_set_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover_init);  cdecl;
+procedure  ERR_EVP_PKEY_meth_set_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_set_verify_recover_procname);
 end;
@@ -8432,7 +8432,8 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_get_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover_init);  cdecl;
+
+procedure  ERR_EVP_PKEY_meth_get_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_get_verify_recover_procname);
 end;
@@ -8626,9 +8627,9 @@ end;
 function ERR_EVP_Q_mac(libctx : POSSL_LIB_CTX;
     const name, propq, subalg : PIdAnsiChar; const params : POSSL_PARAM;
     const key : Pointer; keylen : TIdC_SIZET;
-    const data : PIdAnsiChar; datalen : TIdC_SIZET;
-    _out : PIdAnsiChar; outsize : TIdC_SIZET;
-    var outlen : TIdC_SIZET) : PIdAnsiChar; cdecl;
+    const data : PByte; datalen : TIdC_SIZET;
+    _out : PByte; outsize : TIdC_SIZET;
+    var outlen : TIdC_SIZET) : PByte; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_Q_mac_procname);
 end;
@@ -8653,7 +8654,7 @@ begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_CTX_get_block_size_procname);
 end;
 
-function ERR_EVP_MAC_init(ctx : PEVP_MAC_CTX; const key : PIdAnsiChar; keylen : TIdC_SIZET;
+function ERR_EVP_MAC_init(ctx : PEVP_MAC_CTX; const key : PByte; keylen : TIdC_SIZET;
                  const  params : POSSL_PARAM_ARRAY) : TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_init_procname);
@@ -8664,19 +8665,19 @@ begin
    ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_init_SKEY_procname);
 end;
 
-function ERR_EVP_MAC_update(ctx : PEVP_MAC_CTX; const data : PIdAnsiChar;
+function ERR_EVP_MAC_update(ctx : PEVP_MAC_CTX; const data : PByte;
     datalen : TIdC_SIZET) : TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_update_procname);
 end;
 
 function ERR_EVP_MAC_final(ctx : PEVP_MAC_CTX;
-    _out : PIdAnsiChar; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl;
+    _out : PByte; var outl : TIdC_SIZET; outsize : TIdC_SIZET) : TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_final_procname);
 end;
 
-function ERR_EVP_MAC_finalXOF(ctx : PEVP_MAC_CTX; _out : PIdAnsiChar; outsize : TIdC_SIZET) : TIdC_INT; cdecl;
+function ERR_EVP_MAC_finalXOF(ctx : PEVP_MAC_CTX; _out : PByte; outsize : TIdC_SIZET) : TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_MAC_finalXOF_procname);
 end;
