@@ -1,5 +1,9 @@
 # TaurusTLS documentation
 
+**Upgrading TaurusTLS?** Review the [Breaking Changes](Breaking%20Changes/) folder
+for changes that may require updates to your code. The guides compare previous
+and current API declarations so you can identify affected calls and callbacks.
+
 User guidance starts with the [1.1 migration guide](../Migration_to_1_1.md).
 Design documentation is grouped by subsystem under `Design/`. Example-specific
 documentation belongs alongside examples under `examples/`.
