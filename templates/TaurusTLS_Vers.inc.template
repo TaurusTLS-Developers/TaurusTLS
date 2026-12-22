@@ -1,0 +1,24 @@
+const
+  gsTaurusTLSVersionMajor = $(MAJOR);
+  {$NODEFINE gsTaurusTLSVersionMajor}
+  gsTaurusTLSVersionMinor = $(MINOR);
+  {$NODEFINE gsTaurusTLSVersionMinor}
+  gsTaurusTLSVersionRelease = $(RELEASE);
+  {$NODEFINE gsTaurusTLSVersionRelease}
+  gsTaurusTLSVersionBuild = $(BUILD);
+  {$NODEFINE gsTaurusTLSVersionBuild}
+
+  (*$HPPEMIT '#define gsTaurusTLSVersionMajor $(MAJOR)'*)
+  (*$HPPEMIT '#define gsTaurusTLSVersionMinor $(MINOR)'*)
+  (*$HPPEMIT '#define gsTaurusTLSVersionRelease $(RELEASE)'*)
+  (*$HPPEMIT '#define gsTaurusTLSVersionBuild $(BUILD)'*)
+  (*$HPPEMIT ''*)
+
+  gsTaurusTLSVersion = '$(VERSION)'; {do not localize}
+  gsTaurusTLSProductName = '$(PRODUCT)';  {do not localize}
+  gsTaurusTLSProductVersion = '$(VERSION)'; {do not localize}
+
+resourcestring
+  RSCopyright = 'Copyright (c) $(YEAR) TaurusTLS Developers.  All Rights Reserved.';
+  RSTaurusTLS = '$(PRODUCT)';
+  RSAAboutMenuItemName = '&About $(PRODUCT) ';
