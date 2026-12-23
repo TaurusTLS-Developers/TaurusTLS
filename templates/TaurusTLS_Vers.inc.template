@@ -19,6 +19,6 @@ const
   gsTaurusTLSProductVersion = '$(VERSION)'; {do not localize}
 
 resourcestring
-  RSCopyright = 'Copyright (c) $(YEAR) TaurusTLS Developers.  All Rights Reserved.';
+  RSCopyright = '$(COPYRIGHT)';
   RSTaurusTLS = '$(PRODUCT)';
   RSAAboutMenuItemName = '&About $(PRODUCT) ';
