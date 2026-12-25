@@ -619,7 +619,7 @@ type
 
   {$EXTERNALSYM EVP_CIPHER_meth_init}
   EVP_CIPHER_meth_init = function(ctx: PEVP_CIPHER_CTX; const key: PByte;
-    const iv: PByte; enc: TIdC_SIZET): TIdC_INT; cdecl;
+    const iv: PByte; enc: TIdC_INT): TIdC_INT; cdecl;
   {$EXTERNALSYM EVP_CIPHER_meth_do_cipher}
   EVP_CIPHER_meth_do_cipher = function(ctx: PEVP_CIPHER_CTX; out_: PByte;
     const in_: PByte; inl: TIdC_SIZET): TIdC_INT; cdecl;
@@ -829,11 +829,11 @@ type
   {$EXTERNALSYM PEVP_PKEY_meth_ctrl}
   PEVP_PKEY_meth_ctrl = ^EVP_PKEY_meth_ctrl;
   {$EXTERNALSYM EVP_PKEY_meth_ctrl_str}
-  EVP_PKEY_meth_ctrl_str = function(ctx: PEVP_PKEY_CTX; key: PByte; keylen: PIdC_SIZET): TIdC_INT; cdecl;
+  EVP_PKEY_meth_ctrl_str = function(ctx: PEVP_PKEY_CTX; _type, value: PByte): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_ctrl_str}
   PEVP_PKEY_meth_ctrl_str = ^EVP_PKEY_meth_ctrl_str;
   {$EXTERNALSYM EVP_PKEY_meth_digestsign}
-  EVP_PKEY_meth_digestsign = function(ctx: PEVP_PKEY_CTX; sig: PByte;
+  EVP_PKEY_meth_digestsign = function(ctx: PEVP_MD_CTX; sig: PByte;
     siglen: PIdC_SIZET; const tbs: PByte; tbslen: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_digestsign}
   PEVP_PKEY_meth_digestsign = ^EVP_PKEY_meth_digestsign;
@@ -855,7 +855,7 @@ type
   {$EXTERNALSYM PEVP_PKEY_meth_param_check}
   PEVP_PKEY_meth_param_check = ^EVP_PKEY_meth_param_check;
   {$EXTERNALSYM EVP_PKEY_meth_digest_custom}
-  EVP_PKEY_meth_digest_custom = function(pkey: PEVP_PKEY; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
+  EVP_PKEY_meth_digest_custom = function(ctx: PEVP_PKEY_CTX; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_digest_custom}
   PEVP_PKEY_meth_digest_custom = ^EVP_PKEY_meth_digest_custom;
 
