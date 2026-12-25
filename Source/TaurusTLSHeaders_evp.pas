@@ -619,7 +619,7 @@ type
 
   {$EXTERNALSYM EVP_CIPHER_meth_init}
   EVP_CIPHER_meth_init = function(ctx: PEVP_CIPHER_CTX; const key: PByte;
-    const iv: PByte; enc: TIdC_INT): TIdC_INT; cdecl;
+    const iv: PByte; enc: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM EVP_CIPHER_meth_do_cipher}
   EVP_CIPHER_meth_do_cipher = function(ctx: PEVP_CIPHER_CTX; out_: PByte;
     const in_: PByte; inl: TIdC_SIZET): TIdC_INT; cdecl;
@@ -829,11 +829,11 @@ type
   {$EXTERNALSYM PEVP_PKEY_meth_ctrl}
   PEVP_PKEY_meth_ctrl = ^EVP_PKEY_meth_ctrl;
   {$EXTERNALSYM EVP_PKEY_meth_ctrl_str}
-  EVP_PKEY_meth_ctrl_str = function(ctx: PEVP_PKEY_CTX; _type, value: PByte): TIdC_INT; cdecl;
+  EVP_PKEY_meth_ctrl_str = function(ctx: PEVP_PKEY_CTX; key: PByte; keylen: PIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_ctrl_str}
   PEVP_PKEY_meth_ctrl_str = ^EVP_PKEY_meth_ctrl_str;
   {$EXTERNALSYM EVP_PKEY_meth_digestsign}
-  EVP_PKEY_meth_digestsign = function(ctx: PEVP_MD_CTX; sig: PByte;
+  EVP_PKEY_meth_digestsign = function(ctx: PEVP_PKEY_CTX; sig: PByte;
     siglen: PIdC_SIZET; const tbs: PByte; tbslen: TIdC_SIZET): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_digestsign}
   PEVP_PKEY_meth_digestsign = ^EVP_PKEY_meth_digestsign;
@@ -855,7 +855,7 @@ type
   {$EXTERNALSYM PEVP_PKEY_meth_param_check}
   PEVP_PKEY_meth_param_check = ^EVP_PKEY_meth_param_check;
   {$EXTERNALSYM EVP_PKEY_meth_digest_custom}
-  EVP_PKEY_meth_digest_custom = function(ctx: PEVP_PKEY_CTX; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
+  EVP_PKEY_meth_digest_custom = function(pkey: PEVP_PKEY; mctx: PEVP_MD_CTX): TIdC_INT; cdecl;
   {$EXTERNALSYM PEVP_PKEY_meth_digest_custom}
   PEVP_PKEY_meth_digest_custom = ^EVP_PKEY_meth_digest_custom;
 
@@ -2082,13 +2082,13 @@ var
   {$EXTERNALSYM EVP_PKEY_meth_set_cleanup}
   EVP_PKEY_meth_set_cleanup: procedure (pmeth: PEVP_PKEY_METHOD; PEVP_PKEY_meth_cleanup: EVP_PKEY_meth_cleanup); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_paramgen}
-  EVP_PKEY_meth_set_paramgen: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen_init); cdecl = nil;
+  EVP_PKEY_meth_set_paramgen: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_keygen}
   EVP_PKEY_meth_set_keygen: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: EVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: EVP_PKEY_meth_keygen); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_sign}
   EVP_PKEY_meth_set_sign: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_sign_init: EVP_PKEY_meth_sign_init; AEVP_PKEY_meth_sign: EVP_PKEY_meth_sign); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_verify}
-  EVP_PKEY_meth_set_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify_init); cdecl = nil;
+  EVP_PKEY_meth_set_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_verify_recover}
   EVP_PKEY_meth_set_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_set_signctx}
@@ -2122,13 +2122,13 @@ var
   {$EXTERNALSYM EVP_PKEY_meth_get_cleanup}
   EVP_PKEY_meth_get_cleanup: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_cleanup: PEVP_PKEY_meth_cleanup); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_paramgen}
-  EVP_PKEY_meth_get_paramgen: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen); cdecl = nil;
+  EVP_PKEY_meth_get_paramgen: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: PEVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_keygen}
-  EVP_PKEY_meth_get_keygen: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: EVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen); cdecl = nil;
+  EVP_PKEY_meth_get_keygen: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: PEVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_sign}
   EVP_PKEY_meth_get_sign: procedure (const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_sign_init: PEVP_PKEY_meth_sign_init; AEVP_PKEY_meth_sign: PEVP_PKEY_meth_sign); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_verify}
-  EVP_PKEY_meth_get_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify_init); cdecl = nil;
+  EVP_PKEY_meth_get_verify: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_verify_recover}
   EVP_PKEY_meth_get_verify_recover: procedure (pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover); cdecl = nil;
   {$EXTERNALSYM EVP_PKEY_meth_get_signctx}
@@ -3367,7 +3367,7 @@ var
   procedure EVP_PKEY_meth_set_cleanup(pmeth: PEVP_PKEY_METHOD; PEVP_PKEY_meth_cleanup: EVP_PKEY_meth_cleanup) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_paramgen}
-  procedure EVP_PKEY_meth_set_paramgen(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen_init) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_set_paramgen(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_keygen}
   procedure EVP_PKEY_meth_set_keygen(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: EVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: EVP_PKEY_meth_keygen) cdecl; external CLibCrypto;
@@ -3376,7 +3376,7 @@ var
   procedure EVP_PKEY_meth_set_sign(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_sign_init: EVP_PKEY_meth_sign_init; AEVP_PKEY_meth_sign: EVP_PKEY_meth_sign) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_verify}
-  procedure EVP_PKEY_meth_set_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify_init) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_set_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_set_verify_recover}
   procedure EVP_PKEY_meth_set_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: EVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: EVP_PKEY_meth_verify_recover) cdecl; external CLibCrypto;
@@ -3427,16 +3427,16 @@ var
   procedure EVP_PKEY_meth_get_cleanup(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_cleanup: PEVP_PKEY_meth_cleanup) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_paramgen}
-  procedure EVP_PKEY_meth_get_paramgen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_get_paramgen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: PEVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_keygen}
-  procedure EVP_PKEY_meth_get_keygen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: EVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_get_keygen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: PEVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_sign}
   procedure EVP_PKEY_meth_get_sign(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_sign_init: PEVP_PKEY_meth_sign_init; AEVP_PKEY_meth_sign: PEVP_PKEY_meth_sign) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_verify}
-  procedure EVP_PKEY_meth_get_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify_init) cdecl; external CLibCrypto;
+  procedure EVP_PKEY_meth_get_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM EVP_PKEY_meth_get_verify_recover}
   procedure EVP_PKEY_meth_get_verify_recover(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_recover_init: PEVP_PKEY_meth_verify_recover_init; AEVP_PKEY_meth_verify_recover: PEVP_PKEY_meth_verify_recover) cdecl; external CLibCrypto;
@@ -8266,7 +8266,7 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_set_paramgen(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen_init);  cdecl;
+procedure  ERR_EVP_PKEY_meth_set_paramgen(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: EVP_PKEY_meth_paramgen);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_set_paramgen_procname);
 end;
@@ -8287,7 +8287,7 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_set_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify_init);  cdecl;
+procedure  ERR_EVP_PKEY_meth_set_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: EVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: EVP_PKEY_meth_verify);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_set_verify_procname);
 end;
@@ -8406,14 +8406,14 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_get_paramgen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: EVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen);  cdecl;
+procedure  ERR_EVP_PKEY_meth_get_paramgen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_paramgen_init: PEVP_PKEY_meth_paramgen_init; AEVP_PKEY_meth_paramgen: PEVP_PKEY_meth_paramgen);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_get_paramgen_procname);
 end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_get_keygen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: EVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen);  cdecl;
+procedure  ERR_EVP_PKEY_meth_get_keygen(const pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_keygen_init: PEVP_PKEY_meth_keygen_init; AEVP_PKEY_meth_keygen: PEVP_PKEY_meth_keygen);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_get_keygen_procname);
 end;
@@ -8427,7 +8427,7 @@ end;
 
 
 
-procedure  ERR_EVP_PKEY_meth_get_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify_init);  cdecl;
+procedure  ERR_EVP_PKEY_meth_get_verify(pmeth: PEVP_PKEY_METHOD; AEVP_PKEY_meth_verify_init: PEVP_PKEY_meth_verify_init; AEVP_PKEY_meth_verify: PEVP_PKEY_meth_verify);  cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(EVP_PKEY_meth_get_verify_procname);
 end;
