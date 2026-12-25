@@ -22,3 +22,4 @@ resourcestring
   RSCopyright = 'Copyright (c) 2026 TaurusTLS Developers.  All Rights Reserved.';
   RSTaurusTLS = 'TaurusTLS';
   RSAAboutMenuItemName = '&About TaurusTLS ';
+
