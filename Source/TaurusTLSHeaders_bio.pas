@@ -686,7 +686,7 @@ var
   {$EXTERNALSYM BIO_get_callback_arg}
   BIO_get_callback_arg: function (const b: PBIO): PIdAnsiChar; cdecl = nil;
   {$EXTERNALSYM BIO_set_callback_arg}
-  BIO_set_callback_arg: procedure (var b: PBIO; arg: PIdAnsiChar); cdecl = nil;
+  BIO_set_callback_arg: procedure (b: PBIO; arg: PIdAnsiChar); cdecl = nil;
 
   {$EXTERNALSYM BIO_method_name}
   BIO_method_name: function (const b: PBIO): PIdAnsiChar; cdecl = nil;
@@ -902,28 +902,20 @@ var
   BIO_vfree: procedure (a: PBIO); cdecl = nil;
   {$EXTERNALSYM BIO_up_ref}
   BIO_up_ref: function (a: PBIO): TIdC_INT; cdecl = nil; {introduced 1.1.0}
-  // WAS DECLARED AS:
-  // BIO_read: function (b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_read}
-  BIO_read: function (b: PBIO; var data; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_read_ex: function (b: PBIO; data: Pointer; dlen: TIdC_SIZET; readbytes: PIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_read: function (b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_read_ex}
-  BIO_read_ex: function (b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_read_ex: function (b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
   {$EXTERNALSYM BIO_recvmmsg}
   BIO_recvmmsg: function (b : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
     msgs_processed : PIdC_SIZET): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_gets}
   BIO_gets: function ( bp: PBIO; buf: PIdAnsiChar; size: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_write: function (b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_write}
-  BIO_write: function (b: PBIO; const data; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
-  // WAS DECLARED AS:
-  // BIO_write_ex: function (b: PBIO; const data: Pointer; dlen: TIdC_SIZET; written: PIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_write: function (b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl = nil;
   {$EXTERNALSYM BIO_write_ex}
-  BIO_write_ex: function (b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
+  BIO_write_ex: function (b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl = nil; {introduced 1.1.0}
   {$EXTERNALSYM BIO_sendmmsg}
   BIO_sendmmsg : function (b0 : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
@@ -983,9 +975,8 @@ var
   {$EXTERNALSYM BIO_s_secmem}
   BIO_s_secmem: function : PBIO_METHOD; cdecl = nil; {introduced 1.1.0}
   // WAS DECLARED AS:
-  // BIO_new_mem_buf: function (const buf: Pointer; len: TIdC_INT): PBIO; cdecl = nil;
   {$EXTERNALSYM BIO_new_mem_buf}
-  BIO_new_mem_buf: function (const buf; len: TIdC_INT): PBIO; cdecl = nil;
+  BIO_new_mem_buf: function (const buf: Pointer; len: TIdC_INT): PBIO; cdecl = nil;
 
   {$EXTERNALSYM BIO_set_send_flags}
   BIO_set_send_flags: function(b : PBIO; flags : TIdC_INT): TIdC_LONG; cdecl = nil;  {introduced in OpenSSL 4.0.0}
@@ -1223,7 +1214,7 @@ var
   {$EXTERNALSYM BIO_get_callback_arg}
   function BIO_get_callback_arg(const b: PBIO): PIdAnsiChar cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_set_callback_arg}
-  procedure BIO_set_callback_arg(var b: PBIO; arg: PIdAnsiChar) cdecl; external CLibCrypto;
+  procedure BIO_set_callback_arg(b: PBIO; arg: PIdAnsiChar) cdecl; external CLibCrypto;
 
   {$EXTERNALSYM BIO_method_name}
   function BIO_method_name(const b: PBIO): PIdAnsiChar cdecl; external CLibCrypto;
@@ -1440,9 +1431,9 @@ var
   {$EXTERNALSYM BIO_up_ref}
   function BIO_up_ref(a: PBIO): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_read}
-  function BIO_read(b: PBIO; var data; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function BIO_read(b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_read_ex}
-  function BIO_read_ex(b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
+  function BIO_read_ex(b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_recvmmsg}
   function BIO_recvmmsg(b : PBIO; msg : PBIO_MSG;
     stride, num_msg : TIdC_SIZET; flags : TIdC_UINT64;
@@ -1450,9 +1441,9 @@ var
   {$EXTERNALSYM BIO_gets}
   function BIO_gets( bp: PBIO; buf: PIdAnsiChar; size: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_write}
-  function BIO_write(b: PBIO; const data; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
+  function BIO_write(b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT cdecl; external CLibCrypto;
   {$EXTERNALSYM BIO_write_ex}
-  function BIO_write_ex(b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
+  function BIO_write_ex(b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT cdecl; external CLibCrypto; {introduced 1.1.0}
 
   {$EXTERNALSYM BIO_sendmmsg}
   function BIO_sendmmsg(b0 : PBIO; msg : PBIO_MSG;
@@ -1513,7 +1504,7 @@ var
   {$EXTERNALSYM BIO_s_secmem}
   function BIO_s_secmem: PBIO_METHOD cdecl; external CLibCrypto; {introduced 1.1.0}
   {$EXTERNALSYM BIO_new_mem_buf}
-  function BIO_new_mem_buf(const buf; len: TIdC_INT): PBIO cdecl; external CLibCrypto;
+  function BIO_new_mem_buf(const buf: Pointer; len: TIdC_INT): PBIO cdecl; external CLibCrypto;
 
   {$EXTERNALSYM BIO_set_send_flags}
   function BIO_set_send_flags(b : PBIO; flags : TIdC_INT): TIdC_LONG cdecl; external CLibCrypto; {introduced 4.0.0}
@@ -2601,7 +2592,7 @@ begin
 end;
 
 
-procedure  ERR_BIO_set_callback_arg(var b: PBIO; arg: PIdAnsiChar); cdecl;
+procedure  ERR_BIO_set_callback_arg(b: PBIO; arg: PIdAnsiChar); cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_set_callback_arg_procname);
 end;
@@ -2914,13 +2905,13 @@ begin
 end;
 
  {introduced 1.1.0}
-function  ERR_BIO_read(b: PBIO; var data; dlen: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_BIO_read(b: PBIO; data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_read_procname);
 end;
 
 
-function  ERR_BIO_read_ex(b: PBIO; var data; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl;
+function  ERR_BIO_read_ex(b: PBIO; data: Pointer; dlen: TIdC_SIZET; var readbytes: TIdC_SIZET): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_read_ex_procname);
 end;
@@ -2940,13 +2931,13 @@ begin
 end;
 
 
-function  ERR_BIO_write(b: PBIO; const data; dlen: TIdC_INT): TIdC_INT; cdecl;
+function  ERR_BIO_write(b: PBIO; const data: Pointer; dlen: TIdC_INT): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_write_procname);
 end;
 
 
-function  ERR_BIO_write_ex(b: PBIO; const data; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl;
+function  ERR_BIO_write_ex(b: PBIO; const data: Pointer; dlen: TIdC_SIZET; var written: TIdC_SIZET): TIdC_INT; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_write_ex_procname);
 end;
@@ -3127,7 +3118,7 @@ begin
 end;
 
  {introduced 1.1.0}
-function  ERR_BIO_new_mem_buf(const buf; len: TIdC_INT): PBIO; cdecl;
+function  ERR_BIO_new_mem_buf(const buf: Pointer; len: TIdC_INT): PBIO; cdecl;
 begin
   ETaurusTLSAPIFunctionNotPresent.RaiseException(BIO_new_mem_buf_procname);
 end;

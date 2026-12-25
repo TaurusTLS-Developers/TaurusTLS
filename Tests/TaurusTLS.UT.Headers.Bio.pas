@@ -87,7 +87,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_SIZET>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lPos:=1;
     lRemainLen:=lLen;
@@ -134,7 +134,6 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_SIZET>(0, lLen, 'Lenght(AValue) = 0');
   try
-//    lBio:=BIO_new_mem_buf(AValue, lLen);
     lBio:=BIO_new(BIO_s_mem());
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lPos:=0;
@@ -168,7 +167,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_INT>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lDataLen:=BIO_get_mem_data(lBio, lData);
     Assert.AreEqual<TIdC_INT>(lLen, lDataLen, 'BIO_get_mem_data(lBio, lData) <> 1');
@@ -189,7 +188,7 @@ begin
   lLen:=Length(AValue);
   Assert.AreNotEqual<TIdC_INT>(0, lLen, 'Lenght(AValue) = 0');
   try
-    lBio:=BIO_new_mem_buf(AValue[1], lLen);
+    lBio:=BIO_new_mem_buf(@AValue[1], lLen);
     Assert.IsNotNull(lBio, 'lBio is ''nil''');
     lBioLen:=BIO_get_mem_data(lBio, lBioData);
     Assert.AreEqual<TIdC_INT>(lLen, lBioLen,
@@ -208,7 +207,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      Result:=BIO_read(ABio, AData, AChunkLen);
+      Result:=BIO_read(ABio, @AData, AChunkLen);
     end
   );
 end;
@@ -220,7 +219,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      Result:=BIO_read(ABio, AData, AChunkLen);
+      Result:=BIO_read(ABio, @AData, AChunkLen);
     end
   );
 end;
@@ -232,7 +231,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      BIO_read_ex(ABio, AData, AChunkLen, Result);
+      BIO_read_ex(ABio, @AData, AChunkLen, Result);
     end
   );
 end;
@@ -244,7 +243,7 @@ begin
     function(const ABio: PBio;
       var AData; AChunkLen: TIdC_SIZET): TIdC_SIZET
     begin
-      BIO_read_ex(ABio, AData, AChunkLen, Result);
+      BIO_read_ex(ABio, @AData, AChunkLen, Result);
     end
   );
 end;
@@ -258,7 +257,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write(ABio, AData, AChunkLen);
+      lResult:=BIO_write(ABio, @AData, AChunkLen);
       if lResult < 0 then
         ETaurusTLSAPICryptoError.RaiseException;
       Result:=lResult;
@@ -275,7 +274,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write_ex(ABio, AData, AChunkLen, Result);
+      lResult:=BIO_write_ex(ABio, @AData, AChunkLen, Result);
       Assert.AreEqual<TIdC_SSIZET>(1, lResult, 'BIO_write_ex');
     end
   );
@@ -290,7 +289,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write(ABio, AData, AChunkLen);
+      lResult:=BIO_write(ABio, @AData, AChunkLen);
       if lResult < 0 then
         ETaurusTLSAPICryptoError.RaiseException;
       Result:=lResult;
@@ -307,7 +306,7 @@ begin
     var
       lResult: TIdC_SSIZET;
     begin
-      lResult:=BIO_write_ex(ABio, AData, AChunkLen, Result);
+      lResult:=BIO_write_ex(ABio, @AData, AChunkLen, Result);
       Assert.AreEqual<TIdC_SSIZET>(1, lResult, 'BIO_write_ex');
     end
   );

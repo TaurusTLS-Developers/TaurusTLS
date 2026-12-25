@@ -154,7 +154,7 @@ var
   LX509: PX509;
 begin
   LBytes := TEncoding.ASCII.GetBytes(APem);
-  LBio := BIO_new_mem_buf(LBytes[0], Length(LBytes));
+  LBio := BIO_new_mem_buf(@LBytes[0], Length(LBytes));
   Assert.IsNotNull(LBio, 'could not wrap the test certificate');
   try
     LX509 := PEM_read_bio_X509(LBio, nil, nil, nil);
@@ -261,7 +261,7 @@ begin
   LBio := TaurusTLS_BIO_new_mem_buf(cText, SizeOf(cText));
   Assert.IsNotNull(LBio);
   try
-    LCount := BIO_read(LBio, LRead[0], Length(LRead));
+    LCount := BIO_read(LBio, @LRead[0], Length(LRead));
     Assert.AreEqual(5, LCount, 'the BIO must hold exactly the given length');
     Assert.AreEqual('hello', TEncoding.ASCII.GetString(LRead, 0, LCount), False);
   finally

@@ -661,13 +661,13 @@ begin
 {$IFDEF FPC}
   {$warn 5057 OFF}
 {$ENDIF}
-    if OsslFailed(EVP_CipherUpdate(lCtx, ASecret[0], lResultLen, APlain[0],
+    if OsslFailed(EVP_CipherUpdate(lCtx, @ASecret[0], lResultLen, @APlain[0],
       lLen)) then
 {$IFDEF FPC}
   {$warn 5057 ON}
 {$ENDIF}
       RaiseException;
-    if OsslFailed(EVP_CipherFinal_ex(lCtx, ASecret[lResultLen], lLen)) then
+    if OsslFailed(EVP_CipherFinal_ex(lCtx, @ASecret[lResultLen], lLen)) then
       RaiseException;
     SetLength(ASecret, lResultLen + lLen);
   except
@@ -705,13 +705,13 @@ begin
 {$IFDEF FPC}
   {$warn 5057 OFF}
 {$ENDIF}
-    if OsslFailed(EVP_CipherUpdate(lCtx, APlain[0], lResultLen, ASecret[0],
+    if OsslFailed(EVP_CipherUpdate(lCtx, @APlain[0], lResultLen, @ASecret[0],
       lLen)) then
 {$IFDEF FPC}
   {$warn 5057 ON}
 {$ENDIF}
       RaiseException;
-    if OsslFailed(EVP_CipherFinal_ex(lCtx, APlain[lResultLen], lLen)) then
+    if OsslFailed(EVP_CipherFinal_ex(lCtx, @APlain[lResultLen], lLen)) then
       RaiseException;
     SetLength(APlain, lResultLen + lLen);
   except

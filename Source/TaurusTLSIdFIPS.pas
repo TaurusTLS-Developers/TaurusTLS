@@ -91,8 +91,8 @@ var
   LMAC: PEVP_MAC;
   LParams: array[0..2] of OSSL_PARAM;
   LProperties: PIdAnsiChar;
-  LEmptyKey: AnsiChar;
-  LKey: PIdAnsiChar; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
+  LEmptyKey: Byte;
+  LKey: PByte; // PALOFF REDU6-Local identifiers that are set more than once without referencing in-between
 begin
   RequireHashReady;
   LProperties := HashProperties;
@@ -113,8 +113,8 @@ begin
     if LProperties <> nil then
       LParams[1] := OSSL_PARAM_construct_utf8_string('properties', LProperties, 0);
     // A nil key means reuse to EVP_MAC_init; an empty new key needs a pointer.
-    LEmptyKey := #0;
-    LKey := PIdAnsiChar(AKey);
+    LEmptyKey := 0;
+    LKey := PByte(AKey);
     {$IFDEF DCC}{$WARN UNSAFE_CODE OFF}{$ENDIF}
     if Length(AKey) = 0 then
       LKey := @LEmptyKey;
@@ -413,7 +413,7 @@ end;
 procedure TaurusTLSUpdateHMACInst(ACtx: TIdHMACIntCtx; const AIn: TIdBytes);
 begin
   RequireHashReady;
-  ETaurusTLSHMACUpdate.RaiseIfError(EVP_MAC_update(ACtx, PIdAnsiChar(AIn),
+  ETaurusTLSHMACUpdate.RaiseIfError(EVP_MAC_update(ACtx, PByte(AIn),
     Length(AIn)), RSOSSLHMACUpdateError);
 end;
 
@@ -431,7 +431,7 @@ begin
   {$IFDEF FPC}{$POP}{$ENDIF}
     LActualLen := 0;
     ETaurusTLSHMACFinal.RaiseIfError(
-      EVP_MAC_final(ACtx, PIdAnsiChar(Result), LActualLen, LBufLen),
+      EVP_MAC_final(ACtx, PByte(Result), LActualLen, LBufLen),
       RSOSSLHMACFinalError);
     SetLength(Result, LActualLen);
   finally

@@ -604,10 +604,10 @@ type
   TFreeDigest = procedure(ctx: PEVP_MD_CTX); cdecl;
   TFreeMAC = procedure(ctx: PEVP_MAC_CTX); cdecl;
   TInitDigest = function(ctx: PEVP_MD_CTX; const MD: PEVP_MD; Engine: PENGINE): TIdC_INT; cdecl;
-  TInitMAC = function(ctx: PEVP_MAC_CTX; const Key: PIdAnsiChar;
+  TInitMAC = function(ctx: PEVP_MAC_CTX; const Key: PByte;
     KeyLength: TIdC_SIZET; const Params: TaurusTLSHeaders_core.POSSL_PARAM_ARRAY): TIdC_INT; cdecl;
   TFinalDigest = function(ctx: PEVP_MD_CTX; Data: PByte; var Size: TIdC_UINT): TIdC_INT; cdecl;
-  TFinalMAC = function(ctx: PEVP_MAC_CTX; Data: PIdAnsiChar;
+  TFinalMAC = function(ctx: PEVP_MAC_CTX; Data: PByte;
     var Size: TIdC_SIZET; Capacity: TIdC_SIZET): TIdC_INT; cdecl;
 
 var
@@ -634,7 +634,7 @@ begin
   Result := 0;
 end;
 
-function FailInitMAC(ctx: PEVP_MAC_CTX; const Key: PIdAnsiChar;
+function FailInitMAC(ctx: PEVP_MAC_CTX; const Key: PByte;
   KeyLength: TIdC_SIZET; const Params: TaurusTLSHeaders_core.POSSL_PARAM_ARRAY): TIdC_INT; cdecl;
 begin
   Inc(GInjectedFailureCalls);
@@ -647,7 +647,7 @@ begin
   Result := 0;
 end;
 
-function FailFinalMAC(ctx: PEVP_MAC_CTX; Data: PIdAnsiChar;
+function FailFinalMAC(ctx: PEVP_MAC_CTX; Data: PByte;
   var Size: TIdC_SIZET; Capacity: TIdC_SIZET): TIdC_INT; cdecl;
 begin
   Inc(GInjectedFailureCalls);
