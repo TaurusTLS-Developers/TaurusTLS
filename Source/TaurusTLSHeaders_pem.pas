@@ -34,15 +34,10 @@ uses
   TaurusTLSConsts,
   {$ENDIF}
   TaurusTLSHeaders_ec,
+  TaurusTLSHeaders_evp,
   TaurusTLSHeaders_types,
   TaurusTLSHeaders_pkcs7,
   TaurusTLSHeaders_x509;
-
-type
-  {$EXTERNALSYM EVP_CIPHER_INFO}
-  EVP_CIPHER_INFO = record end;
-  {$EXTERNALSYM PEVP_CIPHER_INFO}
-  PEVP_CIPHER_INFO = ^EVP_CIPHER_INFO;
 
 const
   {$EXTERNALSYM PEM_BUFSIZE}

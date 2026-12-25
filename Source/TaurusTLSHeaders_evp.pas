@@ -646,10 +646,12 @@ type
   {$EXTERNALSYM evp_cipher_info_st}
   evp_cipher_info_st = record
     cipher: PEVP_CIPHER;
-    iv: array[0 .. EVP_MAX_IV_LENGTH - 1] of PByte;
+    iv: array[0 .. EVP_MAX_IV_LENGTH - 1] of Byte;
   end;
   {$EXTERNALSYM EVP_CIPHER_INFO}
   EVP_CIPHER_INFO = evp_cipher_info_st;
+  {$EXTERNALSYM PEVP_CIPHER_INFO}
+  PEVP_CIPHER_INFO = ^EVP_CIPHER_INFO;
 
   {$EXTERNALSYM EVP_MD_CTX_update}
   EVP_MD_CTX_update = function(ctx: PEVP_MD_CTX; const data: Pointer; count: TIdC_SIZET): TIdC_INT; cdecl;
