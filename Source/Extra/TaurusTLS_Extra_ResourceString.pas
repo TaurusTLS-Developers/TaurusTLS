@@ -27,6 +27,21 @@ resourcestring
     'zero Key length.';
   REVP_Cipher_IVKeyLen = 'Unable to initializate Cipher instance with a '+
     'zero IV length.';
+
+  // TTaurusTLS_PKey errors
+  REVP_PKey_EmptyPem = 'Unable to load a key. The PEM data is empty.';
+  REVP_PKey_BioError = 'Unable to load a key. Error creating a memory BIO.';
+  REVP_PKey_PrivateKeyLoadError = 'Unable to load a private key from the PEM data.';
+  REVP_PKey_PublicKeyLoadError = 'Unable to load a public key from the PEM data.';
+
+  // TTaurusTLS_Signer errors
+  REVP_Signer_NoKey = 'Unable to initialize Signer instance. No key provided.';
+  REVP_Signer_NoPrivateKey = 'Unable to sign data. The key is not a private key.';
+  REVP_Signer_CtxInitError = 'Error initializing Sign/Verify context.';
+  REVP_Signer_InitError = 'Error initializing Sign/Verify operation with the key.';
+  REVP_Signer_RSAPaddingError = 'Unable to set the RSA-PSS padding. '+
+    'RSA-PSS needs an RSA key.';
+  REVP_Signer_SignError = 'Error in Signing data.';
 implementation
 
 end.
