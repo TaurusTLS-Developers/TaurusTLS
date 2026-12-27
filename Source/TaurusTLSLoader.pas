@@ -35,6 +35,11 @@ uses
 {$IFDEF HAS_UNIT_Generics_Collections}
   Generics.Collections,
 {$ENDIF}
+{$IFDEF HAS_UNIT_IOUtils}
+  // Keep in interface uses: in FPC 3.2.4, loading System.IOUtils in implementation
+  // mutates TaurusTLSLoader's interface CRC after circularly dependent units are written.
+  {$IF DEFINED(FPC) OR DEFINED(VCL_XE2_OR_ABOVE)}System.IOUtils{$ELSE}IOUtils{$IFEND},
+{$ENDIF}
   IdGlobal,
   IdCTypes;
 
@@ -604,9 +609,6 @@ uses
 {$IF DEFINED(POSIX) AND NOT DEFINED(FPC)}
   Posix.Dlfcn, Posix.Stdlib,
 {$IFEND}
-{$IFDEF HAS_UNIT_IOUtils}
-  {$IF DEFINED(FPC) OR DEFINED(VCL_XE2_OR_ABOVE)}System.IOUtils{$ELSE}IOUtils{$IFEND},
-{$ENDIF}
 {$IFDEF VCL_2010_OR_ABOVE}
   System.AnsiStrings,
 {$ENDIF}
