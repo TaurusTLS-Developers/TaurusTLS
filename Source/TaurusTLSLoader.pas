@@ -588,6 +588,7 @@ uses
   TaurusTLSLoader.TestHooks,
 {$ENDIF}
   TaurusTLSExceptionHandlers,
+  TaurusTLSExceptionCrypto,
   {$IFDEF FPC}
   IdGlobalProtocols,
   {$ENDIF}

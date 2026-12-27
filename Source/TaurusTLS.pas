@@ -258,6 +258,8 @@ uses
   SysUtils,
   TaurusTLSLoader,
   TaurusTLSExceptionHandlers,
+  TaurusTLSExceptionCrypto,
+  TaurusTLSExceptionSSL,
   TaurusTLSHeaders_types,
   TaurusTLSHeaders_ssl,
   TaurusTLSHeaders_ssl3,

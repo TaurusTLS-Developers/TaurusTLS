@@ -40,6 +40,7 @@ uses
   IdFIPS,
   TaurusTLSLoader,
   TaurusTLSExceptionHandlers,
+  TaurusTLSExceptionCrypto,
   TaurusTLS_ResourceStrings,
   TaurusTLSHeaders_evp,
   TaurusTLSHeaders_crypto,

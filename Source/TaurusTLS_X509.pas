@@ -852,6 +852,7 @@ uses
   IdFIPS,
   TaurusTLS_ResourceStrings,
   TaurusTLSExceptionHandlers,
+  TaurusTLSExceptionCrypto,
   TaurusTLSHeaders_obj_mac,
   TaurusTLSHeaders_asn1,
   TaurusTLSHeaders_bio,

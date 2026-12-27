@@ -67,6 +67,7 @@ uses
 {$ENDIF UNITTEST}
   TaurusTLS_ResourceStrings,
   TaurusTLSExceptionHandlers,
+  TaurusTLSExceptionCrypto,
   TaurusTLSLoader,
   TaurusTLSHeaders_evp,
   TaurusTLSHeaders_err,
