@@ -5,6 +5,7 @@ on:
     branches:
       - eval/versionmanager
     paths:
+      - '.github/workflows/sync-generated.yml'
       - 'Source/**'
       - 'version.ini'
       - 'config/**'
