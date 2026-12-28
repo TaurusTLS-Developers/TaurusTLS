@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VM_VERSION: v2.0
+  VM_VERSION: v2.0.0.1
   VM_REPO: TaurusTLS-Developers/versionmanager
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -51,7 +51,7 @@ jobs:
 
       - name: Cache versionmanager
         id: vm-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/bin/versionmanager
           key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
