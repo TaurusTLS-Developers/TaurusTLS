@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"> 
     <PropertyGroup>
         <ProjectGuid>{CFBAE5EE-B5ED-4A45-8EB1-5EEA2B620292}</ProjectGuid>
         <MainSource>TaurusTLS_RT.dpk</MainSource>
