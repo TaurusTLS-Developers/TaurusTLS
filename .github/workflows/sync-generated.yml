@@ -1,0 +1,97 @@
+name: Sync Generated Files
+
+on:
+  push:
+    branches:
+      - eval/versionmanager
+    paths:
+      - 'Source/**'
+      - 'version.ini'
+      - 'config/**'
+      - 'templates/**'
+      - 'Packages/**'
+      - 'TaurusTLS_Developers.TaurusTLS.dspec'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-generated-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VM_VERSION: v2.0
+  VM_REPO: TaurusTLS-Developers/versionmanager
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch versionmanager release checksum
+        id: vm-sha
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
+          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
+          if [ -z "${SHA256}" ]; then
+            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
+            exit 1
+          fi
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache versionmanager
+        id: vm-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/versionmanager
+          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
+
+      - name: Download & verify versionmanager
+        if: steps.vm-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.local/bin /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
+          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
+          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+
+      - name: Validate & regenerate project and version files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ~/.local/bin/versionmanager validate -w . -c config/versionmanager.ini
+          ~/.local/bin/versionmanager generate -w . -c config/versionmanager.ini
+
+      - name: Commit & push if changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -f -- \
+            ':(glob)Packages/**/*.dproj' \
+            ':(glob)Packages/**/*.dpk' \
+            ':(glob)Packages/**/*.groupproj' \
+            ':(glob)Packages/**/*.lpk' \
+            Source/TaurusTLS_Vers.inc \
+            version.txt \
+            TaurusTLS_Developers.TaurusTLS.dspec 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "Generated files are already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: regenerate project and version files [skip ci]"
+          git push
