@@ -1,7 +1,11 @@
-# Compiled source #
-###################
+# Compiled & Linked Outputs
+###########################
 *.dcu
 *.obj
+*.o
+*.a
+*.so
+*.dylib
 *.exe
 *.bpl
 *.bpi
@@ -10,43 +14,80 @@
 *.stat
 *.map
 *.lib
+*.tds
+*.jdbg
+*.vlb
+*.dSYM/
 
-# Generated source #
-###################
+# Generated Source, XMLDoc & Resources
+######################################
 *.hpp
+*.xml
+*.drc
+*.rc
+*.res
+*.lrs
+# Keep hand-maintained design-time and icon resource sources
+!Source/Design/*.rc
+!Source/Design/*.res
+!Source/Design/*.lrs
+!icons/**/*.rc
+!icons/**/*.lrs
+# Auto-generated Lazarus package wrapper units
+Packages/lazarus/taurustlsrt.pas
+Packages/lazarus/taurustlsldsgn.pas
 
-# Backup files    #
-###################
+# Backup & Merge Files
+######################
 *.~*
 *.bak
 *.#00
 *.pch
 *.Patch
+*.orig
 __history/
 __recovery/
+backup/
 
-# IDE Files	  #
-###################
-*.dproj.local
-*.groupproj.local
+# RAD Studio / Delphi / C++Builder IDE Files
+############################################
+*.local
 *.identcache
 *.dsk
 *.tvsconfig
 *.otares
-*.drc
-*.rc
-*.res
-*.local
-
-# Output Folders  #
-###################
-/Win32
-/Win64
-/OSX32
-
-#    C++ Files    #
-###################
+*.deployproj
+*.projdata
 *.prjmgc
+*.skincfg
+*.optset
 
-Packages/Sydney/CBuilder/Win64/
-Packages/Sydney/cpp/
+# Lazarus / Free Pascal Build Files
+###################################
+*.ppu
+*.compiled
+*.lps
+*.or
+*.lrt
+*.rst
+lib/
+
+# Platform Output Folders (anywhere in repo)
+############################################
+Win32/
+Win64/
+WinARM64EC/
+OSX32/
+OSX64/
+OSXARM64/
+Linux64/
+Android/
+Android64/
+iOSDevice64/
+iOSSimARM64/
+
+# OS & Explorer Junk
+####################
+Thumbs.db
+Desktop.ini
+.DS_Store
