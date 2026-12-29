@@ -17,7 +17,7 @@ Thank you for contributing to TaurusTLS! Please review these guidelines before o
 
 The following files and directories are generated automatically by [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases):
 
-- `Packages/` (all Delphi `.dproj`, `.dpk`, `.groupproj`, and Lazarus `.lpk` files)
+- `Packages/` (all Delphi `.dproj`, `.dpk`, `.groupproj`, and Lazarus `.lpk` and auto-generated `.pas` files)
 - `Source/TaurusTLS_Vers.inc`
 - `version.txt`
 - `TaurusTLS_Developers.TaurusTLS.dspec`
