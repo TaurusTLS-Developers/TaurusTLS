@@ -66,8 +66,7 @@ env:
   # (*.dproj, *.dpk, *.groupproj, *.lpk) fails the check.
   # HOW TO CHANGE: Add/remove one relative path per line (blank/# lines ignored).
   ALLOWED_PACKAGES_FILES: |
-    Packages/regenerate-packages.cmd
-    Packages/regenerate-packages.ps1
+    # (none — Packages/ contains only versionmanager-generated files)
 
 jobs:
   check:
