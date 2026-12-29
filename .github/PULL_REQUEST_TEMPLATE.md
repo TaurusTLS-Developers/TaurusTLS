@@ -1,10 +1,13 @@
 ## Summary
 <!-- Briefly describe what changed and why. -->
 
+> **Note — Auto-generated files:**
+> IDE-generated or manually edited project/version files under `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec` are **not accepted** in pull requests.
+> The **Check Generated Files** workflow checks for outdated, manually modified, or unexpected files under `Packages/`.
+> To regenerate these files, either trigger the **Sync Generated Files** workflow manually (on your branch or your fork) or run [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases) locally:
+> `versionmanager generate -w . -c config/versionmanager.ini`
+
 ## Checklist
-- [ ] No manual or IDE-generated edits to managed files (`Packages/**/*.{dproj,dpk,groupproj,lpk}`, `Source/TaurusTLS_Vers.inc`, `version.txt`, `TaurusTLS_Developers.TaurusTLS.dspec`)
+- [ ] No IDE-generated, unexpected, or manually edited files under `Packages/` or in `Source/TaurusTLS_Vers.inc`, `version.txt`, `TaurusTLS_Developers.TaurusTLS.dspec`
 - [ ] Any local IDE paths/options are kept outside tracked `.dproj` files (e.g. `Packages/local.optset`)
 - [ ] Relevant tests build and pass (if applicable)
-
-> **Note:** Project and version files under `Packages/` are generated automatically by `versionmanager`.
-> If this PR modifies them, the automated `pr-guard` check will fail with instructions to revert them (intentional updates can be merged by a maintainer using branch-protection bypass).

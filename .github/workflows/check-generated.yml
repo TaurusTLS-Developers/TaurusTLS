@@ -1,0 +1,214 @@
+name: Check Generated Files
+
+# Read-only drift check safe for all PRs (including external forks).
+# Validates config/templates and verifies that all versionmanager-managed
+# files match canonical generated output without modifying the branch.
+#
+# To change versionmanager version, config path, or checked paths:
+# edit the top-level `env:` block below (and keep `sync-generated.yml` in sync).
+on:
+  pull_request:
+    # WHAT IT DOES: Decides *when* GitHub starts this workflow on a PR.
+    # If none of the PR's changed files match a pattern below, the run is skipped
+    # (for example, edits to README.md or Doc/ will not trigger CI).
+    #
+    # HOW TO CHANGE: Add or remove `- 'pattern'` lines when you add a new
+    # input folder (read by versionmanager) or a new generated output file.
+    paths:
+      # This workflow file itself (re-checks when edited in a PR).
+      - '.github/workflows/check-generated.yml'
+      # Inputs read by versionmanager (also covers Source/TaurusTLS_Vers.inc).
+      - 'Source/**'
+      - 'version.ini'
+      - 'config/**'
+      - 'templates/**'
+      # Generated outputs (also catches standalone manual edits to version.txt).
+      - 'Packages/**'
+      - 'version.txt'
+      - 'TaurusTLS_Developers.TaurusTLS.dspec'
+  # Allow manual runs from the Actions tab (available after merging to main).
+  workflow_dispatch: {}
+
+# Strictly read-only: safe to run on pull requests from external forks.
+permissions:
+  contents: read
+
+# Cancel older in-flight checks on the same branch/PR when new commits arrive.
+concurrency:
+  group: check-generated-${{ github.ref }}
+  cancel-in-progress: true
+
+# ---------------------------------------------------------------------------
+# Configuration — update these values when bumping versionmanager or changing
+# which files/directories are managed. Keep in sync with sync-generated.yml.
+# ---------------------------------------------------------------------------
+env:
+  # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
+  VM_VERSION: v2.0.0.1
+  # GitHub repository hosting the versionmanager releases and SHA256SUMS.txt.
+  VM_REPO: TaurusTLS-Developers/versionmanager
+  # WHAT: Master INI config passed to `versionmanager -c <VM_CONFIG>`.
+  # HOW TO CHANGE: Update only if you move or rename config/versionmanager.ini.
+  VM_CONFIG: config/versionmanager.ini
+  # WHAT: Generated output files/folders checked *after* `versionmanager generate`.
+  # If `git status` shows any change or new file here, the PR check fails.
+  # HOW TO CHANGE: Add/remove one relative file or folder per line whenever you
+  # add/remove a versionmanager target (e.g. add `tmsbuild.yaml`). Mirror the
+  # same path in `on.pull_request.paths:` above and `STAGE_PATHSPECS` in
+  # `.github/workflows/sync-generated.yml`. Blank and `#` comment lines are ignored.
+  MANAGED_PATHS: |
+    Packages/
+    Source/TaurusTLS_Vers.inc
+    version.txt
+    TaurusTLS_Developers.TaurusTLS.dspec
+  # WHAT: Non-generated files explicitly allowed to stay tracked under Packages/.
+  # Any other tracked file under Packages/ that is not a versionmanager output
+  # (*.dproj, *.dpk, *.groupproj, *.lpk) fails the check.
+  # HOW TO CHANGE: Add/remove one relative path per line (blank/# lines ignored).
+  ALLOWED_PACKAGES_FILES: |
+    Packages/regenerate-packages.cmd
+    Packages/regenerate-packages.ps1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Shallow checkout is enough because we only compare working-tree output
+      # from versionmanager against HEAD.
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      # Fetch SHA256SUMS.txt first so the cache key includes the exact binary
+      # hash. This automatically invalidates the cache if a release asset changes.
+      - name: Fetch versionmanager release checksum
+        id: vm-sha
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
+          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
+          if [ -z "${SHA256}" ]; then
+            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
+            exit 1
+          fi
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      # Cache the verified Linux64 binary so repeated runs skip downloading.
+      - name: Cache versionmanager
+        id: vm-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/versionmanager
+          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
+
+      # Download and verify the Linux64 binary only on a cache miss.
+      - name: Download & verify versionmanager
+        if: steps.vm-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.local/bin /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
+          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
+          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+
+      # Reject any stray tracked file under Packages/ that is neither a
+      # versionmanager output (*.dproj, *.dpk, *.groupproj, *.lpk) nor
+      # explicitly allow-listed in ALLOWED_PACKAGES_FILES.
+      - name: Check for prohibited stray files under Packages/
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Parse ALLOWED_PACKAGES_FILES into a bash array (supports blank/# lines).
+          ALLOWED=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "${line}" ] && continue
+            [[ "${line}" == \#* ]] && continue
+            ALLOWED+=("${line}")
+          done <<< "${ALLOWED_PACKAGES_FILES}"
+
+          is_allowed() {
+            local f="$1"
+            local lower="${f,,}"
+            case "${lower}" in
+              *.dproj|*.dpk|*.groupproj|*.lpk) return 0 ;;
+            esac
+            for a in "${ALLOWED[@]}"; do
+              if [ "${f}" = "${a}" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          UNEXPECTED=()
+          while IFS= read -r -d '' file; do
+            if ! is_allowed "${file}"; then
+              UNEXPECTED+=("${file}")
+            fi
+          done < <(git ls-files -z -- Packages/)
+
+          if [ "${#UNEXPECTED[@]}" -eq 0 ]; then
+            echo "No prohibited stray files found under Packages/."
+            exit 0
+          fi
+
+          echo "Prohibited stray files committed under Packages/ (${#UNEXPECTED[@]}):"
+          printf '  - %s\n' "${UNEXPECTED[@]}"
+          echo "::error::${#UNEXPECTED[@]} prohibited file(s) found under Packages/. Manual commits under Packages/ are prohibited outside the 'Sync Generated Files' workflow (only *.dproj, *.dpk, *.groupproj, *.lpk and ALLOWED_PACKAGES_FILES are permitted)."
+          exit 1
+
+      # Validate INI/template config first, then regenerate managed files in place.
+      - name: Validate & regenerate project and version files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ~/.local/bin/versionmanager validate -w . -c "${VM_CONFIG}"
+          ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
+
+      # Fail the check if generation produced any diff or untracked managed file.
+      - name: Check for generated file drift
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Parse MANAGED_PATHS into a bash array (supports blank and comment lines).
+          PATHS=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "${line}" ] && continue
+            [[ "${line}" == \#* ]] && continue
+            PATHS+=("${line}")
+          done <<< "${MANAGED_PATHS}"
+
+          if [ "${#PATHS[@]}" -eq 0 ]; then
+            echo "::error::MANAGED_PATHS workflow env variable is empty."
+            exit 1
+          fi
+
+          DRIFT=$(git status --porcelain -- "${PATHS[@]}")
+          if [ -z "${DRIFT}" ]; then
+            echo "All generated project and version files are up to date."
+            exit 0
+          fi
+
+          # Format managed paths for the error summary and print drift details.
+          PATHS_SUMMARY=$(printf '%s, ' "${PATHS[@]}")
+          PATHS_SUMMARY="${PATHS_SUMMARY%, }"
+          COUNT=$(printf '%s\n' "${DRIFT}" | wc -l | tr -d ' ')
+
+          echo "Drifted generated files (${COUNT}):"
+          printf '%s\n' "${DRIFT}"
+          echo ""
+          git diff --stat -- "${PATHS[@]}" || true
+          echo "::error::${COUNT} generated file(s) are out of date or modified manually (checked: ${PATHS_SUMMARY}). Direct commits to Packages/ and generated version files are prohibited outside the 'Sync Generated Files' workflow. Run 'Sync Generated Files' on this branch (or your fork), or run 'versionmanager generate -w . -c ${VM_CONFIG}' locally."
+          exit 1
