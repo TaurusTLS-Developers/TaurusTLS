@@ -21,6 +21,19 @@ concurrency:
   group: pr-guard-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
+# Single source of truth for prohibited generated-file glob masks (one per line).
+# Read via os.environ in Python (no ${{ }} shell interpolation) and displayed
+# in both the workflow ::error:: message and the PR comment.
+env:
+  RESTRICTED_GLOBS: |
+    Packages/**/*.dproj
+    Packages/**/*.dpk
+    Packages/**/*.groupproj
+    Packages/**/*.lpk
+    Source/TaurusTLS_Vers.inc
+    version.txt
+    TaurusTLS_Developers.TaurusTLS.dspec
+
 jobs:
   check-generated-files:
     runs-on: ubuntu-latest
@@ -47,13 +60,42 @@ jobs:
           # Cap comment pagination to limit API quota usage (10 * 100 = 1,000 comments).
           MAX_COMMENT_PAGES = 10
 
-          # Paths owned by versionmanager; matched case-insensitively.
-          GENERATED_PATTERNS = [
-              re.compile(r"^Packages/.+\.(dproj|dpk|groupproj|lpk)$", re.IGNORECASE),
-              re.compile(r"^Source/TaurusTLS_Vers\.inc$", re.IGNORECASE),
-              re.compile(r"^version\.txt$", re.IGNORECASE),
-              re.compile(r"^TaurusTLS_Developers\.TaurusTLS\.dspec$", re.IGNORECASE),
+          # Parse workflow-level RESTRICTED_GLOBS (one glob mask per line).
+          restricted_globs = [
+              line.strip()
+              for line in os.environ.get("RESTRICTED_GLOBS", "").splitlines()
+              if line.strip() and not line.strip().startswith("#")
           ]
+          if not restricted_globs:
+              print("::error::RESTRICTED_GLOBS workflow env variable is empty.", file=sys.stderr)
+              sys.exit(1)
+
+          def glob_to_regex(pattern):
+              """Translate a POSIX-style glob (supporting **/, **, *, ?) to a case-insensitive regex."""
+              parts = ["^"]
+              i = 0
+              n = len(pattern)
+              while i < n:
+                  if pattern.startswith("**/", i):
+                      parts.append("(?:.*/)?")
+                      i += 3
+                  elif pattern.startswith("**", i):
+                      parts.append(".*")
+                      i += 2
+                  elif pattern[i] == "*":
+                      parts.append("[^/]*")
+                      i += 1
+                  elif pattern[i] == "?":
+                      parts.append("[^/]")
+                      i += 1
+                  else:
+                      parts.append(re.escape(pattern[i]))
+                      i += 1
+              parts.append("$")
+              return re.compile("".join(parts), re.IGNORECASE)
+
+          # Paths owned by versionmanager; compiled directly from RESTRICTED_GLOBS.
+          GENERATED_PATTERNS = [glob_to_regex(g) for g in restricted_globs]
 
           # Hardcoded list of managed paths used in the copy-paste revert command.
           # PR-controlled filenames are never inserted into shell commands.
@@ -202,12 +244,17 @@ jobs:
           # 4. Violations found: post/update a single comment with sanitized file names
           #    and a static revert command, then exit 1 so merge is blocked when required.
           preview_limit = 25
-          file_lines = "\n".join(
-              f"- `{sanitize_display_path(p)}`" for p in violating[:preview_limit]
-          )
+          sanitized_preview = [sanitize_display_path(p) for p in violating[:preview_limit]]
+          file_lines = "\n".join(f"- `{p}`" for p in sanitized_preview)
           extra = len(violating) - preview_limit
           if extra > 0:
               file_lines += f"\n- ...and {extra} more"
+
+          glob_lines = "\n".join(f"- `{g}`" for g in restricted_globs)
+          glob_summary = ", ".join(restricted_globs)
+          file_summary = ", ".join(sanitized_preview)
+          if extra > 0:
+              file_summary += f", ...and {extra} more"
 
           quoted_base_ref = shlex.quote(base_ref)
           quoted_origin_ref = shlex.quote(f"origin/{base_ref}")
@@ -218,6 +265,8 @@ jobs:
               "The following files are managed automatically by `versionmanager` "
               "and should not be edited manually or committed from IDE churn:\n\n"
               f"{file_lines}\n\n"
+              "**Prohibited file patterns:**\n"
+              f"{glob_lines}\n\n"
               "**How to fix:**\n"
               "```bash\n"
               f"git fetch origin {quoted_base_ref}\n"
@@ -233,8 +282,10 @@ jobs:
 
           upsert_comment(body)
           print(
-              f"::error::PR #{pr_number} modifies {len(violating)} generated file(s). "
-              "Revert them or ask a maintainer to merge using branch-protection bypass.",
+              f"::error::PR #{pr_number} modifies {len(violating)} restricted generated file(s): "
+              f"{file_summary}. "
+              f"Prohibited patterns: {glob_summary}. "
+              "Revert these files or ask a maintainer to merge using branch-protection bypass.",
               file=sys.stderr,
           )
           sys.exit(1)
