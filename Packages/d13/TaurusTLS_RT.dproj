@@ -3,7 +3,7 @@
         <ProjectGuid>{CFBAE5EE-B5ED-4A45-8EB1-5EEA2B620292}</ProjectGuid>
         <MainSource>TaurusTLS_RT.dpk</MainSource>
         <Base>True</Base>
-        <Config Condition="'$(Config)'==''">Release</Config>
+        <Config Condition="'$(Config)'==''">Debug</Config>
         <TargetedPlatforms>2097155</TargetedPlatforms>
         <AppType>Package</AppType>
         <FrameworkType>None</FrameworkType>
