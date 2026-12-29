@@ -1,0 +1,48 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{2F4FFBCF-BABC-477F-97EB-145D4373D99A}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="TaurusTLS_RTForIndy250.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="TaurusTLS_DTForIndy250.dproj">
+            <Dependencies>TaurusTLS_RTForIndy250.dproj</Dependencies>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="TaurusTLS_RTForIndy250">
+        <MSBuild Projects="TaurusTLS_RTForIndy250.dproj"/>
+    </Target>
+    <Target Name="TaurusTLS_RTForIndy250:Clean">
+        <MSBuild Projects="TaurusTLS_RTForIndy250.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="TaurusTLS_RTForIndy250:Make">
+        <MSBuild Projects="TaurusTLS_RTForIndy250.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="TaurusTLS_DTForIndy250" DependsOnTargets="TaurusTLS_RTForIndy250">
+        <MSBuild Projects="TaurusTLS_DTForIndy250.dproj"/>
+    </Target>
+    <Target Name="TaurusTLS_DTForIndy250:Clean" DependsOnTargets="TaurusTLS_RTForIndy250:Clean">
+        <MSBuild Projects="TaurusTLS_DTForIndy250.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="TaurusTLS_DTForIndy250:Make" DependsOnTargets="TaurusTLS_RTForIndy250:Make">
+        <MSBuild Projects="TaurusTLS_DTForIndy250.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="TaurusTLS_RTForIndy250;TaurusTLS_DTForIndy250"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="TaurusTLS_RTForIndy250:Clean;TaurusTLS_DTForIndy250:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="TaurusTLS_RTForIndy250:Make;TaurusTLS_DTForIndy250:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists(&apos;$(BDS)\Bin\CodeGear.Group.Targets&apos;)"/>
+</Project>
