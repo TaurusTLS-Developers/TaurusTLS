@@ -30,6 +30,9 @@ type
     procedure Negotiated(ASender: TTaurusTLSIOHandlerSocket);
     procedure BeginUpgrade(AVersion: Integer; ATrust: Boolean = True);
     procedure PrepareUpgrade(AVersion: Integer);
+    procedure RequestUpgrade;
+    procedure CompleteUpgrade(AVersion: Integer);
+    procedure ReturnToPlain;
     procedure CheckUpgradeClosed;
     procedure BeforeTLS(ASender: TTaurusTLSIOHandlerSocket);
     procedure Connected(AContext: TIdContext);
@@ -129,6 +132,15 @@ type
     [NamedTestCase('MinTLS12', '12')]
     [NamedTestCase('MinTLS13', '13')]
     procedure Upgrade(AVersion: Integer);
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
+    procedure UpgradeToPlain(AVersion: Integer);
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
+    procedure UpgradeToPlainAndUpgrade(AVersion: Integer);
+    [NamedTestCase('MinTLS12', '12')]
+    [NamedTestCase('MinTLS13', '13')]
+    procedure UpgradeAfterDisconnect(AVersion: Integer);
     [NamedTestCase('MinTLS12', '12')]
     [NamedTestCase('MinTLS13', '13')]
     procedure Untrusted(AVersion: Integer);
@@ -566,6 +578,13 @@ var
 begin
   LIO := AContext.Connection.IOHandler;
   case LIO.ReadByte of
+    4:
+      begin
+        Assert.IsFalse(TTaurusTLSIOHandlerSocket(LIO).PassThrough);
+        LIO.WriteLn('CLEAR');
+        TTaurusTLSIOHandlerSocket(LIO).PassThrough := True;
+        Assert.IsTrue(TTaurusTLSIOHandlerSocket(LIO).PassThrough);
+      end;
     3:
       begin
         // The reply is the last plaintext message. Both peers then start TLS.
@@ -787,6 +806,12 @@ begin
       FClientIO.SSLContext.Context, TLS1_2_VERSION)));
   end;
   Exchange('Plaintext before STARTTLS');
+  RequestUpgrade;
+end;
+
+procedure TIOFixture.RequestUpgrade;
+begin
+  Assert.IsTrue(FClientIO.PassThrough);
   FClientIO.Write(Byte(3));
   Assert.AreEqual('READY', FClientIO.ReadLn);
 end;
@@ -803,16 +828,75 @@ begin
     end, 'Application writes must fail after an upgrade failure');
 end;
 
-procedure TIOStartTLS.Upgrade(AVersion: Integer);
+procedure TIOFixture.CompleteUpgrade(AVersion: Integer);
+var
+  LPrevious: Integer;
 begin
-  BeginUpgrade(AVersion);
+  LPrevious := FClientNegotiated;
   FClientIO.PassThrough := False;
   Assert.IsFalse(FClientIO.PassThrough);
   Assert.AreEqual(Ord(TLSVersion(AVersion)), Ord(FClientIO.SSLSocket.SSLProtocolVersion));
   Assert.AreEqual(1, Integer(SSL_is_init_finished(FClientIO.SSLSocket.SSL)));
   Assert.AreEqual('EVENT', FClientIO.ReadLn, 'Server callback writes must be encrypted');
   Assert.AreEqual('SECURE', FClientIO.ReadLn);
+  Assert.AreEqual(LPrevious + 1, FClientNegotiated, 'Expected one negotiation per upgrade');
+end;
+
+procedure TIOFixture.ReturnToPlain;
+begin
+  // Exchange the last encrypted reply before both peers perform TLS shutdown.
+  FClientIO.Write(Byte(4));
+  Assert.AreEqual('CLEAR', FClientIO.ReadLn);
+  FClientIO.PassThrough := True;
+  Assert.IsTrue(FClientIO.PassThrough);
+  Assert.IsTrue(FClient.Connected);
+end;
+
+procedure TIOStartTLS.Upgrade(AVersion: Integer);
+begin
+  BeginUpgrade(AVersion);
+  CompleteUpgrade(AVersion);
   Exchange('Application data after STARTTLS');
+  StopGuard;
+  CheckWorker;
+end;
+
+procedure TIOStartTLS.UpgradeToPlain(AVersion: Integer);
+begin
+  BeginUpgrade(AVersion);
+  CompleteUpgrade(AVersion);
+  ReturnToPlain;
+  Exchange('Plaintext after TLS shutdown');
+  StopGuard;
+  CheckWorker;
+end;
+
+procedure TIOStartTLS.UpgradeToPlainAndUpgrade(AVersion: Integer);
+begin
+  BeginUpgrade(AVersion);
+  CompleteUpgrade(AVersion);
+  ReturnToPlain;
+  Exchange('Plaintext between TLS sessions');
+  RequestUpgrade;
+  CompleteUpgrade(AVersion);
+  Exchange('Application data after second STARTTLS');
+  StopGuard;
+  CheckWorker;
+end;
+
+procedure TIOStartTLS.UpgradeAfterDisconnect(AVersion: Integer);
+begin
+  BeginUpgrade(AVersion);
+  CompleteUpgrade(AVersion);
+  Exchange('First encrypted session');
+  StopGuard;
+  CheckWorker;
+
+  // #425: reset to plaintext on the same handler before a new socket exists.
+  FClient.Disconnect;
+  PrepareUpgrade(AVersion);
+  CompleteUpgrade(AVersion);
+  Exchange('Application data after STARTTLS reconnect');
   StopGuard;
   CheckWorker;
 end;

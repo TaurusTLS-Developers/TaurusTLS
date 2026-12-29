@@ -1394,6 +1394,8 @@ type
     FSessionHost: string;
     FRejectedVerifyError: TIdC_LONG;
     FVerifyException: TObject;
+    procedure ShutdownTLS(ABidirectional: Boolean);
+      {$IFDEF USE_INLINE}inline; {$ENDIF}
     function VerifyPeerCertificate(APreverifyOK: TIdC_INT;
       AStore: PX509_STORE_CTX): TIdC_INT;
     function CanReuseSession(ASource: TTaurusTLSSocket;
@@ -1835,8 +1837,19 @@ type
     /// </remarks>
     function Readable(AMSec: Integer = IdTimeoutDefault): Boolean; override;
     /// <summary>
-    /// Properties and methods for dealing with the TLS Connection.
+    /// The current TLS socket, or <c>nil</c> if none is allocated.
     /// </summary>
+    /// <remarks>
+    /// The IOHandler owns this object. Setting <c>PassThrough</c> to
+    /// <c>True</c> or closing the connection can free it. A later TLS
+    /// negotiation can create a new object. Do not keep a reference
+    /// across these operations.
+    ///
+    /// Access from another thread requires synchronization. Protect both
+    /// reading this property and using the returned object with the same
+    /// lock used for IOHandler operations, including changes to
+    /// <c>PassThrough</c> and calls to <c>Close</c>.
+    /// </remarks>
     property SSLSocket: TTaurusTLSSocket read fSSLSocket write fSSLSocket;
 
     /// <summary>
@@ -3516,6 +3529,17 @@ begin
   FParent := AParent;
 end;
 
+procedure TTaurusTLSSocket.ShutdownTLS(ABidirectional: Boolean);
+begin
+  if not (hfComplete in FHandshakeFlags) then
+    Exit;
+  // A transition to plaintext also releases this socket. Shut down only once.
+  Exclude(FHandshakeFlags, hfComplete);
+  if SSL_shutdown(fSSL) = 0 then
+    if ABidirectional then
+      SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
+end;
+
 destructor TTaurusTLSSocket.Destroy;
 begin
   FVerifyException.Free;
@@ -3534,17 +3558,7 @@ begin
     // SSL_set_shutdown(fSSL, SSL_SENT_SHUTDOWN);
     // A failed negotiation can leave an SSL object without an established
     // TLS connection. Free it without attempting a graceful shutdown.
-    if hfComplete in FHandshakeFlags then
-    begin
-      // Choose the shutdown mode before SSL_shutdown can invoke callbacks.
-      if (fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown then
-      begin
-        if SSL_shutdown(fSSL) = 0 then
-          SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
-      end
-      else
-        SSL_shutdown(fSSL);  //PALOFF - Functions called as procedures
-    end;
+    ShutdownTLS((fSSLContext <> nil) and fSSLContext.UseBidirectionalShutdown);
     SSL_free(fSSL);
     fSSL := nil;
   end;
@@ -4711,18 +4725,12 @@ begin
     end
     else
     begin
-      // RLebeau 8/16/2019: need to call SSL_shutdown() here if the SSL/TLS session is active.
-      // This is for FTP when handling CCC and REIN commands. The SSL/TLS session needs to be
-      // shutdown cleanly on both ends without closing the underlying socket connection because
-      // it is going to be used for continued unsecure communications!
+      // FTP CCC/REIN keeps TCP open. Finish both halves of TLS shutdown
+      // and release the session so the next upgrade starts with a fresh SSL.
       if (fSSLSocket <> nil) and (fSSLSocket.SSL <> nil) then
       begin
-        // if SSL_shutdown() returns 0, a "close notify" was sent to the peer and SSL_shutdown()
-        // needs to be called again to receive the peer's "close notify" in response...
-        if SSL_shutdown(fSSLSocket.SSL) = 0 then
-        begin
-          SSL_shutdown(fSSLSocket.SSL);  //PALOFF - Functions called as procedures
-        end;
+        fSSLSocket.ShutdownTLS(True);
+        FreeAndNil(fSSLSocket);
       end;
       SetSocketTimeout(0);
  { TODO : To remove commented out legacy code }
