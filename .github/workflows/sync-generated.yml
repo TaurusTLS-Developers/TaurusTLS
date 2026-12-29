@@ -1,22 +1,19 @@
 name: Sync Generated Files
 
 # Manual-only workflow to regenerate versionmanager-managed files on demand.
-# - On non-protected branches: commits and pushes updates directly ([skip ci]).
-# - On PROTECTED_BRANCH (main): opens/updates an automated PR so branch
-#   protection rules are respected.
+# Allowed on non-protected (dev/feature) branches only — running on
+# PROTECTED_BRANCH (main) fails immediately so all regenerated updates reach
+# main through a normal Pull Request (no Actions PR-creation permission needed).
 #
-# To change versionmanager version, config path, target branch, or staged paths:
-# edit the top-level `env:` block below (and keep `check-generated.yml` in sync).
-#
-# Repo setting required for the main Auto-PR step:
-#   Settings -> Actions -> General -> Allow GitHub Actions to create and approve pull requests
+# To change versionmanager version, config path, protected branch, or staged
+# paths: edit the top-level `env:` block below (and keep `check-generated.yml`
+# in sync).
 on:
   workflow_dispatch: {}
 
-# Write access to push regenerated commits (non-main) or open the sync PR (main).
+# Least privilege: only write access to push regenerated commits to dev/feature branches.
 permissions:
   contents: write
-  pull-requests: write
 
 # Never cancel an in-flight sync run mid-commit/push.
 concurrency:
@@ -25,7 +22,7 @@ concurrency:
 
 # ---------------------------------------------------------------------------
 # Configuration — update these values when bumping versionmanager, changing
-# managed files, or adjusting the protected branch Auto-PR settings.
+# managed files, or changing the protected branch name.
 # Keep VM_VERSION, VM_REPO, and VM_CONFIG in sync with check-generated.yml.
 # ---------------------------------------------------------------------------
 env:
@@ -35,12 +32,10 @@ env:
   VM_REPO: TaurusTLS-Developers/versionmanager
   # Path to the master versionmanager INI configuration in this repository.
   VM_CONFIG: config/versionmanager.ini
-  # Branch protected from direct GITHUB_TOKEN pushes (triggers Auto-PR instead).
+  # Branch disallowed from direct regeneration (must go through a PR from dev/feature).
   PROTECTED_BRANCH: main
-  # Temporary head branch created/updated for the automated sync PR.
-  SYNC_PR_BRANCH: chore/sync-generated-files
   # WHAT: Exact list of generated files/patterns staged with `git add -f` and
-  # committed (or opened as a PR on main) after `versionmanager generate` runs.
+  # committed after `versionmanager generate` runs.
   # Using `-f` ensures files are still staged even if listed in `.gitignore`.
   # HOW TO CHANGE: Add/remove one Git pathspec per line whenever you add/remove
   # a versionmanager output type (use `:(glob)` prefix for `**` wildcards), and
@@ -59,6 +54,16 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      # Fail fast if triggered on main so regeneration always goes through a PR.
+      - name: Reject protected branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" = "${PROTECTED_BRANCH}" ]; then
+            echo "::error::Running 'Sync Generated Files' directly on '${PROTECTED_BRANCH}' is not allowed. Run it on a dev or feature branch and open a Pull Request to '${PROTECTED_BRANCH}'."
+            exit 1
+          fi
+
       # Shallow checkout of the branch selected in "Run workflow".
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -111,7 +116,7 @@ jobs:
           ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
 
       # Stage only managed outputs (using -f in case they are listed in .gitignore)
-      # and export has_changes=true|false for the commit/PR steps below.
+      # and export has_changes=true|false for the commit/push step below.
       - name: Stage generated files and detect changes
         id: stage
         shell: bash
@@ -142,11 +147,11 @@ jobs:
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Non-protected branches: commit as github-actions[bot] and push directly.
+      # Commit as github-actions[bot] and push directly to the selected dev/feature branch.
       # Email 41898282+github-actions[bot]@users.noreply.github.com is GitHub's
       # official no-reply address for the built-in Actions bot account.
-      - name: Commit & push directly (non-main branches)
-        if: steps.stage.outputs.has_changes == 'true' && github.ref_name != env.PROTECTED_BRANCH
+      - name: Commit & push generated files
+        if: steps.stage.outputs.has_changes == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -154,19 +159,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: regenerate project and version files [skip ci]"
           git push
-
-      # Protected branch (main): open or update a PR instead of pushing directly.
-      - name: Open or update pull request (protected main)
-        if: steps.stage.outputs.has_changes == 'true' && github.ref_name == env.PROTECTED_BRANCH
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: ${{ env.SYNC_PR_BRANCH }}
-          base: ${{ env.PROTECTED_BRANCH }}
-          commit-message: "chore: regenerate project and version files"
-          title: "chore: regenerate project and version files"
-          body: |
-            Automated regeneration triggered manually via the **Sync Generated Files** workflow using `versionmanager` (`${{ env.VM_VERSION }}`).
-
-            Config: `${{ env.VM_CONFIG }}`
-            Includes updated files under `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec`.
-          delete-branch: true
