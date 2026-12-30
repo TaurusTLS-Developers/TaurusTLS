@@ -179,6 +179,11 @@ Commit and push demo source changes in the demo repository first. The selected
 commit must be available there before publishing the TaurusTLS revision that
 references it. Keep the submodule's working tree clean when recording the update.
 
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+In particular, do **not** commit IDE-generated, manually edited, or unexpected files under `Packages/` (or generated version files) — they must be regenerated via the **Sync Generated Files** workflow or [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases).
+
 ## Tools I Use
 
 ### Beyond Compare

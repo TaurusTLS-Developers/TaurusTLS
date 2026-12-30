@@ -3,19 +3,19 @@
   Regenerates, validates, or bumps TaurusTLS package and project files via VersionManager.
 
 .EXAMPLE
-  .\Packages\regenerate-packages.ps1
+  .\Scripts\regenerate-packages.ps1
 
 .EXAMPLE
-  .\Packages\regenerate-packages.ps1 -DryRun -VerboseLog
+  .\Scripts\regenerate-packages.ps1 -DryRun -VerboseLog
 
 .EXAMPLE
-  .\Packages\regenerate-packages.ps1 -Action validate
+  .\Scripts\regenerate-packages.ps1 -Action validate
 
 .EXAMPLE
-  .\Packages\regenerate-packages.ps1 -Targets d13_TaurusAll_groupproj,dseattle_TaurusAll_groupproj
+  .\Scripts\regenerate-packages.ps1 -Targets d13_TaurusAll_groupproj,dseattle_TaurusAll_groupproj
 
 .EXAMPLE
-  .\Packages\regenerate-packages.ps1 -Action bump -Minor
+  .\Scripts\regenerate-packages.ps1 -Action bump -Minor
 #>
 [CmdletBinding()]
 param(
