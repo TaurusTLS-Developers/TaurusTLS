@@ -1,0 +1,373 @@
+name: Draft Release
+
+# Manual release preparation and Draft Release workflow supporting two modes:
+#
+#   Option A — Automated (primary, uses Org GitHub App token):
+#     - On `releases/**` with bump = build | minor | major:
+#       validates config -> bumps version & regenerates files -> commits & pushes
+#       to the branch -> opens/updates a PR to `main` (triggering Check Generated Files).
+#       After merging that PR to `main`, run this workflow again on `main` with
+#       bump = none to create the stable Draft Release on the exact merged commit.
+#     - On `beta/**` with bump = build | minor | major:
+#       validates config -> bumps version & regenerates files -> commits & pushes
+#       to the branch -> creates a Draft Pre-release (`vX.Y.Z-beta.<Build>`).
+#
+#   Option B — Manual bump backup (uses built-in GITHUB_TOKEN only, no App needed):
+#     - Maintainer bumps & regenerates locally (`Scripts/regenerate-packages.ps1 -Action bump`),
+#       signs, and pushes the commit.
+#     - On `beta/**` with bump = none: verifies zero drift & creates Draft Pre-release.
+#     - On `main` with bump = none: verifies zero drift & creates stable Draft Release
+#       (`vX.Y.Z.<Build>`).
+#     - On `releases/**` with a local bump: open the PR to `main` directly, then run
+#       this workflow on `main` with bump = none after merging.
+#
+# Required GitHub repository setup:
+#   1. Settings -> Environments -> Create environment `release` with
+#      "Required reviewers" = Maintainers team (enforces maintainer approval).
+#   2. For Option A: create an Org GitHub App with Contents (Read & Write) and
+#      Pull Requests (Read & Write), add it to the Ruleset Bypass List for
+#      `refs/heads/releases/**/*` and `refs/heads/beta/**/*`, and save secrets:
+#        - RELEASE_BOT_APP_ID
+#        - RELEASE_BOT_PRIVATE_KEY
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: >-
+          Version bump to perform. Use 'build'/'minor'/'major' on releases/** or beta/**
+          (Option A, requires GitHub App secrets). Use 'none' on main (after merging) or
+          beta/** (Option B local bump backup).
+        type: choice
+        required: true
+        default: build
+        options:
+          - none
+          - build
+          - minor
+          - major
+
+# Least privilege for Option B / main Draft Releases.
+# Option A uses the GitHub App token minted below for pushing and opening PRs.
+permissions:
+  contents: write
+  pull-requests: write
+
+# Never cancel an in-flight release run mid-commit/push/release creation.
+concurrency:
+  group: draft-release-${{ github.ref }}
+  cancel-in-progress: false
+
+# ---------------------------------------------------------------------------
+# Configuration — keep VM_VERSION, VM_REPO, VM_CONFIG, MANAGED_PATHS, and
+# STAGE_PATHSPECS in sync with check-generated.yml and sync-generated.yml.
+# ---------------------------------------------------------------------------
+env:
+  # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
+  VM_VERSION: v2.0.0.1
+  # GitHub repository hosting versionmanager releases and SHA256SUMS.txt.
+  VM_REPO: TaurusTLS-Developers/versionmanager
+  # Path to the master versionmanager INI configuration in this repository.
+  VM_CONFIG: config/versionmanager.ini
+  # Path to the authoritative version INI file (4-part Major.Minor.Release.Build).
+  VERSION_FILE: version.ini
+  # Default branch receiving release PRs and hosting stable Draft Releases.
+  MAIN_BRANCH: main
+  # Managed output paths verified to be in sync when bump = none.
+  MANAGED_PATHS: |
+    Packages/
+    Source/TaurusTLS_Vers.inc
+    version.txt
+    TaurusTLS_Developers.TaurusTLS.dspec
+  # Git pathspecs staged and committed on Option A bumps (blank/# lines ignored).
+  STAGE_PATHSPECS: |
+    version.ini
+    :(glob)Packages/**/*.dproj
+    :(glob)Packages/**/*.dpk
+    :(glob)Packages/**/*.groupproj
+    :(glob)Packages/**/*.lpk
+    Source/TaurusTLS_Vers.inc
+    version.txt
+    TaurusTLS_Developers.TaurusTLS.dspec
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Enforces maintainer-only execution via Required Reviewers in GitHub Environments.
+    environment: release
+
+    steps:
+      # 1. Enforce branch and bump-input policy before touching secrets or repo files.
+      - name: Validate branch & input policy
+        id: policy
+        shell: bash
+        env:
+          BUMP_MODE: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME}"
+
+          if [ "${BRANCH}" = "${MAIN_BRANCH}" ]; then
+            MODE="main"
+            if [ "${BUMP_MODE}" != "none" ]; then
+              echo "::error::Direct version bumps on '${MAIN_BRANCH}' are not allowed. Run this workflow with bump='${BUMP_MODE}' on a releases/* or beta/* branch, merge the PR into '${MAIN_BRANCH}', then run here with bump='none'."
+              exit 1
+            fi
+          elif [[ "${BRANCH}" == releases/* ]]; then
+            MODE="releases"
+            if [ "${BUMP_MODE}" = "none" ]; then
+              echo "::error::On 'releases/*', use bump='build', 'minor', or 'major' (Option A). If you already bumped locally (Option B), open the PR to '${MAIN_BRANCH}' directly and run 'Draft Release' on '${MAIN_BRANCH}' with bump='none' after merging."
+              exit 1
+            fi
+          elif [[ "${BRANCH}" == beta/* ]]; then
+            MODE="beta"
+          else
+            echo "::error::Branch '${BRANCH}' is not allowed for releases. Allowed branches: '${MAIN_BRANCH}', 'releases/*', 'beta/*'."
+            exit 1
+          fi
+
+          NEEDS_APP_TOKEN="false"
+          if [ "${BUMP_MODE}" != "none" ]; then
+            NEEDS_APP_TOKEN="true"
+          fi
+
+          echo "mode=${MODE}" >> "$GITHUB_OUTPUT"
+          echo "needs_app_token=${NEEDS_APP_TOKEN}" >> "$GITHUB_OUTPUT"
+          echo "Branch='${BRANCH}' -> mode='${MODE}', bump='${BUMP_MODE}', needs_app_token='${NEEDS_APP_TOKEN}'"
+
+      # 2. Option A only: ensure Org GitHub App secrets exist before minting a token.
+      - name: Verify GitHub App secrets (Option A)
+        if: steps.policy.outputs.needs_app_token == 'true'
+        shell: bash
+        env:
+          APP_ID: ${{ secrets.RELEASE_BOT_APP_ID }}
+          APP_KEY: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_ID}" ] || [ -z "${APP_KEY}" ]; then
+            echo "::error::Option A requires secrets RELEASE_BOT_APP_ID and RELEASE_BOT_PRIVATE_KEY. Configure the Org GitHub App (and add it to the Ruleset Bypass List), or use Option B: bump locally with Scripts/regenerate-packages.ps1 -Action bump, sign/push, and re-run with bump='none'."
+            exit 1
+          fi
+
+      # 3. Option A only: mint short-lived GitHub App token so pushes bypass the
+      #    Ruleset and opened PRs trigger Check Generated Files normally.
+      - name: Mint Org GitHub App token (Option A)
+        id: app-token
+        if: steps.policy.outputs.needs_app_token == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+      # 4. Checkout selected branch (uses App token for Option A, GITHUB_TOKEN for Option B).
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+
+      # 5. Fetch SHA256SUMS.txt first so the cache key tracks the exact binary hash.
+      - name: Fetch versionmanager release checksum
+        id: vm-sha
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
+          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
+          if [ -z "${SHA256}" ]; then
+            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
+            exit 1
+          fi
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache versionmanager
+        id: vm-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/versionmanager
+          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
+
+      - name: Download & verify versionmanager
+        if: steps.vm-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.local/bin /tmp/vm
+          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
+          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
+          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
+          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+
+      # 6. Always validate INI/template configuration before bumping or drafting.
+      - name: Validate versionmanager configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          ~/.local/bin/versionmanager validate -w . -c "${VM_CONFIG}"
+
+      # 7A. Option A: bump version (Build always increments), regenerate, commit & push.
+      - name: Bump version, regenerate, commit & push (Option A)
+        id: bump
+        if: inputs.bump != 'none'
+        shell: bash
+        env:
+          BUMP_MODE: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+
+          BUMP_ARGS=(bump --generate -w . -c "${VM_CONFIG}")
+          if [ "${BUMP_MODE}" = "major" ]; then
+            BUMP_ARGS+=(--major)
+          elif [ "${BUMP_MODE}" = "minor" ]; then
+            BUMP_ARGS+=(--minor)
+          fi
+
+          ~/.local/bin/versionmanager "${BUMP_ARGS[@]}"
+
+          # Parse 4-part version from version.ini (strip CR for Windows CRLF files).
+          read_ini() {
+            awk -F= -v key="$1" '$1 == key { print $2; exit }' "${VERSION_FILE}" | tr -d '\r'
+          }
+          MAJOR=$(read_ini Major)
+          MINOR=$(read_ini Minor)
+          RELEASE=$(read_ini Release)
+          BUILD=$(read_ini Build)
+          VERSION_4PART="${MAJOR}.${MINOR}.${RELEASE}.${BUILD}"
+
+          # Parse STAGE_PATHSPECS into a bash array (supports blank/# comment lines).
+          SPECS=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "${line}" ] && continue
+            [[ "${line}" == \#* ]] && continue
+            SPECS+=("${line}")
+          done <<< "${STAGE_PATHSPECS}"
+
+          git add -f -- "${SPECS[@]}"
+
+          if git diff --cached --quiet; then
+            echo "::error::Expected version bump changes, but nothing was staged."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(release): bump version to ${VERSION_4PART} [skip ci]"
+          git push
+
+          TARGET_SHA=$(git rev-parse HEAD)
+          echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION_4PART}" >> "$GITHUB_OUTPUT"
+          echo "Bumped and pushed version ${VERSION_4PART} (${TARGET_SHA})."
+
+      # 7B. Option B / main: confirm managed files match version.ini with zero drift.
+      - name: Verify generated files are up to date (Option B / main)
+        id: verify
+        if: inputs.bump == 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
+
+          PATHS=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "${line}" ] && continue
+            [[ "${line}" == \#* ]] && continue
+            PATHS+=("${line}")
+          done <<< "${MANAGED_PATHS}"
+
+          DRIFT=$(git status --porcelain -- "${PATHS[@]}")
+          if [ -n "${DRIFT}" ]; then
+            echo "Out-of-date or modified generated files:"
+            printf '%s\n' "${DRIFT}"
+            echo "::error::Cannot draft release because generated files are out of sync with ${VERSION_FILE}. Regenerate and commit them first."
+            exit 1
+          fi
+
+          TARGET_SHA=$(git rev-parse HEAD)
+          echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Generated files verified clean at ${TARGET_SHA}."
+
+      # 8. releases/* only: open or update PR into main (using App token so
+      #    Check Generated Files runs automatically on the PR).
+      - name: Open or update release PR to main (releases/*)
+        if: steps.policy.outputs.mode == 'releases'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION_4PART: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME}"
+          TITLE="chore(release): prepare TaurusTLS ${VERSION_4PART}"
+          BODY="Automated release preparation from \`${BRANCH}\` using \`versionmanager\` (\`${VM_VERSION}\`).
+
+          - Bumped \`${VERSION_FILE}\` to \`${VERSION_4PART}\`
+          - Regenerated all managed files under \`Packages/\`, \`Source/TaurusTLS_Vers.inc\`, \`version.txt\`, and \`TaurusTLS_Developers.TaurusTLS.dspec\`
+
+          **Next step after merging to \`${MAIN_BRANCH}\`:**
+          Run **Actions -> Draft Release** on \`${MAIN_BRANCH}\` with \`bump = none\` to create the Draft Release \`v${VERSION_4PART}\` on the exact merged commit."
+
+          EXISTING_PR=$(gh pr list --head "${BRANCH}" --base "${MAIN_BRANCH}" --state open --json number --jq '.[0].number // empty')
+          if [ -n "${EXISTING_PR}" ]; then
+            gh pr edit "${EXISTING_PR}" --title "${TITLE}" --body "${BODY}"
+            echo "Updated existing release PR #${EXISTING_PR}."
+          else
+            PR_URL=$(gh pr create --base "${MAIN_BRANCH}" --head "${BRANCH}" --title "${TITLE}" --body "${BODY}")
+            echo "Created release PR: ${PR_URL}"
+          fi
+
+      # 9. main and beta/*: create the Draft GitHub Release at TARGET_SHA.
+      #    - main:   v<Major>.<Minor>.<Release>.<Build>
+      #    - beta/*: v<Major>.<Minor>.<Release>-beta.<Build> (--prerelease)
+      - name: Create Draft GitHub Release (main / beta/*)
+        if: steps.policy.outputs.mode == 'main' || steps.policy.outputs.mode == 'beta'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          MODE: ${{ steps.policy.outputs.mode }}
+          TARGET_SHA: ${{ steps.bump.outputs.target_sha || steps.verify.outputs.target_sha }}
+        run: |
+          set -euo pipefail
+
+          read_ini() {
+            awk -F= -v key="$1" '$1 == key { print $2; exit }' "${VERSION_FILE}" | tr -d '\r'
+          }
+          MAJOR=$(read_ini Major)
+          MINOR=$(read_ini Minor)
+          RELEASE=$(read_ini Release)
+          BUILD=$(read_ini Build)
+
+          if [ -z "${MAJOR}" ] || [ -z "${MINOR}" ] || [ -z "${RELEASE}" ] || [ -z "${BUILD}" ]; then
+            echo "::error::Failed to parse Major/Minor/Release/Build from ${VERSION_FILE}."
+            exit 1
+          fi
+
+          if [ "${MODE}" = "main" ]; then
+            TAG="v${MAJOR}.${MINOR}.${RELEASE}.${BUILD}"
+            TITLE="TaurusTLS ${MAJOR}.${MINOR}.${RELEASE}.${BUILD}"
+            PRERELEASE_ARGS=()
+          else
+            TAG="v${MAJOR}.${MINOR}.${RELEASE}-beta.${BUILD}"
+            TITLE="TaurusTLS ${MAJOR}.${MINOR}.${RELEASE} Beta (Build ${BUILD})"
+            PRERELEASE_ARGS=(--prerelease)
+          fi
+
+          # Refuse to overwrite an already-published tag.
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag '${TAG}' already exists on origin. Bump the version before drafting a release."
+            exit 1
+          fi
+
+          gh release create "${TAG}" \
+            --draft \
+            "${PRERELEASE_ARGS[@]}" \
+            --target "${TARGET_SHA}" \
+            --title "${TITLE}" \
+            --generate-notes
+
+          echo "Created Draft Release '${TAG}' targeting ${TARGET_SHA}."
