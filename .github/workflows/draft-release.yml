@@ -3,23 +3,23 @@ name: Draft Release
 # Manual release preparation and Draft Release workflow supporting two modes:
 #
 #   Option A — Automated (primary, uses Org GitHub App token):
-#     - On `releases/**` with bump = build | minor | major:
-#       validates config -> bumps version & regenerates files -> commits & pushes
+#     - On `releases/**` with "Increase Build/Minor/Major (+1) and regenerate files":
+#       validates config -> increases version & regenerates files -> commits & pushes
 #       to the branch -> opens/updates a PR to `main` (triggering Check Generated Files).
 #       After merging that PR to `main`, run this workflow again on `main` with
-#       bump = none to create the stable Draft Release on the exact merged commit.
-#     - On `beta/**` with bump = build | minor | major:
-#       validates config -> bumps version & regenerates files -> commits & pushes
+#       "Create draft release (keep current version)" to draft the stable release.
+#     - On `beta/**` with "Increase Build/Minor/Major (+1) and regenerate files":
+#       validates config -> increases version & regenerates files -> commits & pushes
 #       to the branch -> creates a Draft Pre-release (`vX.Y.Z-beta.<Build>`).
 #
 #   Option B — Manual bump backup (uses built-in GITHUB_TOKEN only, no App needed):
 #     - Maintainer bumps & regenerates locally (`Scripts/regenerate-packages.ps1 -Action bump`),
 #       signs, and pushes the commit.
-#     - On `beta/**` with bump = none: verifies zero drift & creates Draft Pre-release.
-#     - On `main` with bump = none: verifies zero drift & creates stable Draft Release
+#     - On `beta/**` with "Create draft release (keep current version)": verifies zero drift & creates Draft Pre-release.
+#     - On `main` with "Create draft release (keep current version)": verifies zero drift & creates stable Draft Release
 #       (`vX.Y.Z.<Build>`).
 #     - On `releases/**` with a local bump: open the PR to `main` directly, then run
-#       this workflow on `main` with bump = none after merging.
+#       this workflow on `main` with "Create draft release (keep current version)" after merging.
 #
 # Required GitHub repository setup:
 #   1. Settings -> Environments -> Create environment `release` with
@@ -32,19 +32,18 @@ name: Draft Release
 on:
   workflow_dispatch:
     inputs:
-      bump:
-        description: >-
-          Version bump to perform. Use 'build'/'minor'/'major' on releases/** or beta/**
-          (Option A, requires GitHub App secrets). Use 'none' on main (after merging) or
-          beta/** (Option B local bump backup).
+      release_action:
+        # GitHub collapses newlines in input descriptions, so keep the label
+        # short and write each option in plain English.
+        description: What should this workflow do?
         type: choice
         required: true
-        default: build
+        default: Create draft release (keep current version)
         options:
-          - none
-          - build
-          - minor
-          - major
+          - Create draft release (keep current version)
+          - Increase Build (+1) and regenerate files
+          - Increase Minor (+1) and regenerate files
+          - Increase Major (+1) and regenerate files
 
 # Least privilege for Option B / main Draft Releases.
 # Option A uses the GitHub App token minted below for pushing and opening PRs.
@@ -72,7 +71,7 @@ env:
   VERSION_FILE: version.ini
   # Default branch receiving release PRs and hosting stable Draft Releases.
   MAIN_BRANCH: main
-  # Managed output paths verified to be in sync when bump = none.
+  # Managed output paths verified to be in sync when release_action is draft-only.
   MANAGED_PATHS: |
     Packages/
     Source/TaurusTLS_Vers.inc
@@ -96,26 +95,37 @@ jobs:
     environment: release
 
     steps:
-      # 1. Enforce branch and bump-input policy before touching secrets or repo files.
+      # 1. Enforce branch and release_action policy before touching secrets or repo files.
       - name: Validate branch & input policy
         id: policy
         shell: bash
         env:
-          BUMP_MODE: ${{ inputs.bump }}
+          RELEASE_ACTION: ${{ inputs.release_action }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"
 
+          case "${RELEASE_ACTION}" in
+            "Create draft release (keep current version)") BUMP_MODE="none" ;;
+            "Increase Build (+1) and regenerate files") BUMP_MODE="build" ;;
+            "Increase Minor (+1) and regenerate files") BUMP_MODE="minor" ;;
+            "Increase Major (+1) and regenerate files") BUMP_MODE="major" ;;
+            *)
+              echo "::error::Unsupported release_action '${RELEASE_ACTION}'."
+              exit 1
+              ;;
+          esac
+
           if [ "${BRANCH}" = "${MAIN_BRANCH}" ]; then
             MODE="main"
             if [ "${BUMP_MODE}" != "none" ]; then
-              echo "::error::Direct version bumps on '${MAIN_BRANCH}' are not allowed. Run this workflow with bump='${BUMP_MODE}' on a releases/* or beta/* branch, merge the PR into '${MAIN_BRANCH}', then run here with bump='none'."
+              echo "::error::Direct version updates on '${MAIN_BRANCH}' are not allowed. Choose an 'Increase ... (+1) and regenerate files' option on a releases/* or beta/* branch, merge the PR into '${MAIN_BRANCH}', then run 'Create draft release (keep current version)' on '${MAIN_BRANCH}'."
               exit 1
             fi
           elif [[ "${BRANCH}" == releases/* ]]; then
             MODE="releases"
             if [ "${BUMP_MODE}" = "none" ]; then
-              echo "::error::On 'releases/*', use bump='build', 'minor', or 'major' (Option A). If you already bumped locally (Option B), open the PR to '${MAIN_BRANCH}' directly and run 'Draft Release' on '${MAIN_BRANCH}' with bump='none' after merging."
+              echo "::error::On 'releases/*', choose one of the 'Increase ... (+1) and regenerate files' options. If you already updated version.ini locally, open the PR to '${MAIN_BRANCH}' directly and run 'Create draft release (keep current version)' on '${MAIN_BRANCH}' after merging."
               exit 1
             fi
           elif [[ "${BRANCH}" == beta/* ]]; then
@@ -131,8 +141,9 @@ jobs:
           fi
 
           echo "mode=${MODE}" >> "$GITHUB_OUTPUT"
+          echo "bump_mode=${BUMP_MODE}" >> "$GITHUB_OUTPUT"
           echo "needs_app_token=${NEEDS_APP_TOKEN}" >> "$GITHUB_OUTPUT"
-          echo "Branch='${BRANCH}' -> mode='${MODE}', bump='${BUMP_MODE}', needs_app_token='${NEEDS_APP_TOKEN}'"
+          echo "Branch='${BRANCH}' -> mode='${MODE}', action='${RELEASE_ACTION}', bump_mode='${BUMP_MODE}', needs_app_token='${NEEDS_APP_TOKEN}'"
 
       # 2. Option A only: ensure Org GitHub App secrets exist before minting a token.
       - name: Verify GitHub App secrets (Option A)
@@ -144,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${APP_ID}" ] || [ -z "${APP_KEY}" ]; then
-            echo "::error::Option A requires secrets RELEASE_BOT_APP_ID and RELEASE_BOT_PRIVATE_KEY. Configure the Org GitHub App (and add it to the Ruleset Bypass List), or use Option B: bump locally with Scripts/regenerate-packages.ps1 -Action bump, sign/push, and re-run with bump='none'."
+            echo "::error::Option A requires secrets RELEASE_BOT_APP_ID and RELEASE_BOT_PRIVATE_KEY. Configure the Org GitHub App (and add it to the Ruleset Bypass List), or use Option B: bump locally with Scripts/regenerate-packages.ps1 -Action bump, sign/push, and re-run with 'Create draft release (keep current version)'."
             exit 1
           fi
 
@@ -209,10 +220,10 @@ jobs:
       # 7A. Option A: bump version (Build always increments), regenerate, commit & push.
       - name: Bump version, regenerate, commit & push (Option A)
         id: bump
-        if: inputs.bump != 'none'
+        if: steps.policy.outputs.bump_mode != 'none'
         shell: bash
         env:
-          BUMP_MODE: ${{ inputs.bump }}
+          BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
         run: |
           set -euo pipefail
 
@@ -265,7 +276,7 @@ jobs:
       # 7B. Option B / main: confirm managed files match version.ini with zero drift.
       - name: Verify generated files are up to date (Option B / main)
         id: verify
-        if: inputs.bump == 'none'
+        if: steps.policy.outputs.bump_mode == 'none'
         shell: bash
         run: |
           set -euo pipefail
@@ -310,7 +321,7 @@ jobs:
           - Regenerated all managed files under \`Packages/\`, \`Source/TaurusTLS_Vers.inc\`, \`version.txt\`, and \`TaurusTLS_Developers.TaurusTLS.dspec\`
 
           **Next step after merging to \`${MAIN_BRANCH}\`:**
-          Run **Actions -> Draft Release** on \`${MAIN_BRANCH}\` with \`bump = none\` to create the Draft Release \`v${VERSION_4PART}\` on the exact merged commit."
+          Run **Actions -> Draft Release** on \`${MAIN_BRANCH}\` with **Create draft release (keep current version)** to create the Draft Release \`v${VERSION_4PART}\` on the exact merged commit."
 
           EXISTING_PR=$(gh pr list --head "${BRANCH}" --base "${MAIN_BRANCH}" --state open --json number --jq '.[0].number // empty')
           if [ -n "${EXISTING_PR}" ]; then
