@@ -29,6 +29,11 @@ name: Draft Release
 #      `refs/heads/releases/**/*` and `refs/heads/beta/**/*`, and save secrets:
 #        - RELEASE_BOT_APP_ID
 #        - RELEASE_BOT_PRIVATE_KEY
+#
+#   Dry Run (`dry_run: true`):
+#     - Validates branch/input policy, GitHub App/token access, versionmanager
+#       config, version bump & file generation, and tag/PR preconditions without
+#       committing, pushing, opening/updating a PR, or creating a Draft Release.
 on:
   workflow_dispatch:
     inputs:
@@ -44,6 +49,11 @@ on:
           - Increase Build (+1) and regenerate files
           - Increase Minor (+1) and regenerate files
           - Increase Major (+1) and regenerate files
+      dry_run:
+        description: Dry run — validate access, version bump, and generated files without committing, pushing, opening a PR, or creating a release
+        type: boolean
+        required: false
+        default: false
 
 # Least privilege for Option B / main Draft Releases.
 # Option A uses the GitHub App token minted below for pushing and opening PRs.
@@ -101,6 +111,7 @@ jobs:
         shell: bash
         env:
           RELEASE_ACTION: ${{ inputs.release_action }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"
@@ -143,7 +154,7 @@ jobs:
           echo "mode=${MODE}" >> "$GITHUB_OUTPUT"
           echo "bump_mode=${BUMP_MODE}" >> "$GITHUB_OUTPUT"
           echo "needs_app_token=${NEEDS_APP_TOKEN}" >> "$GITHUB_OUTPUT"
-          echo "Branch='${BRANCH}' -> mode='${MODE}', action='${RELEASE_ACTION}', bump_mode='${BUMP_MODE}', needs_app_token='${NEEDS_APP_TOKEN}'"
+          echo "Branch='${BRANCH}' -> mode='${MODE}', action='${RELEASE_ACTION}', bump_mode='${BUMP_MODE}', needs_app_token='${NEEDS_APP_TOKEN}', dry_run='${DRY_RUN}'"
 
       # 2. Option A only: ensure Org GitHub App secrets exist before minting a token.
       - name: Verify GitHub App secrets (Option A)
@@ -175,6 +186,32 @@ jobs:
         with:
           fetch-depth: 1
           token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+
+      # 4b. Dry run only: verify token authentication and repository/API access.
+      - name: Verify token access & permissions (Dry Run)
+        if: inputs.dry_run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          NEEDS_APP_TOKEN: ${{ steps.policy.outputs.needs_app_token }}
+        run: |
+          set -euo pipefail
+          REPO_JSON=$(gh api "repos/${GITHUB_REPOSITORY}")
+          PUSH_PERM=$(printf '%s' "${REPO_JSON}" | jq -r '.permissions.push // false')
+          echo "Repository access OK for ${GITHUB_REPOSITORY} (permissions.push=${PUSH_PERM})."
+          if [ "${NEEDS_APP_TOKEN}" = "true" ]; then
+            if [ "${PUSH_PERM}" != "true" ]; then
+              echo "::error::Minted GitHub App token does not have push (Contents: Write) permission on ${GITHUB_REPOSITORY}."
+              exit 1
+            fi
+            gh api "repos/${GITHUB_REPOSITORY}/pulls?per_page=1" >/dev/null
+            echo "Pull Requests API access OK (Org GitHub App token)."
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" >/dev/null
+            echo "Releases API access OK (GITHUB_TOKEN)."
+          fi
+          git ls-remote --exit-code --heads origin "refs/heads/${GITHUB_REF_NAME}" >/dev/null
+          echo "Git remote authentication OK for branch '${GITHUB_REF_NAME}'."
 
       # 5. Fetch SHA256SUMS.txt first so the cache key tracks the exact binary hash.
       - name: Fetch versionmanager release checksum
@@ -224,6 +261,7 @@ jobs:
         shell: bash
         env:
           BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
 
@@ -263,15 +301,24 @@ jobs:
             exit 1
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(release): bump version to ${VERSION_4PART} [skip ci]"
-          git push
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "[DRY RUN] Version bumped to ${VERSION_4PART}. Staged file summary:"
+            git diff --cached --stat
+            TARGET_SHA=$(git rev-parse HEAD)
+            echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION_4PART}" >> "$GITHUB_OUTPUT"
+            echo "[DRY RUN] Skipped git commit and git push."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(release): bump version to ${VERSION_4PART} [skip ci]"
+            git push
 
-          TARGET_SHA=$(git rev-parse HEAD)
-          echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION_4PART}" >> "$GITHUB_OUTPUT"
-          echo "Bumped and pushed version ${VERSION_4PART} (${TARGET_SHA})."
+            TARGET_SHA=$(git rev-parse HEAD)
+            echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION_4PART}" >> "$GITHUB_OUTPUT"
+            echo "Bumped and pushed version ${VERSION_4PART} (${TARGET_SHA})."
+          fi
 
       # 7B. Option B / main: confirm managed files match version.ini with zero drift.
       - name: Verify generated files are up to date (Option B / main)
@@ -311,6 +358,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION_4PART: ${{ steps.bump.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"
@@ -324,7 +372,13 @@ jobs:
           Run **Actions -> Draft Release** on \`${MAIN_BRANCH}\` with **Create draft release (keep current version)** to create the Draft Release \`v${VERSION_4PART}\` on the exact merged commit."
 
           EXISTING_PR=$(gh pr list --head "${BRANCH}" --base "${MAIN_BRANCH}" --state open --json number --jq '.[0].number // empty')
-          if [ -n "${EXISTING_PR}" ]; then
+          if [ "${DRY_RUN}" = "true" ]; then
+            if [ -n "${EXISTING_PR}" ]; then
+              echo "[DRY RUN] Would update existing release PR #${EXISTING_PR} with title: ${TITLE}"
+            else
+              echo "[DRY RUN] Would create new release PR '${TITLE}' (${BRANCH} -> ${MAIN_BRANCH})."
+            fi
+          elif [ -n "${EXISTING_PR}" ]; then
             gh pr edit "${EXISTING_PR}" --title "${TITLE}" --body "${BODY}"
             echo "Updated existing release PR #${EXISTING_PR}."
           else
@@ -342,6 +396,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           MODE: ${{ steps.policy.outputs.mode }}
           TARGET_SHA: ${{ steps.bump.outputs.target_sha || steps.verify.outputs.target_sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
 
@@ -374,11 +429,45 @@ jobs:
             exit 1
           fi
 
-          gh release create "${TAG}" \
-            --draft \
-            "${PRERELEASE_ARGS[@]}" \
-            --target "${TARGET_SHA}" \
-            --title "${TITLE}" \
-            --generate-notes
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "[DRY RUN] Tag '${TAG}' is available. Would create Draft Release '${TITLE}' targeting ${TARGET_SHA}."
+          else
+            gh release create "${TAG}" \
+              --draft \
+              "${PRERELEASE_ARGS[@]}" \
+              --target "${TARGET_SHA}" \
+              --title "${TITLE}" \
+              --generate-notes
 
-          echo "Created Draft Release '${TAG}' targeting ${TARGET_SHA}."
+            echo "Created Draft Release '${TAG}' targeting ${TARGET_SHA}."
+          fi
+
+      # 10. Dry run only: write a concise status report to the GitHub Actions job summary.
+      - name: Write Dry Run summary
+        if: inputs.dry_run
+        shell: bash
+        env:
+          MODE: ${{ steps.policy.outputs.mode }}
+          BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
+          NEEDS_APP_TOKEN: ${{ steps.policy.outputs.needs_app_token }}
+          VERSION_4PART: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION_OUT="${VERSION_4PART}"
+          if [ -z "${VERSION_OUT}" ]; then
+            read_ini() {
+              awk -F= -v key="$1" '$1 == key { print $2; exit }' "${VERSION_FILE}" | tr -d '\r'
+            }
+            VERSION_OUT="$(read_ini Major).$(read_ini Minor).$(read_ini Release).$(read_ini Build)"
+          fi
+          {
+            echo "### Draft Release — Dry Run Passed"
+            echo ""
+            echo "- **Branch:** \`${GITHUB_REF_NAME}\` (mode: \`${MODE}\`)"
+            echo "- **Action:** \`${{ inputs.release_action }}\` (bump: \`${BUMP_MODE}\`)"
+            echo "- **Resulting version:** \`${VERSION_OUT}\`"
+            echo "- **Token verified:** \`$([ "${NEEDS_APP_TOKEN}" = "true" ] && echo "Org GitHub App" || echo "GITHUB_TOKEN")\`"
+            echo "- **Repository changes:** None (commit, push, PR, and release creation were skipped)"
+            echo ""
+            echo "> Note: GitHub Ruleset push-bypass is only evaluated by GitHub during an actual \`git push\`."
+          } >> "$GITHUB_STEP_SUMMARY"
