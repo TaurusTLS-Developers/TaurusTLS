@@ -175,10 +175,12 @@ jobs:
       - name: Mint Org GitHub App token (Option A)
         id: app-token
         if: steps.policy.outputs.needs_app_token == 'true'
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       # 4. Checkout selected branch (uses App token for Option A, GITHUB_TOKEN for Option B).
       - name: Checkout repository
@@ -188,6 +190,8 @@ jobs:
           token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
 
       # 4b. Dry run only: verify token authentication and repository/API access.
+      #     (For Option A, Contents:Write and PullRequests:Write are already
+      #     authoritatively enforced by create-github-app-token above.)
       - name: Verify token access & permissions (Dry Run)
         if: inputs.dry_run
         shell: bash
@@ -196,16 +200,11 @@ jobs:
           NEEDS_APP_TOKEN: ${{ steps.policy.outputs.needs_app_token }}
         run: |
           set -euo pipefail
-          REPO_JSON=$(gh api "repos/${GITHUB_REPOSITORY}")
-          PUSH_PERM=$(printf '%s' "${REPO_JSON}" | jq -r '.permissions.push // false')
-          echo "Repository access OK for ${GITHUB_REPOSITORY} (permissions.push=${PUSH_PERM})."
+          FULL_NAME=$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.full_name')
+          echo "Repository access OK for ${FULL_NAME}."
           if [ "${NEEDS_APP_TOKEN}" = "true" ]; then
-            if [ "${PUSH_PERM}" != "true" ]; then
-              echo "::error::Minted GitHub App token does not have push (Contents: Write) permission on ${GITHUB_REPOSITORY}."
-              exit 1
-            fi
             gh api "repos/${GITHUB_REPOSITORY}/pulls?per_page=1" >/dev/null
-            echo "Pull Requests API access OK (Org GitHub App token)."
+            echo "Pull Requests API access OK (Org GitHub App token with contents:write, pull-requests:write)."
           else
             gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" >/dev/null
             echo "Releases API access OK (GITHUB_TOKEN)."
