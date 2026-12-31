@@ -1,5 +1,6 @@
 
 name: TaurusTLS GitHub Notifications
+run-name: "Notifications — ${{ github.event_name == 'pull_request_target' && format('PR #{0} {1}', github.event.pull_request.number, github.event.action) || github.event_name == 'issues' && format('Issue #{0} {1}', github.event.issue.number, github.event.action) || github.event_name == 'issue_comment' && format('Comment on #{0}', github.event.issue.number) || format('{0} ({1})', github.event_name, github.ref_name) }}"
 
 on:
   push:
@@ -17,8 +18,11 @@ on:
   issue_comment:
     types: [created]
 
-# No GitHub API permissions required.
-permissions: {}
+# Strictly read-only: used only to verify PR check-runs/statuses before notifying.
+permissions:
+  checks: read
+  statuses: read
+  pull-requests: read
 
 jobs:
   notify-telegram:
@@ -32,6 +36,7 @@ jobs:
       - name: Send Telegram Notification
         shell: python
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_TOKEN: ${{ secrets.TLG_BOT_TKN_TAURUSTLSDEV_BOT }}
           TELEGRAM_TO: ${{ secrets.TLG_CHAT_ID_TAURUSTLS_ALERTS }}
           TELEGRAM_THREAD: ${{ vars.TLG_THRD_ID_TAURUSTLS_ALERTS }}
@@ -42,8 +47,95 @@ jobs:
           import json
           import os
           import sys
+          import time
           import urllib.error
           import urllib.request
+
+          def write_summary(heading, rows, note="", checks=None):
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if not summary_path:
+                  return
+              lines = [f"### {heading}", ""]
+              for label, value in rows:
+                  lines.append(f"- **{label}:** {value}")
+              if checks:
+                  lines.extend(["", "#### PR Checks", "| Check | Conclusion |", "| :--- | :--- |"])
+                  for name, conclusion in checks:
+                      lines.append(f"| `{name}` | `{conclusion}` |")
+              if note:
+                  lines.extend(["", note])
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(lines) + "\n")
+
+          def github_get(path, token):
+              req = urllib.request.Request(
+                  url=f"https://api.github.com{path}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  return json.load(resp)
+
+          def wait_for_pr_checks(repo, pr_number, head_sha, gh_token):
+              if not gh_token:
+                  return False, "Missing GITHUB_TOKEN to inspect PR checks", []
+
+              # Give GitHub a moment to register PR workflows on the head commit.
+              time.sleep(10)
+              deadline = time.monotonic() + 300
+              checks = []
+
+              while True:
+                  try:
+                      pr_data = github_get(f"/repos/{repo}/pulls/{pr_number}", gh_token)
+                      if pr_data.get("mergeable") is False or pr_data.get("mergeable_state") == "dirty":
+                          return False, "Pull request has merge conflicts", []
+
+                      runs_data = github_get(
+                          f"/repos/{repo}/commits/{head_sha}/check-runs?per_page=100",
+                          gh_token,
+                      )
+                      status_data = github_get(
+                          f"/repos/{repo}/commits/{head_sha}/status",
+                          gh_token,
+                      )
+                  except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as err:
+                      return False, f"Failed to query PR checks from GitHub API ({err})", []
+
+                  relevant_runs = [
+                      r for r in runs_data.get("check_runs", [])
+                      if r.get("name") != "notify-telegram"
+                  ]
+                  checks = [
+                      (r.get("name", "unknown"), r.get("conclusion") or r.get("status", "unknown"))
+                      for r in relevant_runs
+                  ]
+
+                  pending_runs = [r for r in relevant_runs if r.get("status") != "completed"]
+                  status_total = status_data.get("total_count", 0)
+                  status_state = status_data.get("state", "pending")
+                  status_pending = status_total > 0 and status_state == "pending"
+
+                  if not pending_runs and not status_pending:
+                      failed_runs = [
+                          (r.get("name", "unknown"), r.get("conclusion"))
+                          for r in relevant_runs
+                          if r.get("conclusion") not in ("success", "neutral", "skipped")
+                      ]
+                      if failed_runs:
+                          return False, "One or more PR checks failed", checks
+                      if status_total > 0 and status_state != "success":
+                          return False, f"Commit status is '{status_state}'", checks
+                      reason = "All PR checks passed" if checks else "No additional PR checks required"
+                      return True, reason, checks
+
+                  if time.monotonic() >= deadline:
+                      return False, "Timed out waiting for PR checks to complete", checks
+
+                  time.sleep(10)
 
           # Read event data without shell interpolation.
           with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
@@ -52,19 +144,46 @@ jobs:
           event_name = os.environ["GITHUB_EVENT_NAME"]
           action = event.get("action", "")
           repository = event["repository"]["full_name"]
+          pr_check_note = ""
+          pr_checks = []
 
           if event_name == "push":
               title = "Workflow Test"
               subject = "Testing Telegram notifications from feature branch"
               url = event["repository"]["html_url"]
               author = os.environ["GITHUB_ACTOR"]
-          
+
           elif event_name == "pull_request_target":
               pr = event["pull_request"]
-              title = f"Pull Request {action}"
+              if action == "closed" and pr.get("merged"):
+                  title = "Pull Request merged"
+              else:
+                  title = f"Pull Request {action}"
               subject = pr["title"]
               url = pr["html_url"]
               author = pr["user"]["login"]
+
+              if action != "closed":
+                  passed, pr_check_note, pr_checks = wait_for_pr_checks(
+                      repository,
+                      pr["number"],
+                      pr["head"]["sha"],
+                      os.environ.get("GITHUB_TOKEN", ""),
+                  )
+                  if not passed:
+                      write_summary(
+                          "TaurusTLS GitHub Notifications — Skipped",
+                          [
+                              ("Event", f"`{title}`"),
+                              ("Subject", f"[{subject}]({url})"),
+                              ("Repository", f"`{repository}`"),
+                              ("Triggered by", f"@{author}"),
+                              ("Reason", pr_check_note),
+                          ],
+                          checks=pr_checks,
+                      )
+                      print(f"Skipping Telegram notification: {pr_check_note}.")
+                      sys.exit(0)
 
           elif event_name == "issues":
               issue = event["issue"]
@@ -82,7 +201,16 @@ jobs:
               author = comment["user"]["login"]
 
           else:
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Failed",
+                  [("Event", f"`{event_name}`"), ("Reason", f"Unsupported event: `{event_name}`")],
+              )
               sys.exit(f"Unsupported event: {event_name}")
+
+          raw_title = title
+          raw_subject = subject
+          raw_url = url
+          raw_author = author
 
           # Limit subject length to prevent Telegram message-size errors.
           if len(subject) > 1000:
@@ -92,18 +220,18 @@ jobs:
           title = html.escape(title)
           subject = html.escape(subject)
           author = html.escape(author)
-          repository = html.escape(repository)
-          url = html.escape(url, quote=True)
+          repository_escaped = html.escape(repository)
+          url_escaped = html.escape(url, quote=True)
 
           message = inspect.cleandoc(f"""
               <b>🛠️ TaurusTLS GitHub Notification</b>
 
               <b>Event:</b> {title}
               <b>Subject:</b> {subject}
-              <b>Repository:</b> <code>{repository}</code>
+              <b>Repository:</b> <code>{repository_escaped}</code>
               <b>Triggered by:</b> @{author}
 
-              <a href="{url}">🔗 View on GitHub</a>
+              <a href="{url_escaped}">🔗 View on GitHub</a>
           """)
 
           # Validate configuration.
@@ -112,6 +240,14 @@ jobs:
           message_thread_id = os.environ.get("TELEGRAM_THREAD")
 
           if not token or not chat_id:
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Failed",
+                  [
+                      ("Event", f"`{raw_title}`"),
+                      ("Subject", f"[{raw_subject}]({raw_url})"),
+                      ("Reason", "Missing Telegram token or chat ID."),
+                  ],
+              )
               sys.exit("Missing Telegram token or chat ID.")
 
           # Prepare Telegram Bot API request.
@@ -138,24 +274,58 @@ jobs:
 
           # Send the notification.
           # Avoid printing exception URLs because they contain the token.
+          summary_rows = [
+              ("Event", f"`{raw_title}`"),
+              ("Subject", f"[{raw_subject}]({raw_url})"),
+              ("Repository", f"`{repository}`"),
+              ("Triggered by", f"@{raw_author}"),
+          ]
+          if pr_check_note:
+              summary_rows.append(("PR checks", pr_check_note))
+
           try:
               with urllib.request.urlopen(request, timeout=15) as response:
                   result = json.load(response)
 
               if not result.get("ok"):
+                  write_summary(
+                      "TaurusTLS GitHub Notifications — Failed",
+                      summary_rows + [("Reason", "Telegram API rejected the notification.")],
+                      checks=pr_checks,
+                  )
                   sys.exit("Telegram API rejected the notification.")
 
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Sent",
+                  summary_rows,
+                  checks=pr_checks,
+              )
               print("Telegram notification sent successfully.")
 
           except urllib.error.HTTPError as error:
-              print(
-                  f"Telegram API returned HTTP {error.code}.",
-                  file=sys.stderr,
+              reason = f"Telegram API returned HTTP {error.code}."
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Failed",
+                  summary_rows + [("Reason", reason)],
+                  checks=pr_checks,
               )
+              print(reason, file=sys.stderr)
               sys.exit(1)
 
           except urllib.error.URLError:
-              sys.exit("Unable to connect to Telegram API.")
+              reason = "Unable to connect to Telegram API."
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Failed",
+                  summary_rows + [("Reason", reason)],
+                  checks=pr_checks,
+              )
+              sys.exit(reason)
 
           except TimeoutError:
-              sys.exit("Telegram API request timed out.")
+              reason = "Telegram API request timed out."
+              write_summary(
+                  "TaurusTLS GitHub Notifications — Failed",
+                  summary_rows + [("Reason", reason)],
+                  checks=pr_checks,
+              )
+              sys.exit(reason)
