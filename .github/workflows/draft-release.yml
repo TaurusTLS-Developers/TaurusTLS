@@ -27,7 +27,7 @@ name: Draft Release
 #   2. For Option A: create an Org GitHub App with Contents (Read & Write) and
 #      Pull Requests (Read & Write), add it to the Ruleset Bypass List for
 #      `refs/heads/releases/**/*` and `refs/heads/beta/**/*`, and save secrets:
-#        - RELEASE_BOT_APP_ID
+#        - RELEASE_BOT_CLIENT_ID
 #        - RELEASE_BOT_PRIVATE_KEY
 #
 #   Dry Run (`dry_run: true`):
@@ -161,12 +161,12 @@ jobs:
         if: steps.policy.outputs.needs_app_token == 'true'
         shell: bash
         env:
-          APP_ID: ${{ secrets.RELEASE_BOT_APP_ID }}
+          APP_CLIENT_ID: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
           APP_KEY: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${APP_ID}" ] || [ -z "${APP_KEY}" ]; then
-            echo "::error::Option A requires secrets RELEASE_BOT_APP_ID and RELEASE_BOT_PRIVATE_KEY. Configure the Org GitHub App (and add it to the Ruleset Bypass List), or use Option B: bump locally with Scripts/regenerate-packages.ps1 -Action bump, sign/push, and re-run with 'Create draft release (keep current version)'."
+          if [ -z "${APP_CLIENT_ID}" ] || [ -z "${APP_KEY}" ]; then
+            echo "::error::Option A requires secrets RELEASE_BOT_CLIENT_ID and RELEASE_BOT_PRIVATE_KEY. Configure the Org GitHub App (and add it to the Ruleset Bypass List), or use Option B: bump locally with Scripts/regenerate-packages.ps1 -Action bump, sign/push, and re-run with 'Create draft release (keep current version)'."
             exit 1
           fi
 
@@ -177,7 +177,7 @@ jobs:
         if: steps.policy.outputs.needs_app_token == 'true'
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
