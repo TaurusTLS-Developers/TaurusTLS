@@ -1,4 +1,5 @@
 name: Draft Release
+run-name: "Draft Release${{ inputs.dry_run && ' [DRY RUN]' || '' }} — ${{ inputs.release_action }} (${{ github.ref_name }})"
 
 # Manual release preparation and Draft Release workflow supporting two modes:
 #
@@ -352,6 +353,7 @@ jobs:
       # 8. releases/* only: open or update PR into main (using App token so
       #    Check Generated Files runs automatically on the PR).
       - name: Open or update release PR to main (releases/*)
+        id: pr
         if: steps.policy.outputs.mode == 'releases'
         shell: bash
         env:
@@ -379,9 +381,12 @@ jobs:
             fi
           elif [ -n "${EXISTING_PR}" ]; then
             gh pr edit "${EXISTING_PR}" --title "${TITLE}" --body "${BODY}"
+            PR_URL="https://github.com/${GITHUB_REPOSITORY}/pull/${EXISTING_PR}"
+            echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
             echo "Updated existing release PR #${EXISTING_PR}."
           else
             PR_URL=$(gh pr create --base "${MAIN_BRANCH}" --head "${BRANCH}" --title "${TITLE}" --body "${BODY}")
+            echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
             echo "Created release PR: ${PR_URL}"
           fi
 
@@ -389,6 +394,7 @@ jobs:
       #    - main:   v<Major>.<Minor>.<Release>.<Build>
       #    - beta/*: v<Major>.<Minor>.<Release>-beta.<Build> (--prerelease)
       - name: Create Draft GitHub Release (main / beta/*)
+        id: release
         if: steps.policy.outputs.mode == 'main' || steps.policy.outputs.mode == 'beta'
         shell: bash
         env:
@@ -428,28 +434,35 @@ jobs:
             exit 1
           fi
 
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
           if [ "${DRY_RUN}" = "true" ]; then
             echo "[DRY RUN] Tag '${TAG}' is available. Would create Draft Release '${TITLE}' targeting ${TARGET_SHA}."
           else
-            gh release create "${TAG}" \
+            RELEASE_URL=$(gh release create "${TAG}" \
               --draft \
               "${PRERELEASE_ARGS[@]}" \
               --target "${TARGET_SHA}" \
               --title "${TITLE}" \
-              --generate-notes
+              --generate-notes)
 
+            echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
             echo "Created Draft Release '${TAG}' targeting ${TARGET_SHA}."
           fi
 
-      # 10. Dry run only: write a concise status report to the GitHub Actions job summary.
-      - name: Write Dry Run summary
-        if: inputs.dry_run
+      # 10. Write a concise status report (with exact version) to the GitHub Actions job summary.
+      - name: Write job summary
         shell: bash
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           MODE: ${{ steps.policy.outputs.mode }}
           BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
           NEEDS_APP_TOKEN: ${{ steps.policy.outputs.needs_app_token }}
           VERSION_4PART: ${{ steps.bump.outputs.version }}
+          TARGET_SHA: ${{ steps.bump.outputs.target_sha || steps.verify.outputs.target_sha }}
+          PR_URL: ${{ steps.pr.outputs.pr_url }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_URL: ${{ steps.release.outputs.release_url }}
         run: |
           set -euo pipefail
           VERSION_OUT="${VERSION_4PART}"
@@ -460,13 +473,28 @@ jobs:
             VERSION_OUT="$(read_ini Major).$(read_ini Minor).$(read_ini Release).$(read_ini Build)"
           fi
           {
-            echo "### Draft Release — Dry Run Passed"
+            if [ "${DRY_RUN}" = "true" ]; then
+              echo "### Draft Release — Dry Run Passed (\`v${VERSION_OUT}\`)"
+            else
+              echo "### Draft Release — \`v${VERSION_OUT}\`"
+            fi
             echo ""
-            echo "- **Branch:** \`${GITHUB_REF_NAME}\` (mode: \`${MODE}\`)"
+            echo "- **Mode:** \`$([ "${DRY_RUN}" = "true" ] && echo "DRY RUN" || echo "LIVE")\`"
+            echo "- **Branch:** \`${GITHUB_REF_NAME}\` (policy: \`${MODE}\`)"
             echo "- **Action:** \`${{ inputs.release_action }}\` (bump: \`${BUMP_MODE}\`)"
-            echo "- **Resulting version:** \`${VERSION_OUT}\`"
-            echo "- **Token verified:** \`$([ "${NEEDS_APP_TOKEN}" = "true" ] && echo "Org GitHub App" || echo "GITHUB_TOKEN")\`"
-            echo "- **Repository changes:** None (commit, push, PR, and release creation were skipped)"
-            echo ""
-            echo "> Note: GitHub Ruleset push-bypass is only evaluated by GitHub during an actual \`git push\`."
+            echo "- **Version:** \`${VERSION_OUT}\`"
+            echo "- **Target commit:** \`${TARGET_SHA}\`"
+            echo "- **Token:** \`$([ "${NEEDS_APP_TOKEN}" = "true" ] && echo "Org GitHub App" || echo "GITHUB_TOKEN")\`"
+            if [ "${DRY_RUN}" = "true" ]; then
+              echo "- **Repository changes:** None (commit, push, PR, and release creation were skipped)"
+              echo ""
+              echo "> Note: GitHub Ruleset push-bypass is only evaluated by GitHub during an actual \`git push\`."
+            else
+              if [ -n "${PR_URL}" ]; then
+                echo "- **Release PR:** ${PR_URL}"
+              fi
+              if [ -n "${RELEASE_TAG}" ]; then
+                echo "- **Draft Release:** \`${RELEASE_TAG}\`${RELEASE_URL:+ (${RELEASE_URL})}"
+              fi
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
