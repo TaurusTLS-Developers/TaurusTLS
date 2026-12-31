@@ -44,7 +44,7 @@ concurrency:
 # ---------------------------------------------------------------------------
 env:
   # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
-  VM_VERSION: v2.0.0.1
+  VM_VERSION: v2.0.0.2
   # GitHub repository hosting the versionmanager releases and SHA256SUMS.txt.
   VM_REPO: TaurusTLS-Developers/versionmanager
   # WHAT: Master INI config passed to `versionmanager -c <VM_CONFIG>`.
