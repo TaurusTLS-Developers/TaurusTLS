@@ -1,4 +1,5 @@
 name: Sync Generated Files
+run-name: "Sync Generated Files — ${{ github.ref_name }} (by @${{ github.actor }})"
 
 # Manual-only workflow to regenerate versionmanager-managed files on demand.
 # Allowed on non-protected (dev/feature) branches only — running on
@@ -56,6 +57,7 @@ jobs:
     steps:
       # Fail fast if triggered on main so regeneration always goes through a PR.
       - name: Reject protected branch
+        id: guard
         shell: bash
         run: |
           set -euo pipefail
@@ -109,6 +111,7 @@ jobs:
 
       # Validate INI/template config first, then regenerate managed files in place.
       - name: Validate & regenerate project and version files
+        id: regen
         shell: bash
         run: |
           set -euo pipefail
@@ -143,14 +146,18 @@ jobs:
           if git diff --cached --quiet; then
             echo "Generated files are already up to date."
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "changed_count=0" >> "$GITHUB_OUTPUT"
           else
+            CHANGED_COUNT=$(git diff --cached --name-only | wc -l | tr -d ' ')
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "changed_count=${CHANGED_COUNT}" >> "$GITHUB_OUTPUT"
           fi
 
       # Commit as github-actions[bot] and push directly to the selected dev/feature branch.
       # Email 41898282+github-actions[bot]@users.noreply.github.com is GitHub's
       # official no-reply address for the built-in Actions bot account.
       - name: Commit & push generated files
+        id: push
         if: steps.stage.outputs.has_changes == 'true'
         shell: bash
         run: |
@@ -159,3 +166,76 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: regenerate project and version files [skip ci]"
           git push
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Write a concise status report to the GitHub Actions job summary.
+      - name: Write job summary
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+          OUTCOME_GUARD: ${{ steps.guard.outcome }}
+          OUTCOME_REGEN: ${{ steps.regen.outcome }}
+          OUTCOME_STAGE: ${{ steps.stage.outcome }}
+          OUTCOME_PUSH: ${{ steps.push.outcome }}
+          HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
+          CHANGED_COUNT: ${{ steps.stage.outputs.changed_count }}
+          COMMIT_SHA: ${{ steps.push.outputs.commit_sha }}
+          VM_CACHE_HIT: ${{ steps.vm-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [ "${OUTCOME_GUARD}" = "failure" ]; then
+            {
+              echo "### Sync Generated Files — Blocked (Protected Branch)"
+              echo ""
+              echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
+              echo "- **Reason:** Direct regeneration on \`${PROTECTED_BRANCH}\` is not allowed."
+              echo ""
+              echo "Run **Sync Generated Files** on a dev or feature branch and open a Pull Request to \`${PROTECTED_BRANCH}\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          CACHE_LABEL=$([ "${VM_CACHE_HIT}" = "true" ] && echo "hit" || echo "miss")
+
+          if [ "${JOB_STATUS}" != "success" ]; then
+            FAILED_STEPS=()
+            [ "${OUTCOME_REGEN}" = "failure" ] && FAILED_STEPS+=("Validate & regenerate project and version files")
+            [ "${OUTCOME_STAGE}" = "failure" ] && FAILED_STEPS+=("Stage generated files and detect changes")
+            [ "${OUTCOME_PUSH}" = "failure" ] && FAILED_STEPS+=("Commit & push generated files")
+            {
+              echo "### Sync Generated Files — Failed"
+              echo ""
+              echo "- **Status:** \`${JOB_STATUS}\`"
+              echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
+              echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
+              if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+                echo "- **Failed step(s):**"
+                for S in "${FAILED_STEPS[@]}"; do
+                  echo "  - ${S}"
+                done
+              fi
+              echo ""
+              echo "Check the annotations and step log above for the exact error details."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "${HAS_CHANGES}" = "true" ]; then
+            {
+              echo "### Sync Generated Files — Updated"
+              echo ""
+              echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
+              echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
+              echo "- **Updated files:** \`${CHANGED_COUNT}\`"
+              echo "- **Commit:** \`${COMMIT_SHA}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Sync Generated Files — Already Up to Date"
+              echo ""
+              echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
+              echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
+              echo "- **Result:** No changes detected — nothing committed."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

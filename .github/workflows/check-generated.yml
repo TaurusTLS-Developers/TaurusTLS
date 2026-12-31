@@ -1,4 +1,5 @@
 name: Check Generated Files
+run-name: "Check Generated Files — ${{ github.event_name == 'pull_request' && format('PR #{0} ({1})', github.event.pull_request.number, github.head_ref) || github.ref_name }}"
 
 # Read-only drift check safe for all PRs (including external forks).
 # Validates config/templates and verifies that all versionmanager-managed
@@ -120,6 +121,7 @@ jobs:
       # versionmanager output (*.dproj, *.dpk, *.groupproj, *.lpk) nor
       # explicitly allow-listed in ALLOWED_PACKAGES_FILES.
       - name: Check for prohibited stray files under Packages/
+        id: stray
         shell: bash
         run: |
           set -euo pipefail
@@ -156,10 +158,12 @@ jobs:
           done < <(git ls-files -z -- Packages/)
 
           if [ "${#UNEXPECTED[@]}" -eq 0 ]; then
+            echo "count=0" >> "$GITHUB_OUTPUT"
             echo "No prohibited stray files found under Packages/."
             exit 0
           fi
 
+          echo "count=${#UNEXPECTED[@]}" >> "$GITHUB_OUTPUT"
           echo "Prohibited stray files committed under Packages/ (${#UNEXPECTED[@]}):"
           printf '  - %s\n' "${UNEXPECTED[@]}"
           echo "::error::${#UNEXPECTED[@]} prohibited file(s) found under Packages/. Manual commits under Packages/ are prohibited outside the 'Sync Generated Files' workflow (only *.dproj, *.dpk, *.groupproj, *.lpk and ALLOWED_PACKAGES_FILES are permitted)."
@@ -167,6 +171,7 @@ jobs:
 
       # Validate INI/template config first, then regenerate managed files in place.
       - name: Validate & regenerate project and version files
+        id: regen
         shell: bash
         run: |
           set -euo pipefail
@@ -175,6 +180,7 @@ jobs:
 
       # Fail the check if generation produced any diff or untracked managed file.
       - name: Check for generated file drift
+        id: drift
         shell: bash
         run: |
           set -euo pipefail
@@ -196,6 +202,7 @@ jobs:
 
           DRIFT=$(git status --porcelain -- "${PATHS[@]}")
           if [ -z "${DRIFT}" ]; then
+            echo "count=0" >> "$GITHUB_OUTPUT"
             echo "All generated project and version files are up to date."
             exit 0
           fi
@@ -204,6 +211,7 @@ jobs:
           PATHS_SUMMARY=$(printf '%s, ' "${PATHS[@]}")
           PATHS_SUMMARY="${PATHS_SUMMARY%, }"
           COUNT=$(printf '%s\n' "${DRIFT}" | wc -l | tr -d ' ')
+          echo "count=${COUNT}" >> "$GITHUB_OUTPUT"
 
           echo "Drifted generated files (${COUNT}):"
           printf '%s\n' "${DRIFT}"
@@ -211,3 +219,61 @@ jobs:
           git diff --stat -- "${PATHS[@]}" || true
           echo "::error::${COUNT} generated file(s) are out of date or modified manually (checked: ${PATHS_SUMMARY}). Direct commits to Packages/ and generated version files are prohibited outside the 'Sync Generated Files' workflow. Run 'Sync Generated Files' on this branch (or your fork), or run 'versionmanager generate -w . -c ${VM_CONFIG}' locally."
           exit 1
+
+      # Write a concise pass/fail report to the GitHub Actions job summary.
+      - name: Write job summary
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+          VM_CACHE_HIT: ${{ steps.vm-cache.outputs.cache-hit }}
+          OUTCOME_STRAY: ${{ steps.stray.outcome }}
+          OUTCOME_REGEN: ${{ steps.regen.outcome }}
+          OUTCOME_DRIFT: ${{ steps.drift.outcome }}
+          STRAY_COUNT: ${{ steps.stray.outputs.count }}
+          DRIFT_COUNT: ${{ steps.drift.outputs.count }}
+          REF_LABEL: "${{ github.event_name == 'pull_request' && format('PR #{0} ({1})', github.event.pull_request.number, github.head_ref) || github.ref_name }}"
+        run: |
+          set -euo pipefail
+          PATHS_SUMMARY=$(awk '{$1=$1}; $0 != "" && $0 !~ /^#/' <<< "${MANAGED_PATHS}" | paste -sd ', ' -)
+          CACHE_LABEL=$([ "${VM_CACHE_HIT}" = "true" ] && echo "hit" || echo "miss")
+
+          if [ "${JOB_STATUS}" = "success" ]; then
+            {
+              echo "### Check Generated Files — Passed"
+              echo ""
+              echo "- **Target:** \`${REF_LABEL}\`"
+              echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
+              echo "- **Checked paths:** \`${PATHS_SUMMARY}\`"
+              echo "- **Result:** All generated project and version files are up to date, with no unexpected files under \`Packages/\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          FAILED_STEPS=()
+          if [ "${OUTCOME_STRAY}" = "failure" ]; then
+            FAILED_STEPS+=("Check for prohibited stray files under \`Packages/\`${STRAY_COUNT:+ (${STRAY_COUNT} file(s))}")
+          fi
+          if [ "${OUTCOME_REGEN}" = "failure" ]; then
+            FAILED_STEPS+=("Validate & regenerate project and version files")
+          fi
+          if [ "${OUTCOME_DRIFT}" = "failure" ]; then
+            FAILED_STEPS+=("Check for generated file drift${DRIFT_COUNT:+ (${DRIFT_COUNT} file(s))}")
+          fi
+
+          {
+            echo "### Check Generated Files — Failed"
+            echo ""
+            echo "- **Status:** \`${JOB_STATUS}\`"
+            echo "- **Target:** \`${REF_LABEL}\`"
+            echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
+            echo "- **Checked paths:** \`${PATHS_SUMMARY}\`"
+            if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+              echo "- **Failed step(s):**"
+              for S in "${FAILED_STEPS[@]}"; do
+                echo "  - ${S}"
+              done
+            fi
+            echo ""
+            echo "**How to fix:** Run **Actions -> Sync Generated Files** on this branch (or your fork), or run \`versionmanager generate -w . -c ${VM_CONFIG}\` locally and push the updated files."
+          } >> "$GITHUB_STEP_SUMMARY"
