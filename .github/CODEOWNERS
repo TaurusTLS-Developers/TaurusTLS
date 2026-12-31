@@ -1,0 +1,10 @@
+# Default: all files and directories require TaurusTLS-Maintainers approval.
+* @TaurusTLS-Developers/TaurusTLS-Maintainers
+
+# Explicitly protect workflows, templates, and CODEOWNERS itself.
+/.github/ @TaurusTLS-Developers/TaurusTLS-Maintainers
+
+# Source, Tests, and Doc can be approved by TaurusTLS-Reviewers or TaurusTLS-Maintainers.
+/Source/ @TaurusTLS-Developers/TaurusTLS-Reviewers @TaurusTLS-Developers/TaurusTLS-Maintainers
+/Tests/  @TaurusTLS-Developers/TaurusTLS-Reviewers @TaurusTLS-Developers/TaurusTLS-Maintainers
+/Doc/    @TaurusTLS-Developers/TaurusTLS-Reviewers @TaurusTLS-Developers/TaurusTLS-Maintainers
