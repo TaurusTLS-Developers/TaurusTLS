@@ -117,34 +117,51 @@ jobs:
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"
 
+          fail_policy() {
+            local REASON="$1"
+            echo "::error::${REASON}"
+            {
+              echo "### Draft Release — Blocked by Branch/Action Policy"
+              echo ""
+              echo "- **Branch:** \`${BRANCH}\`"
+              echo "- **Selected action:** \`${RELEASE_ACTION}\`"
+              echo "- **Mode:** \`$([ "${DRY_RUN}" = "true" ] && echo "DRY RUN" || echo "LIVE")\`"
+              echo "- **Reason:** ${REASON}"
+              echo ""
+              echo "#### Allowed combinations"
+              echo "| Branch | Allowed actions | Result |"
+              echo "| :--- | :--- | :--- |"
+              echo "| \`${MAIN_BRANCH}\` | \`Create draft release (keep current version)\` | Stable Draft Release (\`vX.Y.Z.B\`) |"
+              echo "| \`releases/*\` | \`Increase Build / Minor / Major (+1) and regenerate files\` | Bump, regenerate, push & open/update PR to \`${MAIN_BRANCH}\` |"
+              echo "| \`beta/*\` | Any option | Bump (optional) & Draft Pre-release (\`vX.Y.Z-beta.B\`) |"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+
           case "${RELEASE_ACTION}" in
             "Create draft release (keep current version)") BUMP_MODE="none" ;;
             "Increase Build (+1) and regenerate files") BUMP_MODE="build" ;;
             "Increase Minor (+1) and regenerate files") BUMP_MODE="minor" ;;
             "Increase Major (+1) and regenerate files") BUMP_MODE="major" ;;
             *)
-              echo "::error::Unsupported release_action '${RELEASE_ACTION}'."
-              exit 1
+              fail_policy "Unsupported release_action '${RELEASE_ACTION}'."
               ;;
           esac
 
           if [ "${BRANCH}" = "${MAIN_BRANCH}" ]; then
             MODE="main"
             if [ "${BUMP_MODE}" != "none" ]; then
-              echo "::error::Direct version updates on '${MAIN_BRANCH}' are not allowed. Choose an 'Increase ... (+1) and regenerate files' option on a releases/* or beta/* branch, merge the PR into '${MAIN_BRANCH}', then run 'Create draft release (keep current version)' on '${MAIN_BRANCH}'."
-              exit 1
+              fail_policy "Direct version updates on '${MAIN_BRANCH}' are not allowed. Choose an 'Increase ... (+1) and regenerate files' option on a releases/* or beta/* branch, merge the PR into '${MAIN_BRANCH}', then run 'Create draft release (keep current version)' on '${MAIN_BRANCH}'."
             fi
           elif [[ "${BRANCH}" == releases/* ]]; then
             MODE="releases"
             if [ "${BUMP_MODE}" = "none" ]; then
-              echo "::error::On 'releases/*', choose one of the 'Increase ... (+1) and regenerate files' options. If you already updated version.ini locally, open the PR to '${MAIN_BRANCH}' directly and run 'Create draft release (keep current version)' on '${MAIN_BRANCH}' after merging."
-              exit 1
+              fail_policy "On 'releases/*', choose one of the 'Increase ... (+1) and regenerate files' options. If you already updated version.ini locally, open the PR to '${MAIN_BRANCH}' directly and run 'Create draft release (keep current version)' on '${MAIN_BRANCH}' after merging."
             fi
           elif [[ "${BRANCH}" == beta/* ]]; then
             MODE="beta"
           else
-            echo "::error::Branch '${BRANCH}' is not allowed for releases. Allowed branches: '${MAIN_BRANCH}', 'releases/*', 'beta/*'."
-            exit 1
+            fail_policy "Branch '${BRANCH}' is not allowed for releases. Allowed branches: '${MAIN_BRANCH}', 'releases/*', 'beta/*'."
           fi
 
           NEEDS_APP_TOKEN="false"
@@ -159,6 +176,7 @@ jobs:
 
       # 2. Option A only: ensure Org GitHub App secrets exist before minting a token.
       - name: Verify GitHub App secrets (Option A)
+        id: secrets
         if: steps.policy.outputs.needs_app_token == 'true'
         shell: bash
         env:
@@ -185,6 +203,7 @@ jobs:
 
       # 4. Checkout selected branch (uses App token for Option A, GITHUB_TOKEN for Option B).
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -194,6 +213,7 @@ jobs:
       #     (For Option A, Contents:Write and PullRequests:Write are already
       #     authoritatively enforced by create-github-app-token above.)
       - name: Verify token access & permissions (Dry Run)
+        id: access
         if: inputs.dry_run
         shell: bash
         env:
@@ -249,6 +269,7 @@ jobs:
 
       # 6. Always validate INI/template configuration before bumping or drafting.
       - name: Validate versionmanager configuration
+        id: vm-validate
         shell: bash
         run: |
           set -euo pipefail
@@ -450,10 +471,12 @@ jobs:
             echo "Created Draft Release '${TAG}' targeting ${TARGET_SHA}."
           fi
 
-      # 10. Write a concise status report (with exact version) to the GitHub Actions job summary.
+      # 10. Write a concise status report (with exact version or failure step) to the job summary.
       - name: Write job summary
+        if: always() && steps.policy.outcome == 'success'
         shell: bash
         env:
+          JOB_STATUS: ${{ job.status }}
           DRY_RUN: ${{ inputs.dry_run }}
           MODE: ${{ steps.policy.outputs.mode }}
           BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
@@ -463,15 +486,58 @@ jobs:
           PR_URL: ${{ steps.pr.outputs.pr_url }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_URL: ${{ steps.release.outputs.release_url }}
+          OUTCOME_SECRETS: ${{ steps.secrets.outcome }}
+          OUTCOME_APP_TOKEN: ${{ steps.app-token.outcome }}
+          OUTCOME_CHECKOUT: ${{ steps.checkout.outcome }}
+          OUTCOME_ACCESS: ${{ steps.access.outcome }}
+          OUTCOME_VM_VALIDATE: ${{ steps.vm-validate.outcome }}
+          OUTCOME_BUMP: ${{ steps.bump.outcome }}
+          OUTCOME_VERIFY: ${{ steps.verify.outcome }}
+          OUTCOME_PR: ${{ steps.pr.outcome }}
+          OUTCOME_RELEASE: ${{ steps.release.outcome }}
         run: |
           set -euo pipefail
           VERSION_OUT="${VERSION_4PART}"
-          if [ -z "${VERSION_OUT}" ]; then
+          if [ -z "${VERSION_OUT}" ] && [ -f "${VERSION_FILE}" ]; then
             read_ini() {
               awk -F= -v key="$1" '$1 == key { print $2; exit }' "${VERSION_FILE}" | tr -d '\r'
             }
             VERSION_OUT="$(read_ini Major).$(read_ini Minor).$(read_ini Release).$(read_ini Build)"
           fi
+          MODE_LABEL=$([ "${DRY_RUN}" = "true" ] && echo "DRY RUN" || echo "LIVE")
+          TOKEN_LABEL=$([ "${NEEDS_APP_TOKEN}" = "true" ] && echo "Org GitHub App" || echo "GITHUB_TOKEN")
+
+          if [ "${JOB_STATUS}" != "success" ]; then
+            FAILED_STEPS=()
+            [ "${OUTCOME_SECRETS}" = "failure" ] && FAILED_STEPS+=("Verify GitHub App secrets (Option A)")
+            [ "${OUTCOME_APP_TOKEN}" = "failure" ] && FAILED_STEPS+=("Mint Org GitHub App token (Option A)")
+            [ "${OUTCOME_CHECKOUT}" = "failure" ] && FAILED_STEPS+=("Checkout repository")
+            [ "${OUTCOME_ACCESS}" = "failure" ] && FAILED_STEPS+=("Verify token access & permissions (Dry Run)")
+            [ "${OUTCOME_VM_VALIDATE}" = "failure" ] && FAILED_STEPS+=("Validate versionmanager configuration")
+            [ "${OUTCOME_BUMP}" = "failure" ] && FAILED_STEPS+=("Bump version, regenerate, commit & push (Option A)")
+            [ "${OUTCOME_VERIFY}" = "failure" ] && FAILED_STEPS+=("Verify generated files are up to date (Option B / main)")
+            [ "${OUTCOME_PR}" = "failure" ] && FAILED_STEPS+=("Open or update release PR to main (releases/*)")
+            [ "${OUTCOME_RELEASE}" = "failure" ] && FAILED_STEPS+=("Create Draft GitHub Release (main / beta/*)")
+            {
+              echo "### Draft Release — ${MODE_LABEL} Failed"
+              echo ""
+              echo "- **Status:** \`${JOB_STATUS}\`"
+              echo "- **Branch:** \`${GITHUB_REF_NAME}\` (policy: \`${MODE}\`)"
+              echo "- **Action:** \`${{ inputs.release_action }}\` (bump: \`${BUMP_MODE}\`)"
+              [ -n "${VERSION_OUT}" ] && echo "- **Version:** \`${VERSION_OUT}\`"
+              echo "- **Token:** \`${TOKEN_LABEL}\`"
+              if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+                echo "- **Failed step(s):**"
+                for S in "${FAILED_STEPS[@]}"; do
+                  echo "  - ${S}"
+                done
+              fi
+              echo ""
+              echo "Check the annotations and step log above for the exact error details."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           {
             if [ "${DRY_RUN}" = "true" ]; then
               echo "### Draft Release — Dry Run Passed (\`v${VERSION_OUT}\`)"
@@ -479,12 +545,12 @@ jobs:
               echo "### Draft Release — \`v${VERSION_OUT}\`"
             fi
             echo ""
-            echo "- **Mode:** \`$([ "${DRY_RUN}" = "true" ] && echo "DRY RUN" || echo "LIVE")\`"
+            echo "- **Mode:** \`${MODE_LABEL}\`"
             echo "- **Branch:** \`${GITHUB_REF_NAME}\` (policy: \`${MODE}\`)"
             echo "- **Action:** \`${{ inputs.release_action }}\` (bump: \`${BUMP_MODE}\`)"
             echo "- **Version:** \`${VERSION_OUT}\`"
             echo "- **Target commit:** \`${TARGET_SHA}\`"
-            echo "- **Token:** \`$([ "${NEEDS_APP_TOKEN}" = "true" ] && echo "Org GitHub App" || echo "GITHUB_TOKEN")\`"
+            echo "- **Token:** \`${TOKEN_LABEL}\`"
             if [ "${DRY_RUN}" = "true" ]; then
               echo "- **Repository changes:** None (commit, push, PR, and release creation were skipped)"
               echo ""
