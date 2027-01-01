@@ -25,7 +25,7 @@ object frmAboutTaurusTLS: TfrmAboutTaurusTLS
       Left = 0
       Top = 0
       Width = 128
-      Height = 128
+      Height = 180
       Margins.Left = 5
       Margins.Top = 5
       Margins.Right = 5

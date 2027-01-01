@@ -1,40 +1,35 @@
 object frmAboutTaurusTLS: TfrmAboutTaurusTLS
   Left = 0
-  Height = 535
   Top = 0
-  Width = 736
   BorderStyle = bsDialog
   Caption = 'TaurusTLS'
-  ClientHeight = 535
-  ClientWidth = 736
+  ClientHeight = 428
+  ClientWidth = 589
   Color = clBtnFace
-  DesignTimePPI = 120
   Font.Color = clWindowText
-  Font.Height = -15
+  Font.Height = -12
+  Font.Name = 'default'
+  Font.Style = []
   Position = poScreenCenter
-  LCLVersion = '5.0.2.0'
   object pnlHeader: TPanel
     Left = 0
-    Height = 225
     Top = 0
-    Width = 736
+    Width = 589
+    Height = 180
     Align = alTop
     BevelOuter = bvNone
-    ClientHeight = 225
-    ClientWidth = 736
-    ParentBackground = False
     TabOrder = 0
     object imgLogo: TImage
       Left = 0
-      Height = 225
       Top = 0
-      Width = 160
+      Width = 128
+      Height = 180
       Align = alLeft
       AutoSize = True
       Center = True
-      Constraints.MaxHeight = 320
-      Constraints.MinHeight = 160
-      Constraints.MinWidth = 160
+      Constraints.MaxHeight = 256
+      Constraints.MinHeight = 128
+      Constraints.MinWidth = 128
       Picture.Data = {
         1754506F727461626C654E6574776F726B47726170686963E96B000089504E47
         0D0A1A0A0000000D4948445200000080000000800806000000C33E61CB000000
