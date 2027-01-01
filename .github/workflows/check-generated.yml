@@ -164,6 +164,8 @@ jobs:
           fi
 
           echo "count=${#UNEXPECTED[@]}" >> "$GITHUB_OUTPUT"
+          mkdir -p /tmp/vm
+          printf '%s\n' "${UNEXPECTED[@]}" > /tmp/vm/stray_files.txt
           echo "Prohibited stray files committed under Packages/ (${#UNEXPECTED[@]}):"
           printf '  - %s\n' "${UNEXPECTED[@]}"
           echo "::error::${#UNEXPECTED[@]} prohibited file(s) found under Packages/. Manual commits under Packages/ are prohibited outside the 'Sync Generated Files' workflow (only *.dproj, *.dpk, *.groupproj, *.lpk and ALLOWED_PACKAGES_FILES are permitted)."
@@ -217,7 +219,17 @@ jobs:
           printf '%s\n' "${DRIFT}"
           echo ""
           git diff --stat -- "${PATHS[@]}" || true
-          echo "::error::${COUNT} generated file(s) are out of date or modified manually (checked: ${PATHS_SUMMARY}). Direct commits to Packages/ and generated version files are prohibited outside the 'Sync Generated Files' workflow. Run 'Sync Generated Files' on this branch (or your fork), or run 'versionmanager generate -w . -c ${VM_CONFIG}' locally."
+
+          mkdir -p /tmp/vm
+          printf '%s\n' "${DRIFT}" > /tmp/vm/drift_status.txt
+          git diff --stat -- "${PATHS[@]}" > /tmp/vm/drift_stat.txt || true
+          FIRST_FILE=$(git diff --name-only -- "${PATHS[@]}" | head -n 1 || true)
+          if [ -n "${FIRST_FILE}" ]; then
+            printf '%s\n' "${FIRST_FILE}" > /tmp/vm/drift_sample_name.txt
+            git diff --unified=0 -- "${FIRST_FILE}" | head -n 40 > /tmp/vm/drift_sample.diff || true
+          fi
+
+          echo "::error::${COUNT} generated project/version file(s) need to be regenerated (checked: ${PATHS_SUMMARY}). This happens when units are added/removed, a Form/DataModule is renamed, templates/version.ini changed, or files under Packages/ were edited manually. Run 'Actions -> Sync Generated Files' on this branch, or run 'versionmanager generate -w . -c ${VM_CONFIG}' from the repository root."
           exit 1
 
       # Write a concise pass/fail report to the GitHub Actions job summary.
@@ -233,8 +245,15 @@ jobs:
           STRAY_COUNT: ${{ steps.stray.outputs.count }}
           DRIFT_COUNT: ${{ steps.drift.outputs.count }}
           REF_LABEL: "${{ github.event_name == 'pull_request' && format('PR #{0} ({1})', github.event.pull_request.number, github.head_ref) || github.ref_name }}"
+          BRANCH_NAME: "${{ github.head_ref || github.ref_name }}"
         run: |
           set -euo pipefail
+          # Strip Markdown/HTML control characters from untrusted PR metadata/names.
+          sanitize_inline() {
+            printf '%s' "$1" | tr -d '`<>[]()\r\n'
+          }
+          SAFE_REF=$(sanitize_inline "${REF_LABEL}")
+          SAFE_BRANCH=$(sanitize_inline "${BRANCH_NAME}")
           PATHS_SUMMARY=$(awk '{$1=$1}; $0 != "" && $0 !~ /^#/' <<< "${MANAGED_PATHS}" | paste -sd ', ' -)
           CACHE_LABEL=$([ "${VM_CACHE_HIT}" = "true" ] && echo "hit" || echo "miss")
 
@@ -242,7 +261,7 @@ jobs:
             {
               echo "### Check Generated Files — Passed"
               echo ""
-              echo "- **Target:** \`${REF_LABEL}\`"
+              echo "- **Target:** \`${SAFE_REF}\`"
               echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
               echo "- **Checked paths:** \`${PATHS_SUMMARY}\`"
               echo "- **Result:** All generated project and version files are up to date, with no unexpected files under \`Packages/\`."
@@ -265,7 +284,7 @@ jobs:
             echo "### Check Generated Files — Failed"
             echo ""
             echo "- **Status:** \`${JOB_STATUS}\`"
-            echo "- **Target:** \`${REF_LABEL}\`"
+            echo "- **Target:** \`${SAFE_REF}\`"
             echo "- **versionmanager:** \`${VM_VERSION}\` (cache: \`${CACHE_LABEL}\`)"
             echo "- **Checked paths:** \`${PATHS_SUMMARY}\`"
             if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
@@ -274,6 +293,74 @@ jobs:
                 echo "  - ${S}"
               done
             fi
-            echo ""
-            echo "**How to fix:** Run **Actions -> Sync Generated Files** on this branch (or your fork), or run \`versionmanager generate -w . -c ${VM_CONFIG}\` locally and push the updated files."
+
+            if [ "${OUTCOME_STRAY}" = "failure" ]; then
+              echo ""
+              echo "#### Why it failed"
+              echo "Only \`versionmanager\`-generated package files (\`*.dproj\`, \`*.dpk\`, \`*.groupproj\`, \`*.lpk\`) are permitted under \`Packages/\`."
+              if [ -s /tmp/vm/stray_files.txt ]; then
+                echo ""
+                echo "**Unexpected file(s):**"
+                echo ""
+                sed 's/^/    /' /tmp/vm/stray_files.txt
+              fi
+              echo ""
+              echo "#### How to fix"
+              echo "Remove the unexpected file(s) from branch \`${SAFE_BRANCH}\` (for example with \`git rm <path>\`), commit, and push."
+            fi
+
+            if [ "${OUTCOME_REGEN}" = "failure" ]; then
+              echo ""
+              echo "#### Why it failed"
+              echo "\`versionmanager validate\` or \`versionmanager generate\` exited with an error."
+              echo ""
+              echo "#### How to fix"
+              echo "Check the **Validate & regenerate project and version files** log above for configuration or template errors in \`${VM_CONFIG}\`, \`version.ini\`, or \`templates/\`."
+            fi
+
+            if [ "${OUTCOME_DRIFT}" = "failure" ]; then
+              echo ""
+              echo "#### Why it failed"
+              echo "**${DRIFT_COUNT:-Some}** generated project/version file(s) are out of date relative to the current source, config, or version files and need to be regenerated."
+              echo ""
+              echo "#### Possible causes"
+              echo "- A unit was added, removed, or renamed under \`Source/\`"
+              echo "- A Form or DataModule was renamed (which updates design-time \`.dpk\` / \`.dproj\` files)"
+              echo "- \`version.ini\`, \`config/\`, or \`templates/\` were changed"
+              echo "- Generated files under \`Packages/\` were edited manually or saved by the IDE"
+
+              if [ -s /tmp/vm/drift_sample.diff ] && [ -s /tmp/vm/drift_sample_name.txt ]; then
+                SAMPLE_NAME=$(sanitize_inline "$(cat /tmp/vm/drift_sample_name.txt)")
+                echo ""
+                echo "<details><summary>Sample diff: <code>${SAMPLE_NAME}</code></summary>"
+                echo ""
+                sed 's/^/    /' /tmp/vm/drift_sample.diff
+                echo ""
+                echo "</details>"
+              fi
+
+              if [ -s /tmp/vm/drift_stat.txt ] || [ -s /tmp/vm/drift_status.txt ]; then
+                echo ""
+                echo "<details><summary>All affected files (${DRIFT_COUNT:-listed})</summary>"
+                echo ""
+                if [ -s /tmp/vm/drift_stat.txt ]; then
+                  sed 's/^/    /' /tmp/vm/drift_stat.txt
+                else
+                  sed 's/^/    /' /tmp/vm/drift_status.txt
+                fi
+                echo ""
+                echo "</details>"
+              fi
+
+              echo ""
+              echo "#### How to fix"
+              echo "1. **Option 1 — GitHub Actions (no local tool required):**"
+              echo "   Open **Actions -> Sync Generated Files -> Run workflow**, select branch \`${SAFE_BRANCH}\`, and click **Run workflow**."
+              echo "2. **Option 2 — Locally with \`versionmanager\`:**"
+              echo "   Download [\`versionmanager\` (\`${VM_VERSION}\`)](https://github.com/${VM_REPO}/releases/tag/${VM_VERSION}) ([project](https://github.com/${VM_REPO})) and run from the **repository root**:"
+              echo '   ```text'
+              echo "   versionmanager generate -w . -c ${VM_CONFIG}"
+              echo '   ```'
+              echo "   Then commit and push the regenerated files to \`${SAFE_BRANCH}\`."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
