@@ -181,7 +181,7 @@
         <DCCReference Include="TaurusTLS_RTForIndy260.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_AboutDlg.pas">
-            <Form>frmAboutTaurusTLS</Form>
+            <Form>frmAbout</Form>
         </DCCReference>
         <DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_ComponentEditor.pas"/>
         <DCCReference Include="..\..\Source\Design\TaurusTLS_Dsn_Const.pas"/>
