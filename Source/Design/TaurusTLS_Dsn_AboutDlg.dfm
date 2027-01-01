@@ -1,4 +1,4 @@
-object frmAbout: TfrmAbout
+object frmAboutTaurusTLS: TfrmAboutTaurusTLS
   Left = 0
   Top = 0
   BorderStyle = bsDialog
@@ -901,7 +901,6 @@ object frmAbout: TfrmAbout
         931754D9D6B994FF2A0044243E3D43EF15F405C12046F19CAF4E4FD7D8F481DD
         4DD555BFAB3CFED990FF4A0044E4F20E264245195B8F04FFE355FDCFC9FF00C6
         AF968F4E3149C70000000049454E44AE426082}
-      ExplicitHeight = 128
     end
     object pnlHeaderText: TPanel
       AlignWithMargins = True
@@ -932,7 +931,6 @@ object frmAbout: TfrmAbout
         Font.Name = 'Segoe UI'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 207
       end
       object lblHeader: TLabel
         Left = 0
@@ -950,7 +948,6 @@ object frmAbout: TfrmAbout
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
-        ExplicitWidth = 144
       end
       object lblCopyright: TLabel
         AlignWithMargins = True
@@ -969,7 +966,6 @@ object frmAbout: TfrmAbout
         Font.Name = 'Segoe UI'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 76
       end
       object lblLicense: TLabel
         AlignWithMargins = True
@@ -981,8 +977,6 @@ object frmAbout: TfrmAbout
         Alignment = taCenter
         Caption = 'RSLicense'
         WordWrap = True
-        ExplicitWidth = 52
-        ExplicitHeight = 15
       end
     end
   end
