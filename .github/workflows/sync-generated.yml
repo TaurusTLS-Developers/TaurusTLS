@@ -22,17 +22,11 @@ concurrency:
   cancel-in-progress: false
 
 # ---------------------------------------------------------------------------
-# Configuration — update these values when bumping versionmanager, changing
-# managed files, or changing the protected branch name.
-# Keep VM_VERSION, VM_REPO, and VM_CONFIG in sync with check-generated.yml.
+# Configuration — update `config/versionmanager-tool.env` when bumping
+# versionmanager. Update the values below when changing managed files or the
+# protected branch name.
 # ---------------------------------------------------------------------------
 env:
-  # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
-  VM_VERSION: v2.0.0.2
-  # GitHub repository hosting the versionmanager releases and SHA256SUMS.txt.
-  VM_REPO: TaurusTLS-Developers/versionmanager
-  # Path to the master versionmanager INI configuration in this repository.
-  VM_CONFIG: config/versionmanager.ini
   # Branch disallowed from direct regeneration (must go through a PR from dev/feature).
   PROTECTED_BRANCH: main
   # WHAT: Exact list of generated files/patterns staged with `git add -f` and
@@ -72,51 +66,22 @@ jobs:
         with:
           fetch-depth: 1
 
-      # Fetch SHA256SUMS.txt first so the cache key includes the exact binary
-      # hash. This automatically invalidates the cache if a release asset changes.
-      - name: Fetch versionmanager release checksum
-        id: vm-sha
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
-          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
-          if [ -z "${SHA256}" ]; then
-            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
-            exit 1
-          fi
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-
-      # Cache the verified Linux64 binary so repeated runs skip downloading.
-      - name: Cache versionmanager
-        id: vm-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.local/bin/versionmanager
-          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
-
-      # Download and verify the Linux64 binary only on a cache miss.
-      - name: Download & verify versionmanager
-        if: steps.vm-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.local/bin /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
-          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
-          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+      # Load pinned versionmanager release from config/versionmanager-tool.env.
+      - name: Setup versionmanager
+        id: vm
+        uses: ./.github/actions/setup-versionmanager
 
       # Validate INI/template config first, then regenerate managed files in place.
       - name: Validate & regenerate project and version files
         id: regen
         shell: bash
+        env:
+          VM_BIN: ${{ steps.vm.outputs.bin }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
-          ~/.local/bin/versionmanager validate -w . -c "${VM_CONFIG}"
-          ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" validate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" generate -w . -c "${VM_CONFIG}"
 
       # Stage only managed outputs (using -f in case they are listed in .gitignore)
       # and export has_changes=true|false for the commit/push step below.
@@ -181,7 +146,8 @@ jobs:
           HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
           CHANGED_COUNT: ${{ steps.stage.outputs.changed_count }}
           COMMIT_SHA: ${{ steps.push.outputs.commit_sha }}
-          VM_CACHE_HIT: ${{ steps.vm-cache.outputs.cache-hit }}
+          VM_VERSION: ${{ steps.vm.outputs.version }}
+          VM_CACHE_HIT: ${{ steps.vm.outputs.cache-hit }}
         run: |
           set -euo pipefail
           if [ "${OUTCOME_GUARD}" = "failure" ]; then

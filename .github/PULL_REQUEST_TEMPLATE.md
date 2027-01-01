@@ -19,9 +19,10 @@
 > **Auto-generated project & version files**
 > The **Check Generated Files** workflow automatically verifies that `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec` match canonical output and contain no unexpected files.
 >
-> If you added or removed units under `Source/`, regenerate these files by either:
-> 1. Running **Actions → Sync Generated Files** on your branch (or fork), **or**
-> 2. Running [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) ([precompiled binaries](https://github.com/TaurusTLS-Developers/versionmanager/releases)) locally from the **repository root**:
+> If you added or removed units under `Source/`, regenerate these files using one of the following (in order of preference):
+> 1. **GitHub Actions (recommended):** Run **Actions → Sync Generated Files** on your branch (or fork).
+> 2. **Helper scripts:** Run `.\Scripts\regenerate-packages.ps1` (PowerShell) or `.\Scripts\regenerate-packages.cmd` (Windows CMD) from the **repository root** — automatically downloads and SHA-256-verifies the pinned `versionmanager` release.
+> 3. **Direct CLI (last option):** Download [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) ([precompiled binaries](https://github.com/TaurusTLS-Developers/versionmanager/releases)) and run from the **repository root**:
 >    ```text
 >    versionmanager generate -w . -c config/versionmanager.ini
 >    ```
