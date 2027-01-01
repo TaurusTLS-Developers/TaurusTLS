@@ -896,68 +896,69 @@ object frmAboutTaurusTLS: TfrmAboutTaurusTLS
         43EF15F405C12046F19CAF4E4FD7D8F481DD4DD555BFAB3CFED990FF4A0044E4
         F20E264245195B8F04FFE355FDCFC9FF00C6AF968F4E3149C70000000049454E
         44AE426082
-      }
     end
     object pnlHeaderText: TPanel
-      Left = 170
-      Height = 215
-      Top = 0
-      Width = 547
+      Left = 136
+      Top = 3
+      Width = 438
+      Height = 169
+      BorderSpacing.Left = 8
+      BorderSpacing.Right = 15
+      BorderSpacing.Bottom = 8
       Align = alClient
-      BorderSpacing.Left = 10
-      BorderSpacing.Right = 19
-      BorderSpacing.Bottom = 10
       BevelOuter = bvNone
-      ClientHeight = 215
-      ClientWidth = 547
-      ParentBackground = False
       TabOrder = 0
       object lblVersion: TLabel
-        Left = 0
-        Height = 41
-        Top = 50
-        Width = 547
+        Left = 3
+        Top = 39
+        Width = 432
+        Height = 32
+        BorderSpacing.Top = 7
+        BorderSpacing.Bottom = 7
         Align = alTop
         Alignment = taCenter
-        BorderSpacing.Top = 9
-        BorderSpacing.Bottom = 9
         Caption = 'gsTaurusTLSVersion'
         Font.Color = clWindowText
-        Font.Height = -30
+        Font.Height = -24
+        Font.Name = 'default'
+        Font.Style = []
         ParentFont = False
       end
       object lblHeader: TLabel
         Left = 0
-        Height = 41
         Top = 0
-        Width = 547
+        Width = 438
+        Height = 32
         Align = alTop
         Alignment = taCenter
         Caption = 'RSTaurusTLS'
         Font.Color = clWindowText
-        Font.Height = -30
+        Font.Height = -24
+        Font.Name = 'default'
         Font.Style = [fsBold]
         ParentFont = False
       end
       object lblCopyright: TLabel
-        Left = 0
-        Height = 25
-        Top = 100
-        Width = 547
+        Left = 3
+        Top = 85
+        Width = 432
+        Height = 19
+        BorderSpacing.Top = 7
+        BorderSpacing.Bottom = 7
         Align = alTop
         Alignment = taCenter
-        BorderSpacing.Top = 9
-        BorderSpacing.Bottom = 9
         Caption = 'RSCopyright'
         Font.Color = clWindowText
-        Font.Height = -18
+        Font.Height = -14
+        Font.Name = 'default'
+        Font.Style = []
         ParentFont = False
       end
       object lblLicense: TLabel
-        Left = 0
-        Height = 81
-        Top = 134
-        Width = 547
+        Left = 3
+        Top = 114
+        Width = 432
+        Height = 52
         Align = alClient
         Alignment = taCenter
         Caption = 'RSLicense'
@@ -967,20 +968,20 @@ object frmAboutTaurusTLS: TfrmAboutTaurusTLS
   end
   object pnlBottom: TPanel
     Left = 0
-    Height = 45
-    Top = 490
-    Width = 736
+    Top = 392
+    Width = 589
+    Height = 36
     Align = alBottom
     BevelOuter = bvNone
-    ClientHeight = 45
-    ClientWidth = 736
-    ParentBackground = False
     TabOrder = 1
+    DesignSize = (
+      589
+      36)
     object btnOk: TButton
-      Left = 620
-      Height = 31
-      Top = 8
-      Width = 94
+      Left = 496
+      Top = 6
+      Width = 75
+      Height = 25
       Anchors = [akTop, akRight]
       Cancel = True
       Caption = 'Ok'
@@ -991,15 +992,16 @@ object frmAboutTaurusTLS: TfrmAboutTaurusTLS
   end
   object memAcknowledgements: TMemo
     Left = 0
-    Height = 265
-    Top = 225
-    Width = 736
+    Top = 180
+    Width = 589
+    Height = 212
     Align = alClient
     Font.Color = clWindowText
-    Font.Height = -14
+    Font.Height = -11
+    Font.Name = 'default'
+    Font.Style = []
     Lines.Strings = (
-      'RSThirdPartyAcknowlegements'
-    )
+      'RSThirdPartyAcknowlegements')
     ParentFont = False
     ReadOnly = True
     ScrollBars = ssVertical
