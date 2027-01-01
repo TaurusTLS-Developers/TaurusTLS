@@ -1,13 +1,27 @@
-## Summary
-<!-- Briefly describe what changed and why. -->
+<!-- Briefly describe what changed and why. For related issues, use "Fixes #<number>". -->
 
-> **Note — Auto-generated files:**
-> IDE-generated or manually edited project/version files under `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec` are **not accepted** in pull requests.
-> The **Check Generated Files** workflow checks for outdated, manually modified, or unexpected files under `Packages/`.
-> To regenerate these files, either trigger the **Sync Generated Files** workflow manually (on your branch or your fork) or run [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases) locally:
-> `versionmanager generate -w . -c config/versionmanager.ini`
+---
+
+<!-- Remove the "Test Results" section below if unit tests are not applicable to this PR. -->
+## Test Results
+| Target / Platform | Delphi Version | OpenSSL Version | Result |
+| :--- | :--- | :--- | :--- |
+| Win32 / Win64 | Delphi 13 / ... | 4.x / 3.x | Pass / Fail / N/A |
+| Linux64 / macOS64 | Delphi 13 / ... | 4.x / 3.x | Pass / Fail / N/A |
 
 ## Checklist
-- [ ] No IDE-generated, unexpected, or manually edited files under `Packages/` or in `Source/TaurusTLS_Vers.inc`, `version.txt`, `TaurusTLS_Developers.TaurusTLS.dspec`
-- [ ] Any local IDE paths/options are kept outside tracked `.dproj` files (e.g. `Packages/local.optset`)
-- [ ] Relevant tests build and pass (if applicable)
+- [ ] **No manual edits to generated files:** `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec` were not modified manually or by the IDE. *(If you added/removed source units, regenerate them using the workflow or `versionmanager` below.)*
+- [ ] **Local IDE settings excluded:** Any machine-specific paths or compiler options are kept outside tracked project files (see [CONTRIBUTING.md](../CONTRIBUTING.md) for RAD Studio Option Sets and Lazarus overrides).
+- [ ] **Build & tests:** Relevant Delphi/Lazarus targets compile and unit tests pass *(or note why not applicable)*.
+- [ ] **Clean commits:** Commits are focused on this change and include no unrelated or temporary files.
+
+> [!IMPORTANT]
+> **Auto-generated project & version files**
+> The **Check Generated Files** workflow automatically verifies that `Packages/`, `Source/TaurusTLS_Vers.inc`, `version.txt`, and `TaurusTLS_Developers.TaurusTLS.dspec` match canonical output and contain no unexpected files.
+>
+> If you added or removed units under `Source/`, regenerate these files by either:
+> 1. Running **Actions → Sync Generated Files** on your branch (or fork), **or**
+> 2. Running [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) ([precompiled binaries](https://github.com/TaurusTLS-Developers/versionmanager/releases)) locally from the **repository root**:
+>    ```text
+>    versionmanager generate -w . -c config/versionmanager.ini
+>    ```
