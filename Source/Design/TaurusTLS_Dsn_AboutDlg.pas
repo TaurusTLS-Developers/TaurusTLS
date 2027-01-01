@@ -25,7 +25,7 @@ uses
   ;
 
 type
-  TfrmAbout = class(TForm)
+  TfrmAboutTaurusTLS = class(TForm)
     pnlHeader: TPanel;
     imgLogo: TImage;
     pnlHeaderText: TPanel;
@@ -65,12 +65,12 @@ uses
 
 procedure AboutDlg;
 begin
-  TfrmAbout.Show;
+  TfrmAboutTaurusTLS.Show;
 end;
 
-{ TfrmAbout }
+{ TfrmAboutTaurusTLS }
 
-constructor TfrmAbout.Create;
+constructor TfrmAboutTaurusTLS.Create;
 begin
   inherited Create(nil);
   lblHeader.Caption:=gsTaurusTLSProductName;
@@ -81,12 +81,12 @@ begin
   btnOk.Caption:=RSOk;
 end;
 
-class procedure TfrmAbout.Show;
+class procedure TfrmAboutTaurusTLS.Show;
 var
-  lInstance: TfrmAbout;
+  lInstance: TfrmAboutTaurusTLS;
 
 begin
-  lInstance:=TfrmAbout.Create;
+  lInstance:=TfrmAboutTaurusTLS.Create;
   try
     lInstance.ShowModal;
   finally
