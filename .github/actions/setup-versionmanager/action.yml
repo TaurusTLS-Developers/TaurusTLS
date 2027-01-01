@@ -1,0 +1,87 @@
+name: Setup versionmanager
+description: Loads the pinned versionmanager release from config/versionmanager-tool.env, restores cache, and verifies SHA-256.
+
+inputs:
+  tool-env:
+    description: Path to the versionmanager-tool.env file relative to the repository root.
+    required: false
+    default: config/versionmanager-tool.env
+
+outputs:
+  repo:
+    description: GitHub repository hosting versionmanager releases.
+    value: ${{ steps.load.outputs.repo }}
+  version:
+    description: Pinned versionmanager release tag.
+    value: ${{ steps.load.outputs.version }}
+  config:
+    description: Path to the master versionmanager INI configuration.
+    value: ${{ steps.load.outputs.config }}
+  bin:
+    description: Full path to the verified versionmanager Linux64 binary.
+    value: ${{ steps.load.outputs.bin }}
+  cache-hit:
+    description: Whether the versionmanager binary was restored from cache.
+    value: ${{ steps.vm-cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Load pinned versionmanager configuration
+      id: load
+      shell: bash
+      env:
+        TOOL_ENV: ${{ inputs.tool-env }}
+      run: |
+        set -euo pipefail
+        if [ ! -f "${TOOL_ENV}" ]; then
+          echo "::error::Pinned versionmanager config not found: ${TOOL_ENV}"
+          exit 1
+        fi
+
+        read_env() {
+          awk -F= -v key="$1" '
+            /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+            $1 == key { sub(/^[^=]*=/, ""); gsub(/\r$/, ""); print; exit }
+          ' "${TOOL_ENV}"
+        }
+
+        VM_REPO=$(read_env VM_REPO)
+        VM_VERSION=$(read_env VM_VERSION)
+        VM_CONFIG=$(read_env VM_CONFIG)
+        VM_SHA256_LINUX=$(read_env VM_SHA256_LINUX)
+
+        for var in VM_REPO VM_VERSION VM_CONFIG VM_SHA256_LINUX; do
+          if [ -z "${!var}" ]; then
+            echo "::error::Missing required key '${var}' in ${TOOL_ENV}"
+            exit 1
+          fi
+        done
+
+        echo "repo=${VM_REPO}" >> "$GITHUB_OUTPUT"
+        echo "version=${VM_VERSION}" >> "$GITHUB_OUTPUT"
+        echo "config=${VM_CONFIG}" >> "$GITHUB_OUTPUT"
+        echo "sha256=${VM_SHA256_LINUX}" >> "$GITHUB_OUTPUT"
+        echo "bin=${HOME}/.local/bin/versionmanager" >> "$GITHUB_OUTPUT"
+
+    - name: Cache versionmanager
+      id: vm-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.local/bin/versionmanager
+        key: versionmanager-linux64-${{ steps.load.outputs.version }}-${{ steps.load.outputs.sha256 }}
+
+    - name: Download & verify versionmanager
+      if: steps.vm-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VM_REPO: ${{ steps.load.outputs.repo }}
+        VM_VERSION: ${{ steps.load.outputs.version }}
+        VM_SHA256_LINUX: ${{ steps.load.outputs.sha256 }}
+      run: |
+        set -euo pipefail
+        mkdir -p ~/.local/bin /tmp/vm
+        URL="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}/versionmanager"
+        curl -fsSL "${URL}" -o /tmp/vm/versionmanager
+        printf '%s  %s\n' "${VM_SHA256_LINUX}" /tmp/vm/versionmanager | sha256sum -c -
+        install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
