@@ -15,7 +15,7 @@ Thank you for contributing to TaurusTLS! Please review these guidelines before o
 
 ## Auto-Generated Files (Strictly Restricted)
 
-The following files and directories are generated automatically by [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases):
+The following files and directories are generated automatically by [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager), an open-source tool that you can use via [precompiled releases](https://github.com/TaurusTLS-Developers/versionmanager/releases) or compile from source locally:
 
 - `Packages/` (all Delphi `.dproj`, `.dpk`, `.groupproj`, and Lazarus `.lpk` and auto-generated `.pas` files)
 - `Source/TaurusTLS_Vers.inc`
@@ -60,7 +60,7 @@ If your PR adds, removes, or renames units, or updates `config/` or `templates/`
    - Windows CMD: `.\Scripts\regenerate-packages.cmd`
 
    The helper scripts read `config/versionmanager-tool.env`, automatically download the exact pinned `versionmanager` release, verify its SHA-256 checksum, and cache it locally (pass `-NoDownload` to use a binary from `PATH`, or `-VersionManager <path>` to use a custom build).
-3. **Direct `versionmanager` CLI (last option):** Download the pinned release from [TaurusTLS-Developers/versionmanager releases](https://github.com/TaurusTLS-Developers/versionmanager/releases) and run from the **repository root**:
+3. **Direct `versionmanager` CLI (last option):** [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) is an open-source tool — download a [precompiled binary](https://github.com/TaurusTLS-Developers/versionmanager/releases) or compile it from source, then run from the **repository root**:
    ```text
    versionmanager generate -w . -c config/versionmanager.ini
    ```

@@ -22,7 +22,7 @@
 > If you added or removed units under `Source/`, regenerate these files using one of the following (in order of preference):
 > 1. **GitHub Actions (recommended):** Run **Actions → Sync Generated Files** on your branch (or fork).
 > 2. **Helper scripts:** Run `.\Scripts\regenerate-packages.ps1` (PowerShell) or `.\Scripts\regenerate-packages.cmd` (Windows CMD) from the **repository root** — automatically downloads and SHA-256-verifies the pinned `versionmanager` release.
-> 3. **Direct CLI (last option):** Download [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) ([precompiled binaries](https://github.com/TaurusTLS-Developers/versionmanager/releases)) and run from the **repository root**:
+> 3. **Direct CLI (last option):** [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) is an open-source tool — use a [precompiled binary](https://github.com/TaurusTLS-Developers/versionmanager/releases) or compile it from source, then run from the **repository root**:
 >    ```text
 >    versionmanager generate -w . -c config/versionmanager.ini
 >    ```
