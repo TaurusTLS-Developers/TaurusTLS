@@ -329,7 +329,7 @@ jobs:
               echo "2. **Secondary — Helper scripts (auto-downloads & verifies pinned \`versionmanager\`):**"
               echo "   From the **repository root**, run \`.\Scripts\regenerate-packages.ps1\` (PowerShell) or \`.\Scripts\regenerate-packages.cmd\` (Windows CMD), then commit and push."
               echo "3. **Last option — Direct \`versionmanager\` CLI:**"
-              echo "   Download [\`versionmanager\` (\`${VM_VERSION}\`)](https://github.com/${VM_REPO}/releases/tag/${VM_VERSION}) ([project](https://github.com/${VM_REPO})) and run from the **repository root**:"
+              echo "   [\`versionmanager\`](https://github.com/${VM_REPO}) is an open-source tool — download the [precompiled binary (\`${VM_VERSION}\`)](https://github.com/${VM_REPO}/releases/tag/${VM_VERSION}) or compile it from source, then run from the **repository root**:"
               echo '   ```text'
               echo "   versionmanager generate -w . -c ${VM_CONFIG}"
               echo '   ```'
