@@ -15,7 +15,7 @@ Thank you for contributing to TaurusTLS! Please review these guidelines before o
 
 ## Auto-Generated Files (Strictly Restricted)
 
-The following files and directories are generated automatically by [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager/releases):
+The following files and directories are generated automatically by [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager), an open-source tool that you can use via [precompiled releases](https://github.com/TaurusTLS-Developers/versionmanager/releases) or compile from source locally:
 
 - `Packages/` (all Delphi `.dproj`, `.dpk`, `.groupproj`, and Lazarus `.lpk` and auto-generated `.pas` files)
 - `Source/TaurusTLS_Vers.inc`
@@ -52,11 +52,19 @@ Do not edit tracked `.dproj` or `.lpk` files just to customize your local build 
 
 ### How to Regenerate Files When Needed
 
-If your PR adds, removes, or renames units, or updates `config/` or `templates/`, regenerate the managed files using **one** of these two methods:
+If your PR adds, removes, or renames units, or updates `config/` or `templates/`, regenerate the managed files using one of these methods (in order of preference):
 
-1. **GitHub Actions (recommended):** Run the **Sync Generated Files** workflow manually from the **Actions** tab (on your branch or your fork).
-2. **Locally with `versionmanager`:** Download the latest release from [TaurusTLS-Developers/versionmanager releases](https://github.com/TaurusTLS-Developers/versionmanager/releases), then run either:
-   - PowerShell helper: `.\Scripts\regenerate-packages.ps1`
-   - Direct CLI: `versionmanager generate -w . -c config/versionmanager.ini`
+1. **GitHub Actions (primary / recommended):** Run the **Sync Generated Files** workflow manually from the **Actions** tab (on your branch or your fork).
+2. **Helper scripts (secondary):** From the **repository root**, run:
+   - PowerShell: `.\Scripts\regenerate-packages.ps1`
+   - Windows CMD: `.\Scripts\regenerate-packages.cmd`
+
+   The helper scripts read `config/versionmanager-tool.env`, automatically download the exact pinned `versionmanager` release, verify its SHA-256 checksum, and cache it locally (pass `-NoDownload` to use a binary from `PATH`, or `-VersionManager <path>` to use a custom build).
+3. **Direct `versionmanager` CLI (last option):** [`versionmanager`](https://github.com/TaurusTLS-Developers/versionmanager) is an open-source tool — download a [precompiled binary](https://github.com/TaurusTLS-Developers/versionmanager/releases) or compile it from source, then run from the **repository root**:
+   ```text
+   versionmanager generate -w . -c config/versionmanager.ini
+   ```
+
+The single pinned `versionmanager` version and SHA-256 checksums shared by all workflows and helper scripts live in `config/versionmanager-tool.env`.
 
 For full details on configuring targets and templates, see the [VersionManager documentation](https://github.com/TaurusTLS-Developers/versionmanager).

@@ -68,16 +68,11 @@ concurrency:
   cancel-in-progress: false
 
 # ---------------------------------------------------------------------------
-# Configuration — keep VM_VERSION, VM_REPO, VM_CONFIG, MANAGED_PATHS, and
-# STAGE_PATHSPECS in sync with check-generated.yml and sync-generated.yml.
+# Configuration — update `config/versionmanager-tool.env` when bumping
+# versionmanager. Keep MANAGED_PATHS and STAGE_PATHSPECS in sync with
+# check-generated.yml and sync-generated.yml.
 # ---------------------------------------------------------------------------
 env:
-  # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
-  VM_VERSION: v2.0.0.2
-  # GitHub repository hosting versionmanager releases and SHA256SUMS.txt.
-  VM_REPO: TaurusTLS-Developers/versionmanager
-  # Path to the master versionmanager INI configuration in this repository.
-  VM_CONFIG: config/versionmanager.ini
   # Path to the authoritative version INI file (4-part Major.Minor.Release.Build).
   VERSION_FILE: version.ini
   # Default branch receiving release PRs and hosting stable Draft Releases.
@@ -233,47 +228,21 @@ jobs:
           git ls-remote --exit-code --heads origin "refs/heads/${GITHUB_REF_NAME}" >/dev/null
           echo "Git remote authentication OK for branch '${GITHUB_REF_NAME}'."
 
-      # 5. Fetch SHA256SUMS.txt first so the cache key tracks the exact binary hash.
-      - name: Fetch versionmanager release checksum
-        id: vm-sha
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
-          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
-          if [ -z "${SHA256}" ]; then
-            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
-            exit 1
-          fi
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-
-      - name: Cache versionmanager
-        id: vm-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.local/bin/versionmanager
-          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
-
-      - name: Download & verify versionmanager
-        if: steps.vm-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.local/bin /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
-          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
-          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+      # 5. Load pinned versionmanager release from config/versionmanager-tool.env.
+      - name: Setup versionmanager
+        id: vm
+        uses: ./.github/actions/setup-versionmanager
 
       # 6. Always validate INI/template configuration before bumping or drafting.
       - name: Validate versionmanager configuration
         id: vm-validate
         shell: bash
+        env:
+          VM_BIN: ${{ steps.vm.outputs.bin }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
-          ~/.local/bin/versionmanager validate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" validate -w . -c "${VM_CONFIG}"
 
       # 7A. Option A: bump version (Build always increments), regenerate, commit & push.
       - name: Bump version, regenerate, commit & push (Option A)
@@ -283,6 +252,8 @@ jobs:
         env:
           BUMP_MODE: ${{ steps.policy.outputs.bump_mode }}
           DRY_RUN: ${{ inputs.dry_run }}
+          VM_BIN: ${{ steps.vm.outputs.bin }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
 
@@ -293,7 +264,7 @@ jobs:
             BUMP_ARGS+=(--minor)
           fi
 
-          ~/.local/bin/versionmanager "${BUMP_ARGS[@]}"
+          "${VM_BIN}" "${BUMP_ARGS[@]}"
 
           # Parse 4-part version from version.ini (strip CR for Windows CRLF files).
           read_ini() {
@@ -346,9 +317,12 @@ jobs:
         id: verify
         if: steps.policy.outputs.bump_mode == 'none'
         shell: bash
+        env:
+          VM_BIN: ${{ steps.vm.outputs.bin }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
-          ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" generate -w . -c "${VM_CONFIG}"
 
           PATHS=()
           while IFS= read -r line; do
@@ -381,6 +355,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION_4PART: ${{ steps.bump.outputs.version }}
           DRY_RUN: ${{ inputs.dry_run }}
+          VM_VERSION: ${{ steps.vm.outputs.version }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"

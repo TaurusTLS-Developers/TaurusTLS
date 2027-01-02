@@ -16,8 +16,9 @@ on:
     # HOW TO CHANGE: Add or remove `- 'pattern'` lines when you add a new
     # input folder (read by versionmanager) or a new generated output file.
     paths:
-      # This workflow file itself (re-checks when edited in a PR).
+      # This workflow and shared setup action (re-checks when edited in a PR).
       - '.github/workflows/check-generated.yml'
+      - '.github/actions/setup-versionmanager/**'
       # Inputs read by versionmanager (also covers Source/TaurusTLS_Vers.inc).
       - 'Source/**'
       - 'version.ini'
@@ -40,17 +41,10 @@ concurrency:
   cancel-in-progress: true
 
 # ---------------------------------------------------------------------------
-# Configuration — update these values when bumping versionmanager or changing
-# which files/directories are managed. Keep in sync with sync-generated.yml.
+# Configuration — update `config/versionmanager-tool.env` when bumping
+# versionmanager. Update the values below only when changing managed paths.
 # ---------------------------------------------------------------------------
 env:
-  # Release tag of versionmanager to download (e.g. v2.0.0.1 -> v2.0.0.2).
-  VM_VERSION: v2.0.0.2
-  # GitHub repository hosting the versionmanager releases and SHA256SUMS.txt.
-  VM_REPO: TaurusTLS-Developers/versionmanager
-  # WHAT: Master INI config passed to `versionmanager -c <VM_CONFIG>`.
-  # HOW TO CHANGE: Update only if you move or rename config/versionmanager.ini.
-  VM_CONFIG: config/versionmanager.ini
   # WHAT: Generated output files/folders checked *after* `versionmanager generate`.
   # If `git status` shows any change or new file here, the PR check fails.
   # HOW TO CHANGE: Add/remove one relative file or folder per line whenever you
@@ -80,42 +74,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      # Fetch SHA256SUMS.txt first so the cache key includes the exact binary
-      # hash. This automatically invalidates the cache if a release asset changes.
-      - name: Fetch versionmanager release checksum
-        id: vm-sha
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/vm/SHA256SUMS.txt
-          SHA256=$(awk '$2 == "versionmanager" { print $1; exit }' /tmp/vm/SHA256SUMS.txt)
-          if [ -z "${SHA256}" ]; then
-            echo "::error::Could not find SHA-256 entry for 'versionmanager' in SHA256SUMS.txt"
-            exit 1
-          fi
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-
-      # Cache the verified Linux64 binary so repeated runs skip downloading.
-      - name: Cache versionmanager
-        id: vm-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.local/bin/versionmanager
-          key: versionmanager-linux64-${{ env.VM_VERSION }}-${{ steps.vm-sha.outputs.sha256 }}
-
-      # Download and verify the Linux64 binary only on a cache miss.
-      - name: Download & verify versionmanager
-        if: steps.vm-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.local/bin /tmp/vm
-          BASE="https://github.com/${VM_REPO}/releases/download/${VM_VERSION}"
-          curl -fsSL "${BASE}/versionmanager" -o /tmp/vm/versionmanager
-          (cd /tmp/vm && grep ' versionmanager$' SHA256SUMS.txt | sha256sum -c -)
-          install -m 0755 /tmp/vm/versionmanager ~/.local/bin/versionmanager
+      # Load pinned versionmanager release from config/versionmanager-tool.env.
+      - name: Setup versionmanager
+        id: vm
+        uses: ./.github/actions/setup-versionmanager
 
       # Reject any stray tracked file under Packages/ that is neither a
       # versionmanager output (*.dproj, *.dpk, *.groupproj, *.lpk) nor
@@ -175,15 +137,20 @@ jobs:
       - name: Validate & regenerate project and version files
         id: regen
         shell: bash
+        env:
+          VM_BIN: ${{ steps.vm.outputs.bin }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
-          ~/.local/bin/versionmanager validate -w . -c "${VM_CONFIG}"
-          ~/.local/bin/versionmanager generate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" validate -w . -c "${VM_CONFIG}"
+          "${VM_BIN}" generate -w . -c "${VM_CONFIG}"
 
       # Fail the check if generation produced any diff or untracked managed file.
       - name: Check for generated file drift
         id: drift
         shell: bash
+        env:
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
         run: |
           set -euo pipefail
 
@@ -229,7 +196,7 @@ jobs:
             git diff --unified=0 -- "${FIRST_FILE}" | head -n 40 > /tmp/vm/drift_sample.diff || true
           fi
 
-          echo "::error::${COUNT} generated project/version file(s) need to be regenerated (checked: ${PATHS_SUMMARY}). This happens when units are added/removed, a Form/DataModule is renamed, templates/version.ini changed, or files under Packages/ were edited manually. Run 'Actions -> Sync Generated Files' on this branch, or run 'versionmanager generate -w . -c ${VM_CONFIG}' from the repository root."
+          echo "::error::${COUNT} generated project/version file(s) need to be regenerated (checked: ${PATHS_SUMMARY}). This happens when units are added/removed, a Form/DataModule is renamed, templates/version.ini changed, or files under Packages/ were edited manually. Run 'Actions -> Sync Generated Files' on this branch, run '.\\Scripts\\regenerate-packages.ps1' (or '.cmd'), or run 'versionmanager generate -w . -c ${VM_CONFIG}' from the repository root."
           exit 1
 
       # Write a concise pass/fail report to the GitHub Actions job summary.
@@ -238,7 +205,10 @@ jobs:
         shell: bash
         env:
           JOB_STATUS: ${{ job.status }}
-          VM_CACHE_HIT: ${{ steps.vm-cache.outputs.cache-hit }}
+          VM_VERSION: ${{ steps.vm.outputs.version }}
+          VM_REPO: ${{ steps.vm.outputs.repo }}
+          VM_CONFIG: ${{ steps.vm.outputs.config }}
+          VM_CACHE_HIT: ${{ steps.vm.outputs.cache-hit }}
           OUTCOME_STRAY: ${{ steps.stray.outcome }}
           OUTCOME_REGEN: ${{ steps.regen.outcome }}
           OUTCOME_DRIFT: ${{ steps.drift.outcome }}
@@ -354,10 +324,12 @@ jobs:
 
               echo ""
               echo "#### How to fix"
-              echo "1. **Option 1 — GitHub Actions (no local tool required):**"
+              echo "1. **Primary — GitHub Actions (no local tool required):**"
               echo "   Open **Actions -> Sync Generated Files -> Run workflow**, select branch \`${SAFE_BRANCH}\`, and click **Run workflow**."
-              echo "2. **Option 2 — Locally with \`versionmanager\`:**"
-              echo "   Download [\`versionmanager\` (\`${VM_VERSION}\`)](https://github.com/${VM_REPO}/releases/tag/${VM_VERSION}) ([project](https://github.com/${VM_REPO})) and run from the **repository root**:"
+              echo "2. **Secondary — Helper scripts (auto-downloads & verifies pinned \`versionmanager\`):**"
+              echo "   From the **repository root**, run \`.\Scripts\regenerate-packages.ps1\` (PowerShell) or \`.\Scripts\regenerate-packages.cmd\` (Windows CMD), then commit and push."
+              echo "3. **Last option — Direct \`versionmanager\` CLI:**"
+              echo "   [\`versionmanager\`](https://github.com/${VM_REPO}) is an open-source tool — download the [precompiled binary (\`${VM_VERSION}\`)](https://github.com/${VM_REPO}/releases/tag/${VM_VERSION}) or compile it from source, then run from the **repository root**:"
               echo '   ```text'
               echo "   versionmanager generate -w . -c ${VM_CONFIG}"
               echo '   ```'
